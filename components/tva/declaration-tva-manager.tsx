@@ -1,37 +1,53 @@
 "use client";
 
 import { useState } from "react";
-import {
-  type TVADeclarationRecord,
-  type TVADeclarationStatut,
-  type TVARegime,
-} from "@/lib/types";
+import { AlertCircle, Check, FileCheck2, Printer, RefreshCw, Send } from "lucide-react";
+
 import {
   calculerDeclarationTVAAction,
   changerStatutDeclarationTVAAction,
   enregistrerDeclarationTVAAction,
 } from "@/app/actions";
+import { EmptyState, KpiTile, Panel, StatusPill } from "@/components/app-ui";
+import { PageHeading } from "@/components/page-heading";
+import { Button } from "@/components/ui/button";
 import {
-  FileCheck2,
-  Calendar,
-  Building2,
-  Printer,
-  CheckCircle2,
-  RefreshCw,
-  Send,
-  AlertCircle,
-  Download,
-  ShieldCheck,
-  CreditCard,
-  Percent,
-  Check,
-} from "lucide-react";
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { TD, TH, THead, TR, Table } from "@/components/ui/table";
+import {
+  type TVADeclarationRecord,
+  type TVADeclarationStatut,
+  type TVARegime,
+} from "@/lib/types";
 
 type Props = {
   initialCalcul: any;
   declarations: TVADeclarationRecord[];
   currentPeriode: string;
 };
+
+function fmtMad(val: number) {
+  return `${Number(val || 0).toLocaleString("fr-FR", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })} DH`;
+}
 
 export function DeclarationTVAManager({
   initialCalcul,
@@ -47,7 +63,6 @@ export function DeclarationTVAManager({
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
-  // Modal Télédéclaration
   const [teledeclareModalId, setTeledeclareModalId] = useState<number | null>(null);
   const [refTelepaiement, setRefTelepaiement] = useState<string>("");
 
@@ -80,14 +95,13 @@ export function DeclarationTVAManager({
       });
 
       if (res.success && res.declaration) {
-        // Update list
         setDeclarations([
           res.declaration,
           ...declarations.filter((d) => d.periode_code !== res.declaration.periode_code),
         ]);
         setMsg({
           type: "success",
-          text: `Déclaration ${periode} enregistrée avec le statut "${statut}".`,
+          text: `Déclaration ${periode} enregistrée (${statut}).`,
         });
       } else {
         setMsg({ type: "error", text: res.error || "Erreur d'enregistrement." });
@@ -113,418 +127,306 @@ export function DeclarationTVAManager({
     }
   };
 
+  const totalDeductible = Number(calcul.tva_deductible_total || 0) + Number(calcul.credit_tva_precedent || 0);
+  const netIsDue = Number(calcul.tva_nette_due || 0) > 0;
+  const netAmount = netIsDue ? calcul.tva_nette_due : calcul.credit_tva_a_reporter;
+
+  const collecteeRows = [
+    { rate: "20%", label: "Taux normal (marchandises, prestations)", value: calcul.tva_collectee_20 },
+    { rate: "14%", label: "Transport de marchandises, énergie MT", value: calcul.tva_collectee_14 },
+    { rate: "10%", label: "Restauration, hôtellerie, banque", value: calcul.tva_collectee_10 },
+    { rate: "7%", label: "Eau, électricité BT, produits de base", value: calcul.tva_collectee_7 },
+  ];
+
+  const deductibleRows = [
+    { rate: "20%", label: "Fournitures, achats stock, honoraires", value: calcul.tva_deductible_20 },
+    { rate: "14%", label: "Fret, carburant véhicules utilitaires", value: calcul.tva_deductible_14 },
+    { rate: "10%", label: "Frais de déplacement et missions", value: calcul.tva_deductible_10 },
+    { rate: "7%", label: "Factures d'eau & électricité locaux", value: calcul.tva_deductible_7 },
+  ];
+
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2.5">
-            <FileCheck2 className="w-7 h-7 text-primary" />
-            Déclaration de TVA (SIMPL-TVA Maroc)
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Rapprochement automatisé TVA collectée vs déductible, ventilation par taux (20%, 14%, 10%, 7%) et état fiscal certifié.
-          </p>
-        </div>
+    <div className="motion-enter grid gap-4">
+      <PageHeading
+        title="Déclaration de TVA"
+        description="Ventilation par taux (20%, 14%, 10%, 7%) et rapprochement SIMPL-TVA Maroc."
+        actions={
+          <>
+            <Button variant="secondary" onClick={() => window.print()}>
+              <Printer className="h-3.5 w-3.5" strokeWidth={1.75} />
+              Imprimer l'état DGI
+            </Button>
+            <Button variant="primary" onClick={() => handleEnregistrer("validee")} disabled={saving}>
+              {saving ? "Sauvegarde..." : "Valider la déclaration"}
+            </Button>
+          </>
+        }
+      />
 
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => window.print()}
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border bg-card text-xs font-semibold hover:bg-muted transition-colors"
-          >
-            <Printer className="w-4 h-4" />
-            <span>Imprimer l'état DGI</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Filter / Period Bar */}
-      <div className="p-4 rounded-2xl border bg-card/60 backdrop-blur-sm flex flex-col sm:flex-row items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
-          <div>
-            <label className="block text-[11px] font-semibold text-muted-foreground mb-1">
-              Période Fiscale
-            </label>
-            <div className="flex items-center gap-1.5">
-              <input
-                type="month"
-                value={periode}
-                onChange={(e) => setPeriode(e.target.value)}
-                className="px-3 py-1.5 rounded-xl border bg-background text-xs font-semibold focus:outline-none"
-              />
-            </div>
+      {/* Period & Regime Bar */}
+      <section className="haloui-card flex flex-wrap items-end justify-between gap-3 p-3.5">
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="grid gap-1">
+            <span className="text-[11.5px] font-medium text-[var(--muted-strong)]">
+              Période fiscale
+            </span>
+            <Input
+              type="month"
+              value={periode}
+              onChange={(e) => setPeriode(e.target.value)}
+              className="w-[168px] tabular-nums-lining"
+            />
           </div>
 
-          <div>
-            <label className="block text-[11px] font-semibold text-muted-foreground mb-1">
-              Régime d'Imposition
-            </label>
-            <select
-              value={regime}
-              onChange={(e) => setRegime(e.target.value as TVARegime)}
-              className="px-3 py-1.5 rounded-xl border bg-background text-xs font-semibold focus:outline-none"
-            >
-              <option value="encaissement">Régime de l'Encaissement (Standard)</option>
-              <option value="debit">Régime des Débits (Facturation)</option>
-            </select>
+          <div className="grid gap-1">
+            <span className="text-[11.5px] font-medium text-[var(--muted-strong)]">
+              Régime d'imposition
+            </span>
+            <Select value={regime} onValueChange={(v) => setRegime(v as TVARegime)}>
+              <SelectTrigger className="w-[260px]">
+                <SelectValue placeholder="Régime">
+                  {regime === "encaissement"
+                    ? "Régime de l'encaissement (standard)"
+                    : "Régime des débits (facturation)"}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="encaissement">Régime de l'encaissement (standard)</SelectItem>
+                <SelectItem value="debit">Régime des débits (facturation)</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
 
-          <div className="self-end">
-            <button
-              onClick={handleCalculer}
-              disabled={loading}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-primary/10 text-primary hover:bg-primary/20 text-xs font-semibold transition-colors disabled:opacity-50"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
-              <span>{loading ? "Calcul..." : "Recalculer la période"}</span>
-            </button>
-          </div>
+          <Button variant="secondary" onClick={handleCalculer} disabled={loading}>
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} strokeWidth={1.75} />
+            {loading ? "Calcul..." : "Recalculer"}
+          </Button>
         </div>
+      </section>
 
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => handleEnregistrer("validee")}
-            disabled={saving}
-            className="px-4 py-2 rounded-xl bg-primary text-primary-foreground font-semibold text-xs shadow-sm hover:opacity-95 transition-all"
-          >
-            {saving ? "Sauvegarde..." : "Valider la déclaration"}
-          </button>
-        </div>
-      </div>
-
-      {msg && (
+      {msg ? (
         <div
-          className={`p-3 rounded-xl text-xs font-semibold flex items-center gap-2 ${
+          className={`flex items-center gap-2 rounded-[8px] border px-3.5 py-2.5 text-[12.5px] font-medium ${
             msg.type === "success"
-              ? "bg-emerald-500/10 text-emerald-600 border border-emerald-500/20"
-              : "bg-rose-500/10 text-rose-600 border border-rose-500/20"
+              ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+              : "border-rose-200 bg-rose-50 text-rose-800"
           }`}
         >
-          {msg.type === "success" ? <Check className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}
+          {msg.type === "success" ? (
+            <Check className="h-4 w-4 shrink-0" strokeWidth={2} />
+          ) : (
+            <AlertCircle className="h-4 w-4 shrink-0" strokeWidth={2} />
+          )}
           <span>{msg.text}</span>
         </div>
-      )}
+      ) : null}
 
-      {/* Top 3 Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {/* Card 1 : TVA Collectée */}
-        <div className="p-5 rounded-2xl border bg-card/60 backdrop-blur-sm space-y-3">
-          <div className="flex items-center justify-between text-muted-foreground text-xs font-semibold uppercase">
-            <span>1. Total TVA Collectée</span>
-            <span className="p-1.5 rounded-lg bg-blue-500/10 text-blue-500">Ventes</span>
-          </div>
-          <div>
-            <div className="text-2xl font-black text-blue-600 dark:text-blue-400">
-              {calcul.tva_collectee_total.toLocaleString("fr-FR", { minimumFractionDigits: 2 })} DH
-            </div>
-            <p className="text-[11px] text-muted-foreground mt-0.5">Sur factures clients & caisse</p>
-          </div>
-        </div>
+      {/* KPI Strip */}
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+        <KpiTile
+          variant="featured"
+          label={netIsDue ? "TVA nette due (à payer)" : "Crédit de TVA à reporter"}
+          value={fmtMad(netAmount)}
+          meta={
+            netIsDue
+              ? "À télérégler avant le 20 du mois suivant"
+              : "Reportable sur la prochaine déclaration"
+          }
+        />
+        <KpiTile
+          label="TVA collectée (ventes)"
+          value={fmtMad(calcul.tva_collectee_total)}
+          meta="Factures clients & caisse"
+        />
+        <KpiTile
+          label="TVA déductible (achats)"
+          value={fmtMad(totalDeductible)}
+          meta={`Achats ${fmtMad(calcul.tva_deductible_total)} · Crédit antérieur ${fmtMad(calcul.credit_tva_precedent)}`}
+        />
+      </div>
 
-        {/* Card 2 : TVA Déductible */}
-        <div className="p-5 rounded-2xl border bg-card/60 backdrop-blur-sm space-y-3">
-          <div className="flex items-center justify-between text-muted-foreground text-xs font-semibold uppercase">
-            <span>2. Total TVA Déductible</span>
-            <span className="p-1.5 rounded-lg bg-amber-500/10 text-amber-500">Achats</span>
-          </div>
-          <div>
-            <div className="text-2xl font-black text-amber-600 dark:text-amber-400">
-              {(calcul.tva_deductible_total + calcul.credit_tva_precedent).toLocaleString("fr-FR", {
-                minimumFractionDigits: 2,
-              })}{" "}
-              DH
-            </div>
-            <p className="text-[11px] text-muted-foreground mt-0.5">
-              Achats ({calcul.tva_deductible_total.toFixed(2)} DH) + Crédit antérieur ({calcul.credit_tva_precedent.toFixed(2)} DH)
-            </p>
-          </div>
-        </div>
-
-        {/* Card 3 : TVA Nette Due ou Crédit à Reporter */}
-        <div
-          className={`p-5 rounded-2xl border shadow-sm space-y-3 ${
-            calcul.tva_nette_due > 0
-              ? "bg-rose-500/5 border-rose-500/20"
-              : "bg-emerald-500/5 border-emerald-500/20"
-          }`}
+      {/* Breakdown Tables */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <Panel
+          title="Cadre A · TVA collectée (ventes)"
+          subtitle="Ventilation légale par taux"
+          contentClassName="p-0"
         >
-          <div className="flex items-center justify-between text-xs font-bold uppercase">
-            <span className={calcul.tva_nette_due > 0 ? "text-rose-600" : "text-emerald-600"}>
-              3. {calcul.tva_nette_due > 0 ? "TVA Nette Due (À Payer)" : "Crédit de TVA à Reporter"}
-            </span>
-            <span
-              className={`p-1.5 rounded-lg text-xs font-bold ${
-                calcul.tva_nette_due > 0 ? "bg-rose-500/10 text-rose-600" : "bg-emerald-500/10 text-emerald-600"
-              }`}
-            >
-              DGI
-            </span>
-          </div>
-          <div>
-            <div
-              className={`text-2xl font-black ${
-                calcul.tva_nette_due > 0 ? "text-rose-600 dark:text-rose-400" : "text-emerald-600 dark:text-emerald-400"
-              }`}
-            >
-              {(calcul.tva_nette_due > 0 ? calcul.tva_nette_due : calcul.credit_tva_a_reporter).toLocaleString(
-                "fr-FR",
-                { minimumFractionDigits: 2 }
-              )}{" "}
-              DH
-            </div>
-            <p className="text-[11px] text-muted-foreground mt-0.5">
-              {calcul.tva_nette_due > 0
-                ? "Montant exigible à télérégler avant le 20 du mois suivant"
-                : "Crédit reportable sur la prochaine déclaration"}
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* Official Moroccan Tax Breakdown (Cadre A & Cadre B) */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* CADRE A : TVA COLLECTÉE */}
-        <div className="rounded-2xl border bg-card/60 backdrop-blur-sm p-5 space-y-4 shadow-sm">
-          <div className="border-b pb-2 flex items-center justify-between">
-            <h2 className="font-bold text-sm flex items-center gap-2">
-              <span className="w-5 h-5 rounded-full bg-blue-500/10 text-blue-600 flex items-center justify-center text-xs font-extrabold">
-                A
-              </span>
-              <span>Ventilation TVA Collectée (Ventes)</span>
-            </h2>
-          </div>
-
-          <table className="w-full text-xs text-left">
-            <thead className="bg-muted/40 text-muted-foreground font-semibold">
+          <Table minWidth={380}>
+            <THead>
               <tr>
-                <th className="py-2 px-3">Taux Légal</th>
-                <th className="py-2 px-3">Nature des Ventes</th>
-                <th className="py-2 px-3 text-right">TVA Collectée</th>
+                <TH>Taux</TH>
+                <TH>Nature</TH>
+                <TH className="text-end">Montant</TH>
               </tr>
-            </thead>
-            <tbody className="divide-y divide-border/60">
-              <tr>
-                <td className="py-2.5 px-3 font-bold">20%</td>
-                <td className="py-2.5 px-3 text-muted-foreground">Taux normal (Marchandises, Prestations)</td>
-                <td className="py-2.5 px-3 text-right font-semibold">{calcul.tva_collectee_20.toFixed(2)} DH</td>
-              </tr>
-              <tr>
-                <td className="py-2.5 px-3 font-bold">14%</td>
-                <td className="py-2.5 px-3 text-muted-foreground">Transport de marchandises, Énergie MT</td>
-                <td className="py-2.5 px-3 text-right font-semibold">{calcul.tva_collectee_14.toFixed(2)} DH</td>
-              </tr>
-              <tr>
-                <td className="py-2.5 px-3 font-bold">10%</td>
-                <td className="py-2.5 px-3 text-muted-foreground">Restauration, Hôtellerie, Banque</td>
-                <td className="py-2.5 px-3 text-right font-semibold">{calcul.tva_collectee_10.toFixed(2)} DH</td>
-              </tr>
-              <tr>
-                <td className="py-2.5 px-3 font-bold">7%</td>
-                <td className="py-2.5 px-3 text-muted-foreground">Eau, Électricité BT, Produits de base</td>
-                <td className="py-2.5 px-3 text-right font-semibold">{calcul.tva_collectee_7.toFixed(2)} DH</td>
+            </THead>
+            <tbody>
+              {collecteeRows.map((row) => (
+                <TR key={row.rate}>
+                  <TD className="font-semibold">{row.rate}</TD>
+                  <TD className="text-[12px] text-[var(--muted)]">{row.label}</TD>
+                  <TD className="text-end font-medium">{fmtMad(row.value)}</TD>
+                </TR>
+              ))}
+              <tr className="border-t border-[var(--border)] bg-[var(--surface-soft)] font-semibold">
+                <TD colSpan={2}>Total TVA collectée</TD>
+                <TD className="text-end">{fmtMad(calcul.tva_collectee_total)}</TD>
               </tr>
             </tbody>
-            <tfoot className="border-t font-bold bg-muted/20">
-              <tr>
-                <td colSpan={2} className="py-2.5 px-3">TOTAL TVA COLLECTÉE :</td>
-                <td className="py-2.5 px-3 text-right text-blue-600 dark:text-blue-400">
-                  {calcul.tva_collectee_total.toFixed(2)} DH
-                </td>
-              </tr>
-            </tfoot>
-          </table>
-        </div>
+          </Table>
+        </Panel>
 
-        {/* CADRE B : TVA DÉDUCTIBLE */}
-        <div className="rounded-2xl border bg-card/60 backdrop-blur-sm p-5 space-y-4 shadow-sm">
-          <div className="border-b pb-2 flex items-center justify-between">
-            <h2 className="font-bold text-sm flex items-center gap-2">
-              <span className="w-5 h-5 rounded-full bg-amber-500/10 text-amber-600 flex items-center justify-center text-xs font-extrabold">
-                B
-              </span>
-              <span>Ventilation TVA Déductible (Achats & Frais)</span>
-            </h2>
-          </div>
-
-          <table className="w-full text-xs text-left">
-            <thead className="bg-muted/40 text-muted-foreground font-semibold">
+        <Panel
+          title="Cadre B · TVA déductible (achats & frais)"
+          subtitle="Inclut le crédit reportable de la période antérieure"
+          contentClassName="p-0"
+        >
+          <Table minWidth={380}>
+            <THead>
               <tr>
-                <th className="py-2 px-3">Taux Légal</th>
-                <th className="py-2 px-3">Nature des Charges</th>
-                <th className="py-2 px-3 text-right">TVA Déductible</th>
+                <TH>Taux</TH>
+                <TH>Nature</TH>
+                <TH className="text-end">Montant</TH>
               </tr>
-            </thead>
-            <tbody className="divide-y divide-border/60">
-              <tr>
-                <td className="py-2.5 px-3 font-bold">20%</td>
-                <td className="py-2.5 px-3 text-muted-foreground">Fournitures, Achats stock, Honoraires</td>
-                <td className="py-2.5 px-3 text-right font-semibold">{calcul.tva_deductible_20.toFixed(2)} DH</td>
-              </tr>
-              <tr>
-                <td className="py-2.5 px-3 font-bold">14%</td>
-                <td className="py-2.5 px-3 text-muted-foreground">Fret, Carburant véhicules utilitaires</td>
-                <td className="py-2.5 px-3 text-right font-semibold">{calcul.tva_deductible_14.toFixed(2)} DH</td>
-              </tr>
-              <tr>
-                <td className="py-2.5 px-3 font-bold">10%</td>
-                <td className="py-2.5 px-3 text-muted-foreground">Frais de déplacement / missions</td>
-                <td className="py-2.5 px-3 text-right font-semibold">{calcul.tva_deductible_10.toFixed(2)} DH</td>
-              </tr>
-              <tr>
-                <td className="py-2.5 px-3 font-bold">7%</td>
-                <td className="py-2.5 px-3 text-muted-foreground">Factures d'eau & électricité locaux</td>
-                <td className="py-2.5 px-3 text-right font-semibold">{calcul.tva_deductible_7.toFixed(2)} DH</td>
-              </tr>
-              <tr className="bg-amber-500/5 font-semibold">
-                <td colSpan={2} className="py-2 px-3">Crédit de TVA de la période antérieure :</td>
-                <td className="py-2 px-3 text-right">{calcul.credit_tva_precedent.toFixed(2)} DH</td>
+            </THead>
+            <tbody>
+              {deductibleRows.map((row) => (
+                <TR key={row.rate}>
+                  <TD className="font-semibold">{row.rate}</TD>
+                  <TD className="text-[12px] text-[var(--muted)]">{row.label}</TD>
+                  <TD className="text-end font-medium">{fmtMad(row.value)}</TD>
+                </TR>
+              ))}
+              <TR>
+                <TD colSpan={2} className="text-[12px] font-medium text-[var(--muted-strong)]">
+                  Crédit de TVA antérieur
+                </TD>
+                <TD className="text-end font-medium">{fmtMad(calcul.credit_tva_precedent)}</TD>
+              </TR>
+              <tr className="border-t border-[var(--border)] bg-[var(--surface-soft)] font-semibold">
+                <TD colSpan={2}>Total déductions fiscales</TD>
+                <TD className="text-end">{fmtMad(totalDeductible)}</TD>
               </tr>
             </tbody>
-            <tfoot className="border-t font-bold bg-muted/20">
-              <tr>
-                <td colSpan={2} className="py-2.5 px-3">TOTAL DÉDUCTIONS FISCALES :</td>
-                <td className="py-2.5 px-3 text-right text-amber-600 dark:text-amber-400">
-                  {(calcul.tva_deductible_total + calcul.credit_tva_precedent).toFixed(2)} DH
-                </td>
-              </tr>
-            </tfoot>
-          </table>
-        </div>
+          </Table>
+        </Panel>
       </div>
 
-      {/* Past Declarations History Table */}
-      <div className="rounded-2xl border bg-card/60 backdrop-blur-sm overflow-hidden shadow-sm space-y-2 p-5">
-        <h3 className="font-bold text-sm flex items-center gap-2">
-          <Calendar className="w-4 h-4 text-primary" />
-          <span>Historique des Déclarations DGI Télédéclarées</span>
-        </h3>
-
-        <div className="overflow-x-auto pt-2">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-muted/50 font-semibold text-muted-foreground uppercase border-b">
+      {/* Declarations History */}
+      <Panel
+        title="Historique des déclarations DGI"
+        subtitle={`${declarations.length} ${declarations.length > 1 ? "périodes archivées" : "période archivée"}`}
+        contentClassName={declarations.length === 0 ? undefined : "p-0"}
+      >
+        {declarations.length === 0 ? (
+          <EmptyState
+            icon={<FileCheck2 className="h-4 w-4" strokeWidth={1.75} />}
+            title="Aucune déclaration archivée"
+            description="Validez votre première période pour constituer l'historique fiscal."
+          />
+        ) : (
+          <Table minWidth={720}>
+            <THead>
               <tr>
-                <th className="py-2.5 px-3">Période</th>
-                <th className="py-2.5 px-3">Date déclaration</th>
-                <th className="py-2.5 px-3 text-right">TVA Collectée</th>
-                <th className="py-2.5 px-3 text-right">TVA Déductible</th>
-                <th className="py-2.5 px-3 text-right">TVA Nette Due</th>
-                <th className="py-2.5 px-3 text-right">Crédit Reporté</th>
-                <th className="py-2.5 px-3 text-center">Statut</th>
-                <th className="py-2.5 px-3 text-right">Actions</th>
+                <TH>Période</TH>
+                <TH>Date</TH>
+                <TH className="text-end">Collectée</TH>
+                <TH className="text-end">Déductible</TH>
+                <TH className="text-end">Nette due</TH>
+                <TH className="text-end">Crédit reporté</TH>
+                <TH>Statut</TH>
+                <TH className="text-end">Action</TH>
               </tr>
-            </thead>
-            <tbody className="divide-y divide-border/60">
-              {declarations.length === 0 ? (
-                <tr>
-                  <td colSpan={8} className="py-6 text-center text-muted-foreground">
-                    Aucune déclaration archivée.
-                  </td>
-                </tr>
-              ) : (
-                declarations.map((d) => (
-                  <tr key={d.id} className="hover:bg-muted/30">
-                    <td className="py-2.5 px-3 font-bold text-primary">{d.periode_code}</td>
-                    <td className="py-2.5 px-3 text-muted-foreground">{d.date_declaration || "-"}</td>
-                    <td className="py-2.5 px-3 text-right font-medium">
-                      {d.tva_collectee_total.toLocaleString("fr-FR", { minimumFractionDigits: 2 })} DH
-                    </td>
-                    <td className="py-2.5 px-3 text-right font-medium">
-                      {d.tva_deductible_total.toLocaleString("fr-FR", { minimumFractionDigits: 2 })} DH
-                    </td>
-                    <td className="py-2.5 px-3 text-right font-bold text-rose-600">
-                      {d.tva_nette_due > 0 ? `${d.tva_nette_due.toLocaleString("fr-FR")} DH` : "-"}
-                    </td>
-                    <td className="py-2.5 px-3 text-right font-bold text-emerald-600">
-                      {d.credit_tva_a_reporter > 0 ? `${d.credit_tva_a_reporter.toLocaleString("fr-FR")} DH` : "-"}
-                    </td>
-                    <td className="py-2.5 px-3 text-center">
-                      {d.statut === "validee" && (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-500/10 text-blue-600">
-                          Validée
-                        </span>
-                      )}
-                      {d.statut === "teledeclaree" && (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-purple-500/10 text-purple-600">
-                          Télédéclarée (SIMPL)
-                        </span>
-                      )}
-                      {d.statut === "payee" && (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-600">
-                          Payée ✅
-                        </span>
-                      )}
-                    </td>
-                    <td className="py-2.5 px-3 text-right">
-                      <div className="flex items-center justify-end gap-1.5">
-                        {d.statut === "validee" && (
-                          <button
-                            onClick={() => {
-                              setTeledeclareModalId(d.id);
-                              setRefTelepaiement("");
-                            }}
-                            className="px-2.5 py-1 rounded-lg bg-purple-500/10 text-purple-600 hover:bg-purple-500/20 text-[11px] font-semibold transition-colors"
-                          >
-                            Télédéclarer
-                          </button>
-                        )}
-                        {d.statut === "teledeclaree" && (
-                          <button
-                            onClick={() => handleChangerStatut(d.id, "payee")}
-                            className="px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20 text-[11px] font-semibold transition-colors"
-                          >
-                            Marquer Payée
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
+            </THead>
+            <tbody>
+              {declarations.map((d) => (
+                <TR key={d.id}>
+                  <TD className="font-medium">{d.periode_code}</TD>
+                  <TD className="text-[12px] text-[var(--muted)]">{d.date_declaration || "—"}</TD>
+                  <TD className="text-end">{fmtMad(d.tva_collectee_total)}</TD>
+                  <TD className="text-end">{fmtMad(d.tva_deductible_total)}</TD>
+                  <TD className="text-end font-medium text-[var(--danger)]">
+                    {d.tva_nette_due > 0 ? fmtMad(d.tva_nette_due) : "—"}
+                  </TD>
+                  <TD className="text-end font-medium text-emerald-700">
+                    {d.credit_tva_a_reporter > 0 ? fmtMad(d.credit_tva_a_reporter) : "—"}
+                  </TD>
+                  <TD>
+                    {d.statut === "validee" ? <StatusPill label="Validée" tone="info" /> : null}
+                    {d.statut === "teledeclaree" ? (
+                      <StatusPill label="Télédéclarée" tone="warning" />
+                    ) : null}
+                    {d.statut === "payee" ? <StatusPill label="Payée" tone="success" /> : null}
+                  </TD>
+                  <TD className="text-end">
+                    {d.statut === "validee" ? (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => {
+                          setTeledeclareModalId(d.id);
+                          setRefTelepaiement("");
+                        }}
+                      >
+                        <Send className="h-3 w-3" strokeWidth={1.75} />
+                        Télédéclarer
+                      </Button>
+                    ) : d.statut === "teledeclaree" ? (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => handleChangerStatut(d.id, "payee")}
+                      >
+                        Marquer payée
+                      </Button>
+                    ) : (
+                      <span className="text-[11.5px] text-[var(--muted)]">Clôturée</span>
+                    )}
+                  </TD>
+                </TR>
+              ))}
             </tbody>
-          </table>
-        </div>
-      </div>
+          </Table>
+        )}
+      </Panel>
 
-      {/* Modal Télédéclaration */}
-      {teledeclareModalId !== null && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-background rounded-2xl border shadow-xl w-full max-w-md p-6 space-y-4">
-            <h3 className="text-base font-bold flex items-center gap-2">
-              <Send className="w-5 h-5 text-purple-600" />
-              Confirmation Télédéclaration SIMPL-TVA
-            </h3>
-            <p className="text-xs text-muted-foreground">
-              Saisissez la référence du récépissé électronique ou du mandat de télé-règlement fourni par le portail de la DGI :
-            </p>
-            <div>
-              <label className="block text-xs font-semibold mb-1">N° Récépissé / Référence Télé-règlement</label>
-              <input
-                type="text"
+      {/* Opaque Radix Dialog: Télédéclaration */}
+      <Dialog
+        open={teledeclareModalId !== null}
+        onOpenChange={(open) => !open && setTeledeclareModalId(null)}
+      >
+        <DialogContent size="sm">
+          <DialogHeader>
+            <DialogTitle>Confirmation télédéclaration</DialogTitle>
+            <DialogDescription>
+              Saisissez le n° de récépissé électronique fourni par le portail SIMPL-TVA.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogBody>
+            <Field label="N° récépissé / référence télé-règlement">
+              <Input
                 value={refTelepaiement}
                 onChange={(e) => setRefTelepaiement(e.target.value)}
-                placeholder="ex: DGI-TVA-2026-987654"
-                className="w-full px-3 py-2 rounded-xl border bg-background text-sm"
+                placeholder="Ex : DGI-TVA-2026-987654"
               />
-            </div>
-            <div className="flex justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setTeledeclareModalId(null)}
-                className="px-3 py-1.5 rounded-xl border text-xs font-semibold"
-              >
-                Annuler
-              </button>
-              <button
-                type="button"
-                onClick={() => handleChangerStatut(teledeclareModalId, "teledeclaree", refTelepaiement)}
-                className="px-4 py-1.5 rounded-xl bg-purple-600 text-white text-xs font-semibold hover:bg-purple-700"
-              >
-                Confirmer la télédéclaration
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+            </Field>
+          </DialogBody>
+          <DialogFooter>
+            <Button variant="secondary" onClick={() => setTeledeclareModalId(null)}>
+              Annuler
+            </Button>
+            <Button
+              variant="primary"
+              onClick={() =>
+                teledeclareModalId !== null &&
+                handleChangerStatut(teledeclareModalId, "teledeclaree", refTelepaiement)
+              }
+            >
+              Confirmer
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

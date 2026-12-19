@@ -652,7 +652,14 @@ export function InventaireComptageView({
       <Modal
         opened={clotureModalOpened}
         onClose={() => setClotureModalOpened(false)}
+        centered
         radius="lg"
+        overlayProps={{ backgroundOpacity: 0.45, blur: 2 }}
+        styles={{
+          content: { backgroundColor: "var(--card)" },
+          header: { backgroundColor: "var(--card)" },
+          body: { backgroundColor: "var(--card)" },
+        }}
         title={
           <span className="text-[15px] font-semibold tracking-tight text-[var(--foreground)]">
             Clôturer l&apos;inventaire

@@ -91,8 +91,8 @@ export function AppShell({
         className={cn(
           "fixed top-0 bottom-0 z-50 flex flex-col border-e border-[var(--sidebar-border,var(--border))] bg-[var(--sidebar-bg)] transition-transform duration-200 ease-out lg:translate-x-0",
           isRtl ? "right-0" : "left-0",
-          desktopCollapsed ? "lg:w-[68px]" : "lg:w-[252px]",
-          "w-[252px]",
+          desktopCollapsed ? "lg:w-[64px]" : "lg:w-[236px]",
+          "w-[236px]",
           mobileOpened
             ? "translate-x-0"
             : isRtl
@@ -103,7 +103,7 @@ export function AppShell({
         {/* Brand Row (aligned with top header height: 56px) */}
         <div
           className={cn(
-            "flex h-14 shrink-0 items-center border-b border-[var(--sidebar-border,var(--border))]",
+            "flex h-[52px] shrink-0 items-center border-b border-[var(--sidebar-border,var(--border))]",
             desktopCollapsed ? "justify-center px-2" : "justify-between px-3.5",
           )}
         >
@@ -182,12 +182,12 @@ export function AppShell({
         className={cn(
           "flex min-h-screen flex-col transition-[padding] duration-200 ease-out",
           isRtl
-            ? desktopCollapsed ? "lg:pr-[68px]" : "lg:pr-[252px]"
-            : desktopCollapsed ? "lg:pl-[68px]" : "lg:pl-[252px]",
+            ? desktopCollapsed ? "lg:pr-[64px]" : "lg:pr-[236px]"
+            : desktopCollapsed ? "lg:pl-[64px]" : "lg:pl-[236px]",
         )}
       >
-        {/* Slim Sticky Top Header (56px) */}
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--card)]/95 px-4 backdrop-blur-sm lg:px-6">
+        {/* Slim Sticky Top Header (52px) */}
+        <header className="sticky top-0 z-30 flex h-[52px] items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--card)]/95 px-4 backdrop-blur-sm lg:px-6">
           <div className="flex min-w-0 items-center gap-2.5">
             <button
               type="button"
@@ -218,12 +218,12 @@ export function AppShell({
               <Menu.Target>
                 <button
                   type="button"
-                  className="flex h-9 items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--card)] px-2 text-start transition-colors duration-150 hover:bg-[var(--surface-soft)] active:scale-[0.98]"
+                  className="flex h-8.5 items-center gap-2 rounded-[7px] border border-[var(--border-strong)] bg-[var(--card)] px-2 text-start shadow-[0_1px_2px_rgba(15,23,42,0.02)] transition-colors duration-150 hover:bg-[var(--surface-soft)] active:scale-[0.98]"
                 >
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[11px] font-semibold text-[var(--accent)]">
+                  <span className="flex h-5.5 w-5.5 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-[10.5px] font-semibold text-[var(--accent-foreground)]">
                     {userName.charAt(0).toUpperCase()}
                   </span>
-                  <span className="hidden max-w-[140px] truncate text-xs font-medium text-[var(--foreground)] sm:inline">
+                  <span className="hidden max-w-[140px] truncate text-[12px] font-medium text-[var(--foreground)] sm:inline">
                     {userName}
                   </span>
                   <ChevronDown size={13} strokeWidth={1.7} className="hidden text-[var(--muted)] sm:inline" />
@@ -256,7 +256,7 @@ export function AppShell({
         </header>
 
         {/* Page Content */}
-        <main className="mx-auto w-full max-w-[1520px] flex-1 px-4 py-5 lg:px-6 lg:py-6">
+        <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-5 lg:px-6 lg:py-6">
           {children}
         </main>
       </div>

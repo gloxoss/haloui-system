@@ -1,29 +1,44 @@
 import type { Metadata, Viewport } from "next";
 import { ColorSchemeScript } from "@mantine/core";
-import { Lora, Manrope, Noto_Naskh_Arabic } from "next/font/google";
+import { Lora } from "next/font/google";
+import localFont from "next/font/local";
+import { cookies } from "next/headers";
 
-import "@mantine/core/styles.css";
-import "@mantine/dates/styles.css";
+import "@/app/layers.css";
+import "@mantine/core/styles.layer.css";
+import "@mantine/dates/styles.layer.css";
 import "@/app/globals.css";
 
 import { APP_NAME } from "@/lib/constants";
 import { Providers } from "@/components/providers";
+import { getThemeSettings } from "@/lib/data";
+import { computeThemeCssVariables } from "@/lib/theme-utils";
 
-const manrope = Manrope({
-  subsets: ["latin"],
+const switzer = localFont({
+  src: [
+    { path: "./fonts/Switzer-Variable.woff2", style: "normal" },
+    { path: "./fonts/Switzer-VariableItalic.woff2", style: "italic" },
+  ],
   variable: "--font-ui",
+  weight: "100 900",
+  display: "swap",
+});
+
+const ibmPlexArabic = localFont({
+  src: [
+    { path: "./fonts/IBMPlexSansArabic-Regular.ttf", weight: "400", style: "normal" },
+    { path: "./fonts/IBMPlexSansArabic-Medium.ttf", weight: "500", style: "normal" },
+    { path: "./fonts/IBMPlexSansArabic-SemiBold.ttf", weight: "600", style: "normal" },
+    { path: "./fonts/IBMPlexSansArabic-Bold.ttf", weight: "700", style: "normal" },
+  ],
+  variable: "--font-arabic",
+  display: "swap",
 });
 
 const lora = Lora({
   subsets: ["latin"],
   variable: "--font-print-serif",
   weight: ["400", "600", "700"],
-});
-
-const naskh = Noto_Naskh_Arabic({
-  subsets: ["arabic"],
-  variable: "--font-arabic",
-  weight: ["400", "500", "700"],
 });
 
 export const metadata: Metadata = {
@@ -37,12 +52,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 5,
   viewportFit: "cover",
-  themeColor: "#315d7b",
+  themeColor: "#0f172a",
 };
-
-import { cookies } from "next/headers";
-import { getThemeSettings } from "@/lib/data";
-import { computeThemeCssVariables } from "@/lib/theme-utils";
 
 export default async function RootLayout({
   children,
@@ -57,14 +68,15 @@ export default async function RootLayout({
   const dir = locale === "ar" ? "rtl" : "ltr";
 
   const isDarkPreset = preset === "dark-executive";
-  const customVarsResult = preset === "custom" && themeSetting.customColors
-    ? computeThemeCssVariables({
-        accent: themeSetting.customColors.accent,
-        accentSoft: themeSetting.customColors.accentSoft,
-        sidebarBg: themeSetting.customColors.sidebarBg,
-        background: themeSetting.customColors.background,
-      })
-    : null;
+  const customVarsResult =
+    preset === "custom" && themeSetting.customColors
+      ? computeThemeCssVariables({
+          accent: themeSetting.customColors.accent,
+          accentSoft: themeSetting.customColors.accentSoft,
+          sidebarBg: themeSetting.customColors.sidebarBg,
+          background: themeSetting.customColors.background,
+        })
+      : null;
 
   const isDark = isDarkPreset || Boolean(customVarsResult?.isDarkBg);
   const isDarkSidebar = isDarkPreset || Boolean(customVarsResult?.isDarkSidebar);
@@ -84,17 +96,22 @@ export default async function RootLayout({
       data-dark-sidebar={isDarkSidebar ? "true" : undefined}
       data-ui-theme={preset}
       data-ui-density={density}
-      className={`${manrope.variable} ${lora.variable} ${naskh.variable}${locale === "ar" ? " rtl" : ""}`}
+      className={`${switzer.variable} ${ibmPlexArabic.variable} ${lora.variable}${locale === "ar" ? " rtl" : ""}`}
       suppressHydrationWarning
     >
       <head>
         <ColorSchemeScript defaultColorScheme={isDark ? "dark" : "light"} />
         {customCssString ? (
-          <style id="custom-theme-vars" dangerouslySetInnerHTML={{ __html: `
+          <style
+            id="custom-theme-vars"
+            dangerouslySetInnerHTML={{
+              __html: `
             :root, [data-ui-theme="custom"] {
               ${customCssString}
             }
-          ` }} />
+          `,
+            }}
+          />
         ) : null}
       </head>
       <body className="bg-[var(--background)] text-[var(--foreground)] antialiased">

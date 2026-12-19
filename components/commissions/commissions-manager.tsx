@@ -649,6 +649,13 @@ export function CommissionsManager({
         <Modal
           opened={Boolean(viewFiche)}
           onClose={() => setViewFiche(null)}
+          centered
+          overlayProps={{ backgroundOpacity: 0.45, blur: 2 }}
+          styles={{
+            content: { backgroundColor: "var(--card)" },
+            header: { backgroundColor: "var(--card)" },
+            body: { backgroundColor: "var(--card)" },
+          }}
           title={
             <Group gap="xs">
               <Badge variant="light" color="blue">

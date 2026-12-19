@@ -147,7 +147,7 @@ export function MargeRentabiliteDashboard({
           }`}
         >
           <Package className="w-4 h-4" />
-          <span>Rentabilité par Produit ({produits.length})</span>
+          <span>Produits ({produits.length})</span>
         </button>
 
         <button
@@ -159,7 +159,7 @@ export function MargeRentabiliteDashboard({
           }`}
         >
           <Layers className="w-4 h-4" />
-          <span>Par Famille / Catégorie ({familles.length})</span>
+          <span>Familles ({familles.length})</span>
         </button>
 
         <button
@@ -171,7 +171,7 @@ export function MargeRentabiliteDashboard({
           }`}
         >
           <Users className="w-4 h-4" />
-          <span>Par Client & Catégorie Tarifaire ({clients.length})</span>
+          <span>Clients ({clients.length})</span>
         </button>
 
         <button
@@ -183,7 +183,7 @@ export function MargeRentabiliteDashboard({
           }`}
         >
           <Building2 className="w-4 h-4" />
-          <span>Par Point de Vente / Magasin ({branchesData.length})</span>
+          <span>Magasins ({branchesData.length})</span>
         </button>
 
         <button
@@ -195,7 +195,7 @@ export function MargeRentabiliteDashboard({
           }`}
         >
           <Calendar className="w-4 h-4" />
-          <span>Évolution Mensuelle ({evolution.length})</span>
+          <span>Mensuel ({evolution.length})</span>
         </button>
       </div>
 

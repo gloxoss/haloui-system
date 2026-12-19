@@ -460,6 +460,12 @@ export function PointeuseKiosk({
         onClose={() => setConfirmModalOpened(false)}
         title={<Text fw={700}>Confirmer le Pointage</Text>}
         centered
+        overlayProps={{ backgroundOpacity: 0.45, blur: 2 }}
+        styles={{
+          content: { backgroundColor: "var(--card)" },
+          header: { backgroundColor: "var(--card)" },
+          body: { backgroundColor: "var(--card)" },
+        }}
       >
         {selectedEmploye && (
           <Stack gap="md">

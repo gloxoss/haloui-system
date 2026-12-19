@@ -155,6 +155,13 @@ export function NouvelOrdreFabricationModal({
       size="lg"
       radius="lg"
       padding="lg"
+      centered
+      overlayProps={{ backgroundOpacity: 0.45, blur: 2 }}
+      styles={{
+        content: { backgroundColor: "var(--card)" },
+        header: { backgroundColor: "var(--card)" },
+        body: { backgroundColor: "var(--card)" },
+      }}
     >
       <Stack gap="md">
         {error && (

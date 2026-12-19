@@ -26,6 +26,7 @@ import {
   MapPin,
   MessageSquare,
   Package,
+  Palette,
   PieChart,
   QrCode,
   Receipt,
@@ -133,6 +134,7 @@ const NAV_GROUPS: NavGroupDef[] = [
       { href: "/clients", labelFr: "Clients", labelAr: "الكليان", icon: UserRound, feature: "clients" },
       { href: "/fournisseurs", labelFr: "Fournisseurs", labelAr: "الموردين", icon: Building2, feature: "fournisseurs" },
       { href: "/utilisateurs", labelFr: "Utilisateurs", labelAr: "الحسابات", icon: ShieldCheck, feature: "utilisateurs", superadminOnly: true },
+      { href: "/design-system", labelFr: "Design system", labelAr: "نظام التصميم", icon: Palette },
       { href: "/parametres", labelFr: "Paramètres", labelAr: "الإعدادات", icon: SlidersHorizontal },
     ],
   },
@@ -342,15 +344,15 @@ export function SidebarNav({
                       tabIndex={isOpen ? undefined : -1}
                       onClick={onNavigate}
                       className={cn(
-                        "motion-press flex h-[34px] items-center gap-2.5 rounded-lg px-2.5 text-[13px]",
+                        "flex h-[32px] items-center gap-2.5 rounded-[7px] px-2.5 text-[12.5px] transition-colors duration-140",
                         active
-                          ? "bg-[var(--accent)] font-medium text-[var(--accent-foreground)]"
-                          : "font-normal text-[var(--sidebar-fg,var(--foreground))] hover:bg-[var(--sidebar-hover,var(--surface-soft))]",
+                          ? "bg-[var(--accent)] font-medium text-[var(--accent-foreground)] shadow-[0_1px_2px_rgba(15,23,42,0.14)]"
+                          : "font-normal text-[var(--sidebar-muted-strong,var(--muted-strong))] hover:bg-[var(--sidebar-hover,var(--surface-soft))] hover:text-[var(--sidebar-fg,var(--foreground))]",
                       )}
                     >
                       <Icon
-                        size={16}
-                        strokeWidth={active ? 1.9 : 1.55}
+                        size={15}
+                        strokeWidth={active ? 1.85 : 1.75}
                         className={cn(
                           "shrink-0",
                           active

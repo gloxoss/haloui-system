@@ -45,7 +45,7 @@ export function CompanySwitcher({
           disabled={isPending}
           title={currentCompany?.name}
           className={cn(
-            "motion-press inline-flex h-8.5 min-w-0 max-w-full items-center gap-2 rounded-md border border-[var(--border)] bg-[var(--card)] px-2.5 text-[11.5px] font-medium text-[var(--foreground)] hover:border-[var(--border-strong)] hover:bg-[var(--surface-soft)] disabled:opacity-60",
+            "inline-flex h-8.5 min-w-0 max-w-full items-center gap-2 rounded-[7px] border border-[var(--border-strong)] bg-[var(--card)] px-2.5 text-[12px] font-medium text-[var(--foreground)] shadow-[0_1px_2px_rgba(15,23,42,0.02)] transition-colors hover:bg-[var(--surface-soft)] disabled:opacity-60",
           )}
         >
           <Building2 size={14} strokeWidth={1.6} className="shrink-0 text-[var(--muted)]" />

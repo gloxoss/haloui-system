@@ -2,11 +2,17 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Select } from "@mantine/core";
 import { Filter, RotateCcw } from "lucide-react";
 
 import { AppDateInput } from "@/components/ui/app-date-input";
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useTranslation } from "@/lib/i18n";
 
 interface BranchOption {
@@ -18,25 +24,6 @@ interface PartyOption {
   id: number;
   name: string;
 }
-
-const selectStyles = {
-  label: {
-    fontSize: "12px",
-    fontWeight: 500,
-    color: "var(--muted-strong)",
-    marginBottom: "4px",
-  },
-  input: {
-    backgroundColor: "var(--card)",
-    borderColor: "var(--border)",
-    color: "var(--foreground)",
-    fontWeight: 400,
-    fontSize: "13px",
-    height: "36px",
-    minHeight: "36px",
-    borderRadius: "8px",
-  },
-} as const;
 
 export function DocumentFilterBar({
   type,
@@ -63,28 +50,29 @@ export function DocumentFilterBar({
   const [partyId, setPartyId] = React.useState(filters.partyId || "all");
   const [status, setStatus] = React.useState(filters.status || "all");
 
-  const branchData = [
-    { value: "all", label: isAr ? "جميع المحلات" : "Tous les magasins" },
-    ...branches.map((b) => ({ value: String(b.id), label: b.name })),
-  ];
+  const allBranchesLabel = isAr ? "جميع المحلات" : "Tous les magasins";
+  const allPartiesLabel =
+    type === "bc"
+      ? isAr ? "جميع الموردين" : "Tous les fournisseurs"
+      : isAr ? "جميع الزبناء" : "Tous les clients";
+  const allStatusLabel = isAr ? "جميع الحالات" : "Tous les états";
 
-  const partyData = [
-    {
-      value: "all",
-      label:
-        type === "bc"
-          ? isAr ? "جميع الموردين" : "Tous les fournisseurs"
-          : isAr ? "جميع الزبناء" : "Tous les clients",
-    },
-    ...parties.map((p) => ({ value: String(p.id), label: p.name })),
-  ];
-
-  const statusData = [
-    { value: "all", label: isAr ? "جميع الحالات" : "Tous les états" },
-    { value: "brouillon", label: t.documents.statusBrouillon },
-    { value: "valide", label: t.documents.statusValide },
-    { value: "imprime", label: t.documents.statusImprime },
-  ];
+  const selectedBranchLabel =
+    branchId === "all"
+      ? allBranchesLabel
+      : (branches.find((b) => String(b.id) === branchId)?.name ?? allBranchesLabel);
+  const selectedPartyLabel =
+    partyId === "all"
+      ? allPartiesLabel
+      : (parties.find((p) => String(p.id) === partyId)?.name ?? allPartiesLabel);
+  const selectedStatusLabel =
+    status === "brouillon"
+      ? t.documents.statusBrouillon
+      : status === "valide"
+        ? t.documents.statusValide
+        : status === "imprime"
+          ? t.documents.statusImprime
+          : allStatusLabel;
 
   const hasActiveFilters = Boolean(
     fromDate ||
@@ -117,44 +105,67 @@ export function DocumentFilterBar({
           placeholder={isAr ? "تاريخ النهاية" : "Fin"}
         />
 
-        <div>
+        <div className="grid gap-1">
           <input type="hidden" name="branchId" value={branchId} />
-          <Select
-            label={t.documents.magasin}
-            value={branchId}
-            onChange={(val) => setBranchId(val || "all")}
-            data={branchData}
-            searchable
-            styles={selectStyles}
-          />
+          <span className="text-[11.5px] font-medium text-[var(--muted-strong)]">
+            {t.documents.magasin}
+          </span>
+          <Select value={branchId} onValueChange={setBranchId}>
+            <SelectTrigger className="h-8.5 rounded-[7px] border-[var(--border-strong)]">
+              <SelectValue placeholder={allBranchesLabel}>{selectedBranchLabel}</SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{allBranchesLabel}</SelectItem>
+              {branches.map((b) => (
+                <SelectItem key={b.id} value={String(b.id)}>
+                  {b.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
 
-        <div>
+        <div className="grid gap-1">
           <input type="hidden" name="partyId" value={partyId} />
-          <Select
-            label={type === "bc" ? t.documents.fournisseur : t.documents.client}
-            value={partyId}
-            onChange={(val) => setPartyId(val || "all")}
-            data={partyData}
-            searchable
-            styles={selectStyles}
-          />
+          <span className="text-[11.5px] font-medium text-[var(--muted-strong)]">
+            {type === "bc" ? t.documents.fournisseur : t.documents.client}
+          </span>
+          <Select value={partyId} onValueChange={setPartyId}>
+            <SelectTrigger className="h-8.5 rounded-[7px] border-[var(--border-strong)]">
+              <SelectValue placeholder={allPartiesLabel}>{selectedPartyLabel}</SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{allPartiesLabel}</SelectItem>
+              {parties.map((p) => (
+                <SelectItem key={p.id} value={String(p.id)}>
+                  {p.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
 
-        <div>
+        <div className="grid gap-1">
           <input type="hidden" name="status" value={status} />
-          <Select
-            label={t.common.status}
-            value={status}
-            onChange={(val) => setStatus(val || "all")}
-            data={statusData}
-            styles={selectStyles}
-          />
+          <span className="text-[11.5px] font-medium text-[var(--muted-strong)]">
+            {t.common.status}
+          </span>
+          <Select value={status} onValueChange={setStatus}>
+            <SelectTrigger className="h-8.5 rounded-[7px] border-[var(--border-strong)]">
+              <SelectValue placeholder={allStatusLabel}>{selectedStatusLabel}</SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{allStatusLabel}</SelectItem>
+              <SelectItem value="brouillon">{t.documents.statusBrouillon}</SelectItem>
+              <SelectItem value="valide">{t.documents.statusValide}</SelectItem>
+              <SelectItem value="imprime">{t.documents.statusImprime}</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
 
         <div className="flex items-center gap-2">
-          <Button type="submit" variant="primary" className="flex-1 rounded-md">
-            <Filter size={14} strokeWidth={1.7} />
+          <Button type="submit" variant="primary" className="flex-1">
+            <Filter size={13.5} strokeWidth={1.75} />
             <span>{t.common.filter}</span>
           </Button>
           {hasActiveFilters ? (
@@ -162,9 +173,9 @@ export function DocumentFilterBar({
               href="?"
               aria-label={isAr ? "إلغاء التصفية" : "Réinitialiser"}
               title={isAr ? "إلغاء التصفية" : "Réinitialiser"}
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--card)] text-[var(--muted-strong)] transition-colors hover:bg-[var(--surface-soft)] hover:text-[var(--foreground)]"
+              className="inline-flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-[7px] border border-[var(--border-strong)] bg-[var(--card)] text-[var(--muted-strong)] transition-colors hover:bg-[var(--surface-soft)] hover:text-[var(--foreground)]"
             >
-              <RotateCcw size={14} strokeWidth={1.7} />
+              <RotateCcw size={13.5} strokeWidth={1.75} />
             </Link>
           ) : null}
         </div>

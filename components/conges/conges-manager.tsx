@@ -481,6 +481,13 @@ export function CongesManager({
       <Modal
         opened={modalOpen}
         onClose={() => setModalOpen(false)}
+        centered
+        overlayProps={{ backgroundOpacity: 0.45, blur: 2 }}
+        styles={{
+          content: { backgroundColor: "var(--card)" },
+          header: { backgroundColor: "var(--card)" },
+          body: { backgroundColor: "var(--card)" },
+        }}
         title={<Text fw={700}>Déposer une demande de congé</Text>}
         size="md"
       >
@@ -564,6 +571,13 @@ export function CongesManager({
       <Modal
         opened={refusModalOpen}
         onClose={() => setRefusModalOpen(false)}
+        centered
+        overlayProps={{ backgroundOpacity: 0.45, blur: 2 }}
+        styles={{
+          content: { backgroundColor: "var(--card)" },
+          header: { backgroundColor: "var(--card)" },
+          body: { backgroundColor: "var(--card)" },
+        }}
         title={<Text fw={700}>Motif du refus hiérarchique</Text>}
         size="sm"
       >

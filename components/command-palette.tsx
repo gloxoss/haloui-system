@@ -64,7 +64,7 @@ export function CommandPalette() {
         type="button"
         onClick={() => setOpen(true)}
         aria-label={t.commandPalette.triggerButton}
-        className="inline-flex h-9 items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 text-xs font-medium text-[var(--muted-strong)] transition-colors duration-150 hover:bg-[var(--surface-soft)] hover:text-[var(--foreground)] active:scale-[0.98]"
+        className="inline-flex h-8.5 items-center gap-2 rounded-[7px] border border-[var(--border-strong)] bg-[var(--card)] px-2.5 text-[12px] font-medium text-[var(--muted-strong)] shadow-[0_1px_2px_rgba(15,23,42,0.02)] transition-colors duration-150 hover:bg-[var(--surface-soft)] hover:text-[var(--foreground)] active:scale-[0.98]"
       >
         <Search size={14} strokeWidth={1.6} className="shrink-0 text-[var(--muted)]" />
         <span className="hidden md:inline">{isAr ? "بحث" : "Rechercher"}</span>

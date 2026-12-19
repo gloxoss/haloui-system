@@ -2,12 +2,20 @@ import * as React from "react";
 
 import { cn } from "@/lib/utils";
 
-export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(
-  ({ className, ...props }, ref) => (
+export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
+  error?: boolean;
+}
+
+export const Input = React.forwardRef<HTMLInputElement, InputProps>(
+  ({ className, error, ...props }, ref) => (
     <input
       ref={ref}
+      aria-invalid={error || props["aria-invalid"] || undefined}
       className={cn(
-        "h-9 w-full rounded-md border border-[var(--border)] bg-[var(--card)] px-3 py-1.5 text-[13px] text-[var(--foreground)] transition-colors duration-150 placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-60",
+        "h-8.5 w-full rounded-[7px] border bg-[var(--control-bg)] px-2.5 text-[13px] text-[var(--foreground)] shadow-[0_1px_2px_rgba(15,23,42,0.02)] transition-[border-color,box-shadow,background-color] duration-140 placeholder:text-[var(--muted)] focus:outline-none disabled:cursor-not-allowed disabled:bg-[var(--background-alt)] disabled:opacity-60",
+        error
+          ? "border-[var(--danger)] focus:border-[var(--danger)] focus:ring-2 focus:ring-rose-500/20"
+          : "border-[var(--border-strong)] hover:border-[#b9c0cc] focus:border-[var(--accent-cobalt,#2563eb)] focus:ring-2 focus:ring-[var(--ring)]",
         className,
       )}
       {...props}

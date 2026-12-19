@@ -467,6 +467,13 @@ export function ReconciliationSplitView({
       <Modal
         opened={!!manualModalOp}
         onClose={() => setManualModalOp(null)}
+        centered
+        overlayProps={{ backgroundOpacity: 0.45, blur: 2 }}
+        styles={{
+          content: { backgroundColor: "var(--card)" },
+          header: { backgroundColor: "var(--card)" },
+          body: { backgroundColor: "var(--card)" },
+        }}
         title={
           <Group gap="xs">
             <FileSearch size={18} className="text-neutral-700" />
@@ -578,6 +585,13 @@ export function ReconciliationSplitView({
       <Modal
         opened={!!expenseModalOp}
         onClose={() => setExpenseModalOp(null)}
+        centered
+        overlayProps={{ backgroundOpacity: 0.45, blur: 2 }}
+        styles={{
+          content: { backgroundColor: "var(--card)" },
+          header: { backgroundColor: "var(--card)" },
+          body: { backgroundColor: "var(--card)" },
+        }}
         title={
           <Group gap="xs">
             <PlusCircle size={18} className="text-neutral-700" />

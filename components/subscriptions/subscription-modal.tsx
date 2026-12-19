@@ -331,6 +331,13 @@ export function SubscriptionModal({
     <Modal
       opened={opened}
       onClose={onClose}
+      centered
+      overlayProps={{ backgroundOpacity: 0.45, blur: 2 }}
+      styles={{
+        content: { backgroundColor: "var(--card)" },
+        header: { backgroundColor: "var(--card)" },
+        body: { backgroundColor: "var(--card)" },
+      }}
       title={
         <Group gap="xs">
           <CalendarClock size={20} className="text-teal-600" />

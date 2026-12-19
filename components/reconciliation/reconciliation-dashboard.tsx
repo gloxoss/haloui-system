@@ -184,7 +184,7 @@ export function ReconciliationDashboard({
                 leftSection={<Zap size={16} />}
                 className="rounded-lg shadow-xs"
               >
-                {isRtl ? "مطابقة تلقائية (85%+)" : "⚡ Rapprochement auto"}
+                {isRtl ? "مطابقة تلقائية (85%+)" : "Rapprochement auto"}
               </Button>
 
               <Button

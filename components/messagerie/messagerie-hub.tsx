@@ -571,6 +571,13 @@ export function MessagerieHub({ config: initialConfig, logs: initialLogs, client
       <Modal
         opened={modalOpen}
         onClose={() => setModalOpen(false)}
+        centered
+        overlayProps={{ backgroundOpacity: 0.45, blur: 2 }}
+        styles={{
+          content: { backgroundColor: "var(--card)" },
+          header: { backgroundColor: "var(--card)" },
+          body: { backgroundColor: "var(--card)" },
+        }}
         title={<Text fw={700}>Envoyer une notification client</Text>}
         size="lg"
       >

@@ -602,6 +602,13 @@ export function PaieManager({
       <Modal
         opened={pretModalOpen}
         onClose={() => setPretModalOpen(false)}
+        centered
+        overlayProps={{ backgroundOpacity: 0.45, blur: 2 }}
+        styles={{
+          content: { backgroundColor: "var(--card)" },
+          header: { backgroundColor: "var(--card)" },
+          body: { backgroundColor: "var(--card)" },
+        }}
         title={<Text fw={700}>Accorder un prêt ou une avance</Text>}
         size="md"
       >
@@ -709,6 +716,13 @@ export function PaieManager({
       <Modal
         opened={bulletinModalOpen}
         onClose={() => setBulletinModalOpen(false)}
+        centered
+        overlayProps={{ backgroundOpacity: 0.45, blur: 2 }}
+        styles={{
+          content: { backgroundColor: "var(--card)" },
+          header: { backgroundColor: "var(--card)" },
+          body: { backgroundColor: "var(--card)" },
+        }}
         size="lg"
         title={<Text fw={700}>Bulletin de Paie Officiel</Text>}
       >

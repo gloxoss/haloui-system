@@ -498,6 +498,13 @@ export function GrillesManager({
       <Modal
         opened={modalOpen}
         onClose={() => setModalOpen(false)}
+        centered
+        overlayProps={{ backgroundOpacity: 0.45, blur: 2 }}
+        styles={{
+          content: { backgroundColor: "var(--card)" },
+          header: { backgroundColor: "var(--card)" },
+          body: { backgroundColor: "var(--card)" },
+        }}
         title={
           <Group gap="xs">
             <ThemeIcon variant="light" color="blue">
@@ -696,6 +703,13 @@ export function GrillesManager({
         <Modal
           opened={Boolean(viewGrille)}
           onClose={() => setViewGrille(null)}
+          centered
+          overlayProps={{ backgroundOpacity: 0.45, blur: 2 }}
+          styles={{
+            content: { backgroundColor: "var(--card)" },
+            header: { backgroundColor: "var(--card)" },
+            body: { backgroundColor: "var(--card)" },
+          }}
           title={
             <Group gap="xs">
               <Badge variant="light" color="blue">

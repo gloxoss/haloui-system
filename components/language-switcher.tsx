@@ -30,7 +30,7 @@ export function LanguageSwitcher({
           type="button"
           disabled={isPending}
           aria-label="Changer de langue"
-          className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 text-xs font-medium text-[var(--foreground)] transition-colors duration-150 hover:bg-[var(--surface-soft)] active:scale-[0.98] disabled:opacity-60"
+          className="inline-flex h-8.5 items-center gap-1.5 rounded-[7px] border border-[var(--border-strong)] bg-[var(--card)] px-2.5 text-[12px] font-medium text-[var(--foreground)] shadow-[0_1px_2px_rgba(15,23,42,0.02)] transition-colors duration-150 hover:bg-[var(--surface-soft)] active:scale-[0.98] disabled:opacity-60"
         >
           <Globe size={14} strokeWidth={1.6} className="shrink-0 text-[var(--muted)]" />
           {variant !== "icon" ? (

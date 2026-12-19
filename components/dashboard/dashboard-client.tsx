@@ -20,6 +20,7 @@ import { EmptyState } from "@/components/app-ui/empty-state";
 import { KpiTile } from "@/components/app-ui/kpi-tile";
 import { Panel } from "@/components/app-ui/panel";
 import { StatusPill, type StatusTone } from "@/components/app-ui/status-pill";
+import { TD, TH, THead, TR, Table } from "@/components/ui/table";
 import { RevenueTrendChart } from "@/components/dashboard/revenue-trend-chart";
 import {
   DEFAULT_DASHBOARD_LAYOUT,
@@ -307,56 +308,56 @@ export function DashboardClient({ data }: { data: DashboardData }) {
           />
         </div>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[540px] border-collapse text-sm">
-            <thead>
-              <tr className="border-b border-[var(--border)] bg-[var(--surface-soft)] text-xs font-medium text-[var(--muted)]">
-                <th className="px-5 py-2.5 text-start">{isAr ? "المحل" : "Magasin"}</th>
-                <th className="px-4 py-2.5 text-start">{isAr ? "العنوان" : "Adresse"}</th>
-                <th className="px-4 py-2.5 text-end">{isAr ? "مداخيل اليوم" : "Montant"}</th>
-                <th className="px-4 py-2.5 text-start">{isAr ? "الحالة" : "Statut"}</th>
-                <th className="px-5 py-2.5 text-end">{isAr ? "إجراء" : "Action"}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[var(--border)]">
-              {branches.map((branch) => (
-                <tr
-                  key={branch.id}
-                  className="transition-colors hover:bg-[var(--surface-soft)]"
-                >
-                  <td className="px-5 py-3 font-medium text-[var(--foreground)]">
-                    {branch.name}
-                  </td>
-                  <td className="px-4 py-3 text-xs text-[var(--muted)]">
-                    {branch.address || "—"}
-                  </td>
-                  <td className="tabular-nums-lining px-4 py-3 text-end font-medium text-[var(--foreground)]">
-                    <bdi dir="ltr">{formatCurrency(branch.todayAmount)}</bdi>
-                  </td>
-                  <td className="px-4 py-3">
-                    <StatusPill
-                      label={
-                        branch.closed
-                          ? isAr ? "مسجل" : "Enregistré"
-                          : isAr ? "في الانتظار" : "En attente"
-                      }
-                      tone={branch.closed ? "success" : "neutral"}
-                    />
-                  </td>
-                  <td className="px-5 py-3 text-end">
-                    <Link
-                      href={`/chiffre-affaires?tab=cloture&branch=${branch.id}&date=${data.todayIso}`}
-                      className="haloui-action-link"
-                    >
-                      <span>{branch.closed ? (isAr ? "عرض" : "Voir") : (isAr ? "تسجيل" : "Pointer")}</span>
-                      <ArrowRight size={13} strokeWidth={1.8} className="haloui-action-arrow" />
-                    </Link>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <Table minWidth={540}>
+          <THead>
+            <tr>
+              <TH>{isAr ? "المحل" : "Magasin"}</TH>
+              <TH>{isAr ? "العنوان" : "Adresse"}</TH>
+              <TH className="text-end">{isAr ? "مداخيل اليوم" : "Montant"}</TH>
+              <TH>{isAr ? "الحالة" : "Statut"}</TH>
+              <TH className="text-end">{isAr ? "إجراء" : "Action"}</TH>
+            </tr>
+          </THead>
+          <tbody>
+            {branches.map((branch) => (
+              <TR key={branch.id}>
+                <TD className="font-medium">
+                  <div className="flex items-center gap-2.5">
+                    <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] border border-[var(--border)] bg-[var(--surface-soft)] text-[var(--muted-strong)]">
+                      <Store size={13.5} strokeWidth={1.75} />
+                    </span>
+                    <span className="truncate">{branch.name}</span>
+                  </div>
+                </TD>
+                <TD className="text-[12px] text-[var(--muted)]">
+                  {branch.address || "—"}
+                </TD>
+                <TD className="whitespace-nowrap text-end font-medium">
+                  <bdi dir="ltr">{formatCurrency(branch.todayAmount)}</bdi>
+                </TD>
+                <TD>
+                  <StatusPill
+                    label={
+                      branch.closed
+                        ? isAr ? "مسجل" : "Enregistré"
+                        : isAr ? "في الانتظار" : "En attente"
+                    }
+                    tone={branch.closed ? "success" : "neutral"}
+                  />
+                </TD>
+                <TD className="text-end">
+                  <Link
+                    href={`/chiffre-affaires?tab=cloture&branch=${branch.id}&date=${data.todayIso}`}
+                    className="haloui-action-link"
+                  >
+                    <span>{branch.closed ? (isAr ? "عرض" : "Voir") : (isAr ? "تسجيل" : "Pointer")}</span>
+                    <ArrowRight size={13} strokeWidth={1.75} className="haloui-action-arrow" />
+                  </Link>
+                </TD>
+              </TR>
+            ))}
+          </tbody>
+        </Table>
       )}
     </Panel>
   );
@@ -384,48 +385,46 @@ export function DashboardClient({ data }: { data: DashboardData }) {
           description={labels.emptyDocsDesc}
         />
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[600px] border-collapse text-sm">
-            <thead>
-              <tr className="border-b border-[var(--border)] bg-[var(--surface-soft)] text-xs font-medium text-[var(--muted)]">
-                <th className="px-5 py-2.5 text-start">{isAr ? "الرقم" : "Numéro"}</th>
-                <th className="px-4 py-2.5 text-start">{isAr ? "العميل" : "Client"}</th>
-                <th className="px-4 py-2.5 text-start">{isAr ? "المحل" : "Magasin"}</th>
-                <th className="px-4 py-2.5 text-start">{isAr ? "التاريخ" : "Date"}</th>
-                <th className="px-4 py-2.5 text-end">{isAr ? "المجموع" : "Total TTC"}</th>
-                <th className="px-5 py-2.5 text-start">{isAr ? "الحالة" : "Statut"}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[var(--border)]">
-              {recentDocuments.map((doc) => (
-                <tr
-                  key={doc.id}
-                  className="transition-colors hover:bg-[var(--surface-soft)]"
-                >
-                  <td className="whitespace-nowrap px-5 py-3">
-                    <Link
-                      href={`/${doc.slug}/${doc.id}/edit`}
-                      className="font-medium text-[var(--accent)] hover:underline"
-                    >
-                      {doc.typeLabel} #{doc.numero}
-                    </Link>
-                  </td>
-                  <td className="px-4 py-3 text-[var(--foreground)]">{doc.partyName}</td>
-                  <td className="px-4 py-3 text-xs text-[var(--muted)]">{doc.branchName}</td>
-                  <td className="tabular-nums-lining whitespace-nowrap px-4 py-3 text-xs text-[var(--muted)]">
-                    <bdi dir="ltr">{doc.dateFormatted}</bdi>
-                  </td>
-                  <td className="tabular-nums-lining whitespace-nowrap px-4 py-3 text-end font-medium text-[var(--foreground)]">
-                    <bdi dir="ltr">{formatCurrency(doc.totalTtc)}</bdi>
-                  </td>
-                  <td className="px-5 py-3">
-                    <StatusPill label={doc.statusLabel} tone={statusTone(doc.status)} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <Table minWidth={600}>
+          <THead>
+            <tr>
+              <TH>{isAr ? "الرقم" : "Numéro"}</TH>
+              <TH>{isAr ? "العميل" : "Client"}</TH>
+              <TH>{isAr ? "المحل" : "Magasin"}</TH>
+              <TH>{isAr ? "التاريخ" : "Date"}</TH>
+              <TH className="text-end">{isAr ? "المجموع" : "Total TTC"}</TH>
+              <TH>{isAr ? "الحالة" : "Statut"}</TH>
+            </tr>
+          </THead>
+          <tbody>
+            {recentDocuments.map((doc) => (
+              <TR key={doc.id}>
+                <TD className="whitespace-nowrap">
+                  <Link
+                    href={`/${doc.slug}/${doc.id}/edit`}
+                    className="inline-flex items-center gap-2.5 font-medium text-[var(--foreground)] hover:text-[var(--accent-cobalt,#2563eb)]"
+                  >
+                    <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] border border-[var(--border)] bg-[var(--surface-soft)] text-[var(--muted-strong)]">
+                      <FileText size={13.5} strokeWidth={1.75} />
+                    </span>
+                    <span>{doc.typeLabel} #{doc.numero}</span>
+                  </Link>
+                </TD>
+                <TD>{doc.partyName}</TD>
+                <TD className="text-[12px] text-[var(--muted)]">{doc.branchName}</TD>
+                <TD className="whitespace-nowrap text-[12px] text-[var(--muted)]">
+                  <bdi dir="ltr">{doc.dateFormatted}</bdi>
+                </TD>
+                <TD className="whitespace-nowrap text-end font-medium">
+                  <bdi dir="ltr">{formatCurrency(doc.totalTtc)}</bdi>
+                </TD>
+                <TD>
+                  <StatusPill label={doc.statusLabel} tone={statusTone(doc.status)} />
+                </TD>
+              </TR>
+            ))}
+          </tbody>
+        </Table>
       )}
     </Panel>
   );

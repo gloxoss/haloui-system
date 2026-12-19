@@ -20,17 +20,15 @@ export function PageHeading({
       )}
     >
       <div className="min-w-[260px] flex-1">
-        <h1 className="text-2xl font-semibold tracking-[-0.025em] text-[var(--foreground)]">
+        <h1 className="font-display text-[21px] font-semibold tracking-[-0.025em] leading-tight text-[var(--foreground)]">
           {title}
         </h1>
         {description ? (
-          <p className="mt-0.5 max-w-2xl text-xs text-[var(--muted)]">{description}</p>
+          <p className="mt-1 max-w-2xl text-[12.5px] text-[var(--muted)]">{description}</p>
         ) : null}
       </div>
       {actions ? (
-        <div className="flex flex-wrap items-center gap-2">
-          {actions}
-        </div>
+        <div className="flex flex-wrap items-center gap-2">{actions}</div>
       ) : null}
     </header>
   );

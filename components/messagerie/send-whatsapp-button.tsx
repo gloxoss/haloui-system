@@ -132,6 +132,13 @@ export function SendWhatsAppButton({
       <Modal
         opened={opened}
         onClose={() => setOpened(false)}
+        centered
+        overlayProps={{ backgroundOpacity: 0.45, blur: 2 }}
+        styles={{
+          content: { backgroundColor: "var(--card)" },
+          header: { backgroundColor: "var(--card)" },
+          body: { backgroundColor: "var(--card)" },
+        }}
         title={<Text fw={700}>Envoyer le document par WhatsApp / SMS</Text>}
         size="md"
       >

@@ -570,6 +570,13 @@ export function CRMPipelineKanban({
       <Modal
         opened={createModalOpen}
         onClose={() => setCreateModalOpen(false)}
+        centered
+        overlayProps={{ backgroundOpacity: 0.45, blur: 2 }}
+        styles={{
+          content: { backgroundColor: "var(--card)" },
+          header: { backgroundColor: "var(--card)" },
+          body: { backgroundColor: "var(--card)" },
+        }}
         title={
           <Group gap="xs">
             <ThemeIcon variant="light" color="blue">
@@ -691,6 +698,13 @@ export function CRMPipelineKanban({
         <Modal
           opened={Boolean(detailsOpp)}
           onClose={() => setDetailsOpp(null)}
+          centered
+          overlayProps={{ backgroundOpacity: 0.45, blur: 2 }}
+          styles={{
+            content: { backgroundColor: "var(--card)" },
+            header: { backgroundColor: "var(--card)" },
+            body: { backgroundColor: "var(--card)" },
+          }}
           title={
             <Group gap="xs">
               <Badge variant="light" color={CRM_ETAPES_CONFIG[detailsOpp.etape]?.color || "blue"}>

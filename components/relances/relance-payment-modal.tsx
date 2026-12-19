@@ -79,6 +79,8 @@ export function RelancePaymentModal({
     <Modal
       opened={opened}
       onClose={onClose}
+      centered
+      overlayProps={{ backgroundOpacity: 0.45, blur: 2 }}
       title={
         <Group gap="xs">
           <ThemeIcon size={28} radius="md" color="emerald" variant="light">
@@ -95,11 +97,14 @@ export function RelancePaymentModal({
         </Group>
       }
       styles={{
+        content: { backgroundColor: "var(--card)" },
         header: {
+          backgroundColor: "var(--card)",
           borderBottom: "1px solid var(--border)",
           paddingBottom: "12px",
         },
         body: {
+          backgroundColor: "var(--card)",
           paddingTop: "16px",
         },
       }}

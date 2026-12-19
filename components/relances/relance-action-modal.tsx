@@ -202,6 +202,8 @@ export function RelanceActionModal({
       opened={opened}
       onClose={onClose}
       size="lg"
+      centered
+      overlayProps={{ backgroundOpacity: 0.45, blur: 2 }}
       title={
         <Group gap="xs">
           <ThemeIcon size={28} radius="md" color="teal" variant="light">
@@ -218,11 +220,14 @@ export function RelanceActionModal({
         </Group>
       }
       styles={{
+        content: { backgroundColor: "var(--card)" },
         header: {
+          backgroundColor: "var(--card)",
           borderBottom: "1px solid var(--border)",
           paddingBottom: "12px",
         },
         body: {
+          backgroundColor: "var(--card)",
           paddingTop: "16px",
         },
       }}

@@ -108,6 +108,13 @@ export function BankAccountsModal({ opened, onClose, accounts, isRtl }: BankAcco
         handleResetForm();
         onClose();
       }}
+      centered
+      overlayProps={{ backgroundOpacity: 0.45, blur: 2 }}
+      styles={{
+        content: { backgroundColor: "var(--card)" },
+        header: { backgroundColor: "var(--card)" },
+        body: { backgroundColor: "var(--card)" },
+      }}
       title={
         <Group gap="xs">
           <Landmark size={20} className="text-neutral-700" />

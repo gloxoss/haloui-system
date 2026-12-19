@@ -814,7 +814,14 @@ export function LotsSeriesManager({
       <Modal
         opened={Boolean(quarantineLot)}
         onClose={() => setQuarantineLot(null)}
+        centered
         radius="lg"
+        overlayProps={{ backgroundOpacity: 0.45, blur: 2 }}
+        styles={{
+          content: { backgroundColor: "var(--card)" },
+          header: { backgroundColor: "var(--card)" },
+          body: { backgroundColor: "var(--card)" },
+        }}
         title={
           <span className="text-[15px] font-semibold text-rose-700">
             Mise en quarantaine
