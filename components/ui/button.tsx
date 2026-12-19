@@ -8,13 +8,13 @@ type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
 
 const variants: Record<NonNullable<ButtonProps["variant"]>, string> = {
   primary:
-    "bg-[var(--accent)] text-[var(--accent-foreground)] shadow-[var(--shadow-sm)] hover:brightness-[1.03] active:translate-y-px",
+    "border border-transparent bg-[var(--accent)] text-[var(--accent-foreground)] shadow-[0_1px_2px_rgba(15,23,42,0.12)] hover:brightness-[1.08] hover:shadow-[0_4px_12px_rgba(15,23,42,0.16)] hover:-translate-y-px active:translate-y-0 active:scale-[0.97]",
   secondary:
-    "border border-[var(--border-strong)] bg-[var(--control-bg)] text-[var(--foreground)] hover:bg-[var(--surface-soft)]",
+    "border border-[var(--border-strong)] bg-[var(--card)] text-[var(--foreground)] hover:border-[var(--accent)]/60 hover:bg-[var(--surface-soft)] hover:-translate-y-px active:translate-y-0 active:scale-[0.97]",
   ghost:
-    "bg-transparent text-[var(--foreground)] hover:bg-[var(--background-alt)]",
+    "border border-transparent bg-transparent text-[var(--muted-strong)] hover:bg-[var(--surface-soft)] hover:text-[var(--foreground)] active:scale-[0.97]",
   danger:
-    "bg-[var(--danger)] text-white shadow-[var(--shadow-sm)] hover:brightness-[1.03] active:translate-y-px",
+    "border border-transparent bg-[var(--danger)] text-white shadow-[0_1px_2px_rgba(15,23,42,0.12)] hover:brightness-[1.08] hover:-translate-y-px active:translate-y-0 active:scale-[0.97]",
 };
 
 export function Button({
@@ -27,7 +27,7 @@ export function Button({
     <button
       type={type}
       className={cn(
-        "inline-flex min-h-[var(--control-height)] items-center justify-center gap-2 rounded-[var(--radius-sm)] px-3.5 py-2 text-[13px] font-semibold tracking-[0.01em] transition duration-200 ease-out disabled:cursor-not-allowed disabled:opacity-60",
+        "inline-flex h-8.5 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-3 text-xs font-medium transition-[background-color,border-color,color,filter,transform,box-shadow] duration-150 ease-out disabled:cursor-not-allowed disabled:opacity-55",
         variants[variant],
         className,
       )}

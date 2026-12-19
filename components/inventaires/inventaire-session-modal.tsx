@@ -1,26 +1,30 @@
 "use client";
 
-import { useState } from "react";
+import * as React from "react";
 import {
-  Alert,
-  Button,
-  Group,
-  Modal,
-  Select,
-  Stack,
-  Text,
-  TextInput,
-  Textarea,
-} from "@mantine/core";
-import { AlertCircle, Calendar, Plus, ScanBarcode } from "lucide-react";
+  AlertCircle,
+  Boxes,
+  Layers,
+  LayoutGrid,
+  Plus,
+  ScanBarcode,
+} from "lucide-react";
 
 import { creerInventaireSessionAction } from "@/app/actions";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
-  CATEGORIES_PRODUIT,
-  INVENTAIRE_TYPE_LABELS,
-  RAYONS_MAGASIN,
-} from "@/lib/constants";
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Sheet, SheetContent } from "@/components/ui/sheet";
+import { Textarea } from "@/components/ui/textarea";
+import { CATEGORIES_PRODUIT, RAYONS_MAGASIN } from "@/lib/constants";
 import { type Branch, type InventaireType } from "@/lib/types";
+import { cn } from "@/lib/utils";
 
 type Props = {
   opened: boolean;
@@ -29,30 +33,58 @@ type Props = {
   onSuccess?: () => void;
 };
 
+const TYPE_OPTIONS: Array<{
+  value: InventaireType;
+  title: string;
+  desc: string;
+  icon: React.ComponentType<{ className?: string }>;
+}> = [
+  {
+    value: "tournant_rayon",
+    title: "Par rayon",
+    desc: "Comptage rapide d'un rayon précis.",
+    icon: LayoutGrid,
+  },
+  {
+    value: "tournant_famille",
+    title: "Par famille",
+    desc: "Filtré par catégorie produit.",
+    icon: Layers,
+  },
+  {
+    value: "general",
+    title: "Général",
+    desc: "Tout le stock du dépôt.",
+    icon: Boxes,
+  },
+];
+
 export function InventaireSessionModal({
   opened,
   onClose,
   branches,
   onSuccess,
 }: Props) {
-  const [branchId, setBranchId] = useState<string>(
+  const [branchId, setBranchId] = React.useState<string>(
     branches.length > 0 ? String(branches[0].id) : ""
   );
-  const [typeInventaire, setTypeInventaire] = useState<InventaireType>("tournant_rayon");
-  const [critereFiltre, setCritereFiltre] = useState<string>(RAYONS_MAGASIN[0]);
-  const [titre, setTitre] = useState<string>(
+  const [typeInventaire, setTypeInventaire] =
+    React.useState<InventaireType>("tournant_rayon");
+  const [critereFiltre, setCritereFiltre] = React.useState<string>(
+    RAYONS_MAGASIN[0]
+  );
+  const [titre, setTitre] = React.useState<string>(
     `Inventaire Tournant - ${RAYONS_MAGASIN[0]}`
   );
-  const [notes, setNotes] = useState<string>("");
-  const [loading, setLoading] = useState<boolean>(false);
-  const [error, setError] = useState<string | null>(null);
+  const [notes, setNotes] = React.useState<string>("");
+  const [loading, setLoading] = React.useState<boolean>(false);
+  const [error, setError] = React.useState<string | null>(null);
 
-  const handleTypeChange = (val: string | null) => {
-    const t = (val as InventaireType) || "general";
+  const handleTypeChange = (t: InventaireType) => {
     setTypeInventaire(t);
     if (t === "general") {
       setCritereFiltre("");
-      setTitre("Inventaire Général Complet du Magasin");
+      setTitre("Inventaire Général Complet");
     } else if (t === "tournant_rayon") {
       setCritereFiltre(RAYONS_MAGASIN[0]);
       setTitre(`Inventaire Tournant - ${RAYONS_MAGASIN[0]}`);
@@ -62,21 +94,18 @@ export function InventaireSessionModal({
     }
   };
 
-  const handleCritereChange = (val: string | null) => {
-    const c = val || "";
+  const handleCritereChange = (c: string) => {
     setCritereFiltre(c);
-    if (c) {
-      setTitre(`Inventaire Tournant - ${c}`);
-    }
+    if (c) setTitre(`Inventaire Tournant - ${c}`);
   };
 
   const handleSubmit = async () => {
     if (!branchId) {
-      setError("Veuillez sélectionner un magasin / dépôt.");
+      setError("Sélectionnez un magasin ou dépôt.");
       return;
     }
     if (!titre.trim()) {
-      setError("Veuillez renseigner un titre pour cette session.");
+      setError("Renseignez un titre pour la session.");
       return;
     }
 
@@ -93,7 +122,7 @@ export function InventaireSessionModal({
       });
 
       if (!res.success) {
-        setError(res.error || "Impossible de créer la session d'inventaire.");
+        setError(res.error || "Impossible de créer la session.");
         setLoading(false);
         return;
       }
@@ -108,110 +137,186 @@ export function InventaireSessionModal({
   };
 
   return (
-    <Modal
-      opened={opened}
-      onClose={onClose}
-      title={
-        <Group gap="xs">
-          <ScanBarcode size={20} color="var(--mantine-color-blue-6)" />
-          <Text fw={700} size="lg">
-            Nouvelle Session d'Inventaire
-          </Text>
-        </Group>
-      }
-      size="lg"
-      radius="md"
+    <Sheet
+      open={opened}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
     >
-      <Stack gap="md">
-        {error && (
-          <Alert color="red" icon={<AlertCircle size={16} />} radius="md">
-            {error}
-          </Alert>
-        )}
+      <SheetContent
+        side="right"
+        className="flex w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-[540px]"
+      >
+        <div className="shrink-0 border-b border-[var(--border)] px-5 py-4 pr-14">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface-soft)] text-[var(--accent)]">
+              <ScanBarcode className="h-4 w-4" />
+            </div>
+            <div>
+              <h2 className="text-[15px] font-semibold tracking-tight text-[var(--foreground)]">
+                Nouvelle session d&apos;inventaire
+              </h2>
+              <p className="text-xs text-[var(--muted)]">
+                Le stock théorique sera figé au lancement.
+              </p>
+            </div>
+          </div>
+        </div>
 
-        <Select
-          label="Magasin / Dépôt à inventorier"
-          placeholder="Sélectionner le magasin"
-          data={branches.map((b) => ({ value: String(b.id), label: b.name }))}
-          value={branchId}
-          onChange={(val) => setBranchId(val || "")}
-          required
-        />
+        <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
+          {error ? (
+            <div className="flex items-center gap-2 rounded-lg border border-rose-500/25 bg-rose-500/10 px-3 py-2 text-xs font-medium text-rose-700">
+              <AlertCircle className="h-4 w-4 shrink-0" />
+              <span>{error}</span>
+            </div>
+          ) : null}
 
-        <Select
-          label="Type d'inventaire"
-          description="Général complet ou tournant partiel par rayon / famille"
-          data={[
-            {
-              value: "tournant_rayon",
-              label: `${INVENTAIRE_TYPE_LABELS.tournant_rayon.label} (Recommandé)`,
-            },
-            {
-              value: "tournant_famille",
-              label: INVENTAIRE_TYPE_LABELS.tournant_famille.label,
-            },
-            {
-              value: "general",
-              label: INVENTAIRE_TYPE_LABELS.general.label,
-            },
-          ]}
-          value={typeInventaire}
-          onChange={handleTypeChange}
-          required
-        />
+          <div className="grid gap-1.5">
+            <label className="text-xs font-medium text-[var(--foreground)]">
+              Dépôt à inventorier
+            </label>
+            <Select value={branchId} onValueChange={setBranchId}>
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder="Sélectionner le magasin" />
+              </SelectTrigger>
+              <SelectContent>
+                {branches.map((b) => (
+                  <SelectItem key={b.id} value={String(b.id)}>
+                    {b.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
 
-        {typeInventaire === "tournant_rayon" && (
-          <Select
-            label="Rayon / Emplacement ciblé"
-            placeholder="Sélectionner le rayon"
-            data={RAYONS_MAGASIN.map((r) => ({ value: r, label: r }))}
-            value={critereFiltre}
-            onChange={handleCritereChange}
-            required
-          />
-        )}
+          <div className="grid gap-1.5">
+            <label className="text-xs font-medium text-[var(--foreground)]">
+              Type de comptage
+            </label>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+              {TYPE_OPTIONS.map((opt) => {
+                const Icon = opt.icon;
+                const active = typeInventaire === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => handleTypeChange(opt.value)}
+                    className={cn(
+                      "motion-press rounded-xl border p-3 text-left transition-colors",
+                      active
+                        ? "border-[var(--accent)] bg-[var(--accent)]/[0.06]"
+                        : "border-[var(--border)] bg-[var(--card)] hover:border-[var(--accent)]/40"
+                    )}
+                  >
+                    <Icon
+                      className={cn(
+                        "mb-1.5 h-4 w-4",
+                        active ? "text-[var(--accent)]" : "text-[var(--muted)]"
+                      )}
+                    />
+                    <div className="text-xs font-semibold text-[var(--foreground)]">
+                      {opt.title}
+                    </div>
+                    <div className="mt-0.5 text-[10.5px] leading-snug text-[var(--muted)]">
+                      {opt.desc}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
-        {typeInventaire === "tournant_famille" && (
-          <Select
-            label="Famille / Catégorie de produits ciblée"
-            placeholder="Sélectionner la catégorie"
-            data={CATEGORIES_PRODUIT.map((c) => ({ value: c, label: c }))}
-            value={critereFiltre}
-            onChange={handleCritereChange}
-            required
-          />
-        )}
+          {typeInventaire === "tournant_rayon" ? (
+            <div className="grid gap-1.5">
+              <label className="text-xs font-medium text-[var(--foreground)]">
+                Rayon ciblé
+              </label>
+              <Select
+                value={critereFiltre}
+                onValueChange={handleCritereChange}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="Sélectionner le rayon" />
+                </SelectTrigger>
+                <SelectContent>
+                  {RAYONS_MAGASIN.map((r) => (
+                    <SelectItem key={r} value={r}>
+                      {r}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          ) : null}
 
-        <TextInput
-          label="Titre descriptif de la session"
-          placeholder="Ex: Inventaire Tournant - Boutique Rayon Frais"
-          value={titre}
-          onChange={(e) => setTitre(e.target.value)}
-          required
-        />
+          {typeInventaire === "tournant_famille" ? (
+            <div className="grid gap-1.5">
+              <label className="text-xs font-medium text-[var(--foreground)]">
+                Famille / catégorie ciblée
+              </label>
+              <Select
+                value={critereFiltre}
+                onValueChange={handleCritereChange}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="Sélectionner la catégorie" />
+                </SelectTrigger>
+                <SelectContent>
+                  {CATEGORIES_PRODUIT.map((c) => (
+                    <SelectItem key={c} value={c}>
+                      {c}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          ) : null}
 
-        <Textarea
-          label="Notes & Consignes d'inventaire"
-          placeholder="Ex: Comptage physique contradictoire, vérifier DLC des produits laitiers..."
-          minRows={2}
-          value={notes}
-          onChange={(e) => setNotes(e.target.value)}
-        />
+          <div className="grid gap-1.5">
+            <label className="text-xs font-medium text-[var(--foreground)]">
+              Titre de la session
+            </label>
+            <Input
+              value={titre}
+              onChange={(e) => setTitre(e.target.value)}
+              placeholder="Ex : Inventaire Tournant - Rayon Frais"
+            />
+          </div>
 
-        <Group justify="flex-end" mt="md">
-          <Button variant="default" onClick={onClose} disabled={loading}>
+          <div className="grid gap-1.5">
+            <label className="text-xs font-medium text-[var(--foreground)]">
+              Consignes (optionnel)
+            </label>
+            <Textarea
+              rows={2}
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="Ex : Vérifier DLC, comptage contradictoire..."
+            />
+          </div>
+        </div>
+
+        <div className="flex shrink-0 items-center justify-between gap-2 border-t border-[var(--border)] bg-[var(--surface-soft)]/70 px-5 py-3.5">
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={onClose}
+            disabled={loading}
+          >
             Annuler
           </Button>
           <Button
-            color="blue"
-            leftSection={<Plus size={16} />}
+            type="button"
+            variant="primary"
             onClick={handleSubmit}
-            loading={loading}
+            disabled={loading}
           >
-            Initialiser la Session & Figer le Théorique
+            <Plus className="h-3.5 w-3.5" />
+            {loading ? "Création..." : "Lancer la session"}
           </Button>
-        </Group>
-      </Stack>
-    </Modal>
+        </div>
+      </SheetContent>
+    </Sheet>
   );
 }

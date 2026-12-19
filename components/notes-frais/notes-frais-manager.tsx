@@ -480,7 +480,7 @@ export function NotesFraisManager({
       {/* Modal Création Note de Frais */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-background rounded-2xl border shadow-xl w-full max-w-lg p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+          <div className="bg-[var(--card)] text-[var(--foreground)] rounded-2xl border border-[var(--border)] shadow-xl w-full max-w-lg p-6 space-y-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b pb-3">
               <h2 className="text-lg font-bold flex items-center gap-2">
                 <Plus className="w-5 h-5 text-primary" />
@@ -641,7 +641,7 @@ export function NotesFraisManager({
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-4 py-2 rounded-xl bg-primary text-primary-foreground font-semibold text-sm hover:opacity-90 disabled:opacity-50 transition-all"
+                  className="px-4 py-2 rounded-xl bg-[var(--accent)] text-[var(--accent-foreground)] font-semibold text-sm hover:opacity-90 disabled:opacity-50 transition-all"
                 >
                   {submitting ? "Enregistrement..." : "Enregistrer la note"}
                 </button>
@@ -654,7 +654,7 @@ export function NotesFraisManager({
       {/* Modal Refus */}
       {refusModalId !== null && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-background rounded-2xl border shadow-xl w-full max-w-md p-6 space-y-4">
+          <div className="bg-[var(--card)] text-[var(--foreground)] rounded-2xl border border-[var(--border)] shadow-xl w-full max-w-md p-6 space-y-4">
             <h3 className="text-base font-bold text-rose-600 flex items-center gap-2">
               <XCircle className="w-5 h-5" />
               Motif du refus de la note
@@ -693,7 +693,7 @@ export function NotesFraisManager({
       {/* Modal Remboursement */}
       {rembourseModalId !== null && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-background rounded-2xl border shadow-xl w-full max-w-md p-6 space-y-4">
+          <div className="bg-[var(--card)] text-[var(--foreground)] rounded-2xl border border-[var(--border)] shadow-xl w-full max-w-md p-6 space-y-4">
             <h3 className="text-base font-bold text-emerald-600 flex items-center gap-2">
               <Check className="w-5 h-5" />
               Remboursement de la note de frais

@@ -1,50 +1,37 @@
-import { Group, Paper, Stack, Text, Title } from "@mantine/core";
+import { cn } from "@/lib/utils";
 
 export function PageHeading({
-  eyebrow,
   title,
   description,
   actions,
   className,
 }: {
-  eyebrow: string;
+  eyebrow?: string;
   title: string;
   description?: string;
   actions?: React.ReactNode;
   className?: string;
 }) {
   return (
-    <Paper
-      radius="xl"
-      shadow="sm"
-      p={{ base: "md", sm: "lg" }}
-      withBorder
-      className={className}
-      style={{
-        background: "var(--card)",
-        borderColor: "var(--border-strong)",
-      }}
+    <header
+      className={cn(
+        "flex flex-wrap items-end justify-between gap-x-4 gap-y-3",
+        className,
+      )}
     >
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <Stack gap={4} className="min-w-0">
-          <Text size="10px" fw={800} tt="uppercase" c="dimmed" style={{ letterSpacing: "0.14em" }}>
-            {eyebrow}
-          </Text>
-          <Title order={2} style={{ fontSize: "1.65rem", lineHeight: 1.1, letterSpacing: "-0.03em" }} className="break-words">
-            {title}
-          </Title>
-          {description ? (
-            <Text size="sm" c="dimmed" maw={700}>
-              {description}
-            </Text>
-          ) : null}
-        </Stack>
-        {actions ? (
-          <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full sm:w-auto">
-            {actions}
-          </div>
+      <div className="min-w-[260px] flex-1">
+        <h1 className="text-2xl font-semibold tracking-[-0.025em] text-[var(--foreground)]">
+          {title}
+        </h1>
+        {description ? (
+          <p className="mt-0.5 max-w-2xl text-xs text-[var(--muted)]">{description}</p>
         ) : null}
       </div>
-    </Paper>
+      {actions ? (
+        <div className="flex flex-wrap items-center gap-2">
+          {actions}
+        </div>
+      ) : null}
+    </header>
   );
 }

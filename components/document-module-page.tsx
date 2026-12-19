@@ -1,24 +1,10 @@
 import Link from "next/link";
-import {
-  ActionIcon,
-  Button,
-  Group,
-  Menu,
-  MenuDropdown,
-  MenuItem,
-  MenuTarget,
-  Paper,
-  Stack,
-  Table,
-  TableTbody,
-  TableTd,
-  TableTh,
-  TableThead,
-  TableTr,
-  Text,
-} from "@mantine/core";
-import { ArrowLeftRight, Eye, MoreHorizontal, Plus, Printer } from "lucide-react";
+import { ArrowLeftRight, FileText, Pencil, Plus, Printer } from "lucide-react";
 
+import { EmptyState } from "@/components/app-ui/empty-state";
+import { KpiTile } from "@/components/app-ui/kpi-tile";
+import { Panel } from "@/components/app-ui/panel";
+import { StatusPill, type StatusTone } from "@/components/app-ui/status-pill";
 import { DocumentFilterBar } from "@/components/document-filter-bar";
 import { PageHeading } from "@/components/page-heading";
 import {
@@ -29,7 +15,7 @@ import { getActiveCompanyId } from "@/lib/company";
 import { listBranches, listDocuments, listEntities } from "@/lib/data";
 import { requireDocumentFeature } from "@/lib/features";
 import { getServerDictionary, getServerLocale } from "@/lib/i18n/server";
-import { type DocumentType } from "@/lib/types";
+import type { DocumentType } from "@/lib/types";
 import { formatCurrency, formatDate } from "@/lib/utils";
 
 type DocumentListRow = {
@@ -43,6 +29,12 @@ type DocumentListRow = {
   party_name?: string | null;
 };
 
+function statusTone(status: keyof typeof DOCUMENT_STATUS_LABELS): StatusTone {
+  if (status === "imprime") return "success";
+  if (status === "valide") return "info";
+  return "warning";
+}
+
 export async function DocumentModulePage({
   slug,
   type,
@@ -54,6 +46,7 @@ export async function DocumentModulePage({
 }) {
   await requireDocumentFeature(type);
   const locale = await getServerLocale();
+  const isAr = locale === "ar";
   const dict = getServerDictionary(locale);
 
   const activeCompanyId = await getActiveCompanyId();
@@ -99,45 +92,55 @@ export async function DocumentModulePage({
     }
   };
 
+  const totalAmount = documents.reduce((sum, doc) => sum + Number(doc.total_ttc ?? 0), 0);
+  const draftsCount = documents.filter((doc) => doc.status === "brouillon").length;
+  const validatedCount = documents.filter((doc) => doc.status !== "brouillon").length;
+  const newLabel = isAr
+    ? `إضافة ${getDocTypeName()}`
+    : `Nouveau ${DOCUMENT_TYPE_COMPACT_LABELS[type].toLowerCase()}`;
+
   return (
-    <Stack gap="md">
+    <div className="motion-enter flex flex-col gap-4">
       <PageHeading
-        eyebrow={
-          type === "bl" || type === "bs" || type === "bc"
-            ? (locale === "ar" ? "البونات" : "Bons")
-            : (locale === "ar" ? "الوثائق التجارية" : "Documents")
-        }
         title={getDocTypeName()}
-        description={
-          locale === "ar"
-            ? "تصفية وبحث، مراجعة وطباعة الوثائق التجارية الرسمية."
-            : "Retrouvez, filtrez et ouvrez vos documents."
-        }
         actions={
-          <Group gap="xs">
-            {type === "bs" && (
-              <Button
-                component={Link}
+          <>
+            {type === "bs" ? (
+              <Link
                 href="/transferts"
-                variant="light"
-                color="blue"
-                radius="md"
-                leftSection={<ArrowLeftRight size={15} />}
+                className="inline-flex h-9 items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--card)] px-3 text-xs font-medium text-[var(--foreground)] transition-colors hover:bg-[var(--surface-soft)]"
               >
-                {locale === "ar" ? "التحويلات بين المخازن (مرحلتين)" : "Transferts inter-dépôts (2 étapes)"}
-              </Button>
-            )}
-            <Button
-              component={Link}
+                <ArrowLeftRight size={14} strokeWidth={1.6} className="text-[var(--muted)]" />
+                <span>{isAr ? "تحويلات المخزون" : "Transferts"}</span>
+              </Link>
+            ) : null}
+            <Link
               href={`/${slug}/new`}
-              radius="md"
-              leftSection={<Plus size={15} />}
+              className="inline-flex h-9 items-center gap-1.5 rounded-md bg-[var(--accent)] px-3.5 text-xs font-medium text-[var(--accent-foreground)] shadow-[0_1px_2px_rgba(15,23,42,0.12)] transition-[filter,transform] duration-150 hover:brightness-[1.06] active:scale-[0.98]"
             >
-              {locale === "ar" ? `+ إضافة ${getDocTypeName()}` : `Nouveau ${DOCUMENT_TYPE_COMPACT_LABELS[type]}`}
-            </Button>
-          </Group>
+              <Plus size={14} strokeWidth={2} />
+              <span>{newLabel}</span>
+            </Link>
+          </>
         }
       />
+
+      {/* Dynamic Summary Strip */}
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+        <KpiTile
+          label={isAr ? "المجموع" : "Montant total"}
+          value={formatCurrency(totalAmount)}
+          meta={`${documents.length} ${isAr ? "وثيقة" : documents.length > 1 ? "documents" : "document"}`}
+        />
+        <KpiTile
+          label={isAr ? "مؤكدة / مطبوعة" : "Validés & imprimés"}
+          value={String(validatedCount)}
+        />
+        <KpiTile
+          label={isAr ? "مسودات" : "Brouillons"}
+          value={String(draftsCount)}
+        />
+      </div>
 
       <DocumentFilterBar
         type={type}
@@ -146,86 +149,110 @@ export async function DocumentModulePage({
         filters={filters}
       />
 
-      <Paper
-        radius="xl"
-        shadow="sm"
-        withBorder
-        p={{ base: "xs", sm: "md", lg: "lg" }}
-        style={{ background: "var(--card)", borderColor: "var(--border-strong)", overflow: "hidden" }}
+      <Panel
+        title={getDocTypeName()}
+        subtitle={
+          documents.length > 0
+            ? `${documents.length} ${isAr ? "نتيجة" : documents.length > 1 ? "résultats" : "résultat"}`
+            : undefined
+        }
+        contentClassName={documents.length === 0 ? undefined : "p-0"}
       >
-        <div className="overflow-x-auto w-full min-w-0">
-          <Table highlightOnHover horizontalSpacing="md" verticalSpacing="sm" striped style={{ minWidth: 620 }}>
-          <TableThead>
-            <TableTr>
-              <TableTh>{dict.documents.number}</TableTh>
-              <TableTh>{dict.documents.date}</TableTh>
-              <TableTh>{dict.documents.magasin}</TableTh>
-              <TableTh>{type === "bc" ? dict.documents.fournisseur : dict.documents.client}</TableTh>
-              <TableTh>{dict.common.total}</TableTh>
-              <TableTh>{dict.common.status}</TableTh>
-              <TableTh style={{ textAlign: locale === "ar" ? "left" : "right" }}>{dict.common.actions}</TableTh>
-            </TableTr>
-          </TableThead>
-          <TableTbody>
-            {documents.length === 0 ? (
-              <TableTr>
-                <TableTd colSpan={7} style={{ padding: "28px", textAlign: "center" }}>
-                  <Text c="dimmed" span>
-                    {locale === "ar" ? "ما كاينا حتى وثيقة حالياً. " : "Aucun document pour l'instant. "}
-                  </Text>
-                  <Link href={`/${slug}/new`} style={{ fontWeight: 700, color: "var(--accent)" }}>
-                    {locale === "ar" ? "إنشاء أول وثيقة دابا" : "Créer le premier"}
-                  </Link>
-                </TableTd>
-              </TableTr>
-            ) : (
-              documents.map((document) => (
-                <TableTr key={document.id}>
-                  <TableTd fw={700}>
-                    <Link href={`/${slug}/${document.id}/edit`}>#{document.numero}</Link>
-                  </TableTd>
-                  <TableTd>{formatDate(document.date)}</TableTd>
-                  <TableTd>{String(document.branch_name ?? document.source_branch_name ?? "-")}</TableTd>
-                  <TableTd>{String(document.party_name ?? "-")}</TableTd>
-                  <TableTd fw={800}>{formatCurrency(document.total_ttc)}</TableTd>
-                  <TableTd>{getStatusLabel(document.status)}</TableTd>
-                  <TableTd>
-                    <Group justify={locale === "ar" ? "flex-start" : "flex-end"}>
-                      <Menu position={locale === "ar" ? "bottom-start" : "bottom-end"} shadow="md" width={210}>
-                        <MenuTarget>
-                          <ActionIcon variant="subtle" color="gray" radius="xl" size="lg">
-                            <MoreHorizontal size={16} />
-                          </ActionIcon>
-                        </MenuTarget>
-                        <MenuDropdown>
-                          <MenuItem
-                            component={Link}
-                            href={`/${slug}/${document.id}/edit`}
-                            leftSection={<Eye size={15} />}
-                          >
-                            {document.status === "brouillon"
-                              ? dict.common.edit
-                              : (locale === "ar" ? "عرض التفاصيل" : "Consulter")}
-                          </MenuItem>
-                          <MenuItem
-                            component={Link}
-                            href={`/print/${printKind}/${document.id}`}
-                            target="_blank"
-                            leftSection={<Printer size={15} />}
-                          >
-                            {locale === "ar" ? "طباعة / PDF" : "Imprimer / PDF"}
-                          </MenuItem>
-                        </MenuDropdown>
-                      </Menu>
-                    </Group>
-                  </TableTd>
-                </TableTr>
-              ))
-            )}
-          </TableTbody>
-        </Table>
-      </div>
-    </Paper>
-    </Stack>
+        {documents.length === 0 ? (
+          <EmptyState
+            icon={<FileText size={18} strokeWidth={1.6} />}
+            title={isAr ? "لا توجد وثائق حالياً" : "Aucun document"}
+            description={
+              isAr
+                ? "ابدأ بإنشاء أول وثيقة أو عدّل معايير البحث."
+                : "Créez votre premier document ou modifiez les filtres ci-dessus."
+            }
+            action={
+              <Link
+                href={`/${slug}/new`}
+                className="inline-flex h-9 items-center gap-1.5 rounded-md bg-[var(--accent)] px-3.5 text-xs font-medium text-[var(--accent-foreground)] transition-[filter,transform] hover:brightness-[1.06] active:scale-[0.98]"
+              >
+                <Plus size={14} strokeWidth={2} />
+                <span>{newLabel}</span>
+              </Link>
+            }
+          />
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[660px] border-collapse text-sm">
+              <thead>
+                <tr className="border-b border-[var(--border)] bg-[var(--surface-soft)] text-xs font-medium text-[var(--muted)]">
+                  <th className="px-5 py-2.5 text-start">{dict.documents.number}</th>
+                  <th className="px-4 py-2.5 text-start">{dict.documents.date}</th>
+                  <th className="px-4 py-2.5 text-start">{dict.documents.magasin}</th>
+                  <th className="px-4 py-2.5 text-start">
+                    {type === "bc" ? dict.documents.fournisseur : dict.documents.client}
+                  </th>
+                  <th className="px-4 py-2.5 text-end">{dict.common.total}</th>
+                  <th className="px-4 py-2.5 text-start">{dict.common.status}</th>
+                  <th className="px-5 py-2.5 text-end">{dict.common.actions}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--border)]">
+                {documents.map((document) => (
+                  <tr
+                    key={document.id}
+                    className="transition-colors hover:bg-[var(--surface-soft)]"
+                  >
+                    <td className="whitespace-nowrap px-5 py-3">
+                      <Link
+                        href={`/${slug}/${document.id}/edit`}
+                        className="tabular-nums-lining font-medium text-[var(--accent)] hover:underline"
+                      >
+                        #{document.numero}
+                      </Link>
+                    </td>
+                    <td className="tabular-nums-lining whitespace-nowrap px-4 py-3 text-xs text-[var(--muted)]">
+                      <bdi dir="ltr">{formatDate(document.date)}</bdi>
+                    </td>
+                    <td className="px-4 py-3 text-xs text-[var(--muted-strong)]">
+                      {String(document.branch_name ?? document.source_branch_name ?? "—")}
+                    </td>
+                    <td className="px-4 py-3 text-[var(--foreground)]">
+                      {String(document.party_name ?? "—")}
+                    </td>
+                    <td className="tabular-nums-lining whitespace-nowrap px-4 py-3 text-end font-medium text-[var(--foreground)]">
+                      <bdi dir="ltr">{formatCurrency(document.total_ttc)}</bdi>
+                    </td>
+                    <td className="px-4 py-3">
+                      <StatusPill
+                        label={getStatusLabel(document.status)}
+                        tone={statusTone(document.status)}
+                      />
+                    </td>
+                    <td className="whitespace-nowrap px-5 py-3 text-end">
+                      <div className="inline-flex items-center gap-1">
+                        <Link
+                          href={`/${slug}/${document.id}/edit`}
+                          title={isAr ? "تعديل" : "Ouvrir"}
+                          aria-label={isAr ? "تعديل" : "Ouvrir"}
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[var(--muted-strong)] transition-colors hover:bg-[var(--accent-soft)] hover:text-[var(--accent)]"
+                        >
+                          <Pencil size={14} strokeWidth={1.6} />
+                        </Link>
+                        <Link
+                          href={`/print/${printKind}/${document.id}`}
+                          target="_blank"
+                          title={isAr ? "طباعة" : "Imprimer"}
+                          aria-label={isAr ? "طباعة" : "Imprimer"}
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[var(--muted-strong)] transition-colors hover:bg-[var(--accent-soft)] hover:text-[var(--accent)]"
+                        >
+                          <Printer size={14} strokeWidth={1.6} />
+                        </Link>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Panel>
+    </div>
   );
 }

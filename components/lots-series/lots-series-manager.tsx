@@ -1,57 +1,42 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
-import Link from "next/link";
+import * as React from "react";
 import { useRouter } from "next/navigation";
+import { Menu, Modal } from "@mantine/core";
 import {
-  ActionIcon,
-  Alert,
-  Badge,
-  Button,
-  Grid,
-  Group,
-  Menu,
-  Modal,
-  Paper,
-  SegmentedControl,
-  Select,
-  Stack,
-  Table,
-  Tabs,
-  Text,
-  TextInput,
-  Textarea,
-  ThemeIcon,
-  Tooltip,
-} from "@mantine/core";
-import {
-  AlertCircle,
   AlertOctagon,
   AlertTriangle,
   Boxes,
-  Calendar,
   CheckCircle2,
-  Clock,
   ExternalLink,
   Lock,
   MoreVertical,
   PackageCheck,
   Plus,
   QrCode,
-  RotateCcw,
   Search,
-  ShieldAlert,
-  ShieldCheck,
-  Sparkles,
   Tag,
   Warehouse,
   Wrench,
-  XCircle,
+  X,
 } from "lucide-react";
 
-import { PageHeading } from "@/components/page-heading";
+import { EmptyState } from "@/components/app-ui/empty-state";
+import { KpiTile } from "@/components/app-ui/kpi-tile";
+import { StatusPill, type StatusTone } from "@/components/app-ui/status-pill";
 import { NouveauLotModal } from "@/components/lots-series/nouveau-lot-modal";
 import { NouvelleSerieModal } from "@/components/lots-series/nouvelle-serie-modal";
+import { PageHeading } from "@/components/page-heading";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import {
   bloquerLotQuarantaineAction,
   changerStatutSerieAction,
@@ -64,6 +49,7 @@ import {
   type ProduitSerieRecord,
   type SerieStatut,
 } from "@/lib/types";
+import { cn } from "@/lib/utils";
 
 type Props = {
   lots: ProduitLotRecord[];
@@ -82,81 +68,81 @@ export function LotsSeriesManager({
   products,
   currentBranchId,
 }: Props) {
+  void currentBranchId;
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
-  const [bannerMessage, setBannerMessage] = useState<{
+  const [isPending, startTransition] = React.useTransition();
+  const [bannerMessage, setBannerMessage] = React.useState<{
     type: "error" | "success";
     text: string;
   } | null>(null);
 
-  // Modals
-  const [lotModalOpen, setLotModalOpen] = useState(false);
-  const [serieModalOpen, setSerieModalOpen] = useState(false);
-
-  // Quarantine modal
-  const [quarantineLot, setQuarantineLot] = useState<ProduitLotRecord | null>(null);
-  const [quarantineMotif, setQuarantineMotif] = useState("Date DLC dépassée / Retrait du rayon pour destruction");
-
-  // Tabs
-  const [activeTab, setActiveTab] = useState<string | null>("lots");
-
-  // Filters for Lots
-  const [lotStatutFilter, setLotStatutFilter] = useState<string>("all");
-  const [lotBranchFilter, setLotBranchFilter] = useState<string>(
-    currentBranchId ? String(currentBranchId) : "all"
+  const [lotModalOpen, setLotModalOpen] = React.useState(false);
+  const [serieModalOpen, setSerieModalOpen] = React.useState(false);
+  const [quarantineLot, setQuarantineLot] =
+    React.useState<ProduitLotRecord | null>(null);
+  const [quarantineMotif, setQuarantineMotif] = React.useState(
+    "Date DLC dépassée / Retrait du rayon"
   );
-  const [lotSearchQuery, setLotSearchQuery] = useState<string>("");
 
-  // Filters for Series
-  const [serieStatutFilter, setSerieStatutFilter] = useState<string>("all");
-  const [serieBranchFilter, setSerieBranchFilter] = useState<string>(
-    currentBranchId ? String(currentBranchId) : "all"
-  );
-  const [serieSearchQuery, setSerieSearchQuery] = useState<string>("");
+  const [activeTab, setActiveTab] = React.useState<"lots" | "series">("lots");
 
-  // Filtered Lots
-  const filteredLots = useMemo(() => {
+  // Default to "all" so expired/active lots across every depot are visible immediately
+  const [lotStatutFilter, setLotStatutFilter] = React.useState<string>("all");
+  const [lotBranchFilter, setLotBranchFilter] = React.useState<string>("all");
+  const [lotSearchQuery, setLotSearchQuery] = React.useState<string>("");
+
+  const [serieStatutFilter, setSerieStatutFilter] =
+    React.useState<string>("all");
+  const [serieBranchFilter, setSerieBranchFilter] =
+    React.useState<string>("all");
+  const [serieSearchQuery, setSerieSearchQuery] = React.useState<string>("");
+
+  const filteredLots = React.useMemo(() => {
     return lots.filter((lot) => {
       if (lotStatutFilter === "alerte_only") {
-        if (lot.statut !== "perime" && lot.statut !== "alerte_peremption") return false;
+        if (lot.statut !== "perime" && lot.statut !== "alerte_peremption")
+          return false;
       } else if (lotStatutFilter !== "all" && lot.statut !== lotStatutFilter) {
         return false;
       }
-      if (lotBranchFilter !== "all" && String(lot.branch_id) !== lotBranchFilter) {
+      if (
+        lotBranchFilter !== "all" &&
+        String(lot.branch_id) !== lotBranchFilter
+      ) {
         return false;
       }
       if (lotSearchQuery.trim()) {
         const q = lotSearchQuery.toLowerCase();
-        const matchNum = lot.numero_lot?.toLowerCase().includes(q);
-        const matchProd = lot.produit_designation?.toLowerCase().includes(q);
-        const matchBarre = lot.code_barre?.toLowerCase().includes(q);
-        const matchRef = lot.produit_ref?.toLowerCase().includes(q);
-        if (!matchNum && !matchProd && !matchBarre && !matchRef) {
-          return false;
-        }
+        const hit =
+          lot.numero_lot?.toLowerCase().includes(q) ||
+          lot.produit_designation?.toLowerCase().includes(q) ||
+          lot.code_barre?.toLowerCase().includes(q) ||
+          lot.produit_ref?.toLowerCase().includes(q);
+        if (!hit) return false;
       }
       return true;
     });
   }, [lots, lotStatutFilter, lotBranchFilter, lotSearchQuery]);
 
-  // Filtered Series
-  const filteredSeries = useMemo(() => {
+  const filteredSeries = React.useMemo(() => {
     return series.filter((s) => {
-      if (serieStatutFilter !== "all" && s.statut !== serieStatutFilter) {
+      if (serieStatutFilter !== "all" && s.statut !== serieStatutFilter)
         return false;
-      }
-      if (serieBranchFilter !== "all" && String(s.branch_id) !== serieBranchFilter) {
+      if (
+        serieBranchFilter !== "all" &&
+        String(s.branch_id) !== serieBranchFilter
+      )
         return false;
-      }
       if (serieSearchQuery.trim()) {
         const q = serieSearchQuery.toLowerCase();
-        const matchNum = s.numero_serie?.toLowerCase().includes(q);
-        const matchProd = s.produit_designation?.toLowerCase().includes(q);
-        const matchBarre = s.code_barre?.toLowerCase().includes(q);
-        const matchDoc = String(s.document_vente_numero || "").toLowerCase().includes(q);
-        if (!matchNum && !matchProd && !matchBarre && !matchDoc) {
-          return false;
-        }
+        const hit =
+          s.numero_serie?.toLowerCase().includes(q) ||
+          s.produit_designation?.toLowerCase().includes(q) ||
+          s.code_barre?.toLowerCase().includes(q) ||
+          String(s.document_vente_numero || "")
+            .toLowerCase()
+            .includes(q);
+        if (!hit) return false;
       }
       return true;
     });
@@ -165,11 +151,14 @@ export function LotsSeriesManager({
   const handleQuarantineConfirm = () => {
     if (!quarantineLot) return;
     startTransition(async () => {
-      const res = await bloquerLotQuarantaineAction(quarantineLot.id, quarantineMotif);
+      const res = await bloquerLotQuarantaineAction(
+        quarantineLot.id,
+        quarantineMotif
+      );
       if (res.success) {
         setBannerMessage({
           type: "success",
-          text: `Le lot ${quarantineLot.numero_lot} a été placé en quarantaine et déduit du stock disponible.`,
+          text: `Lot ${quarantineLot.numero_lot} placé en quarantaine.`,
         });
         setQuarantineLot(null);
         router.refresh();
@@ -182,763 +171,695 @@ export function LotsSeriesManager({
     });
   };
 
-  const handleChangerStatutSerie = (id: number, statut: SerieStatut, label: string) => {
+  const handleChangerStatutSerie = (
+    id: number,
+    statut: SerieStatut,
+    label: string
+  ) => {
     startTransition(async () => {
       const res = await changerStatutSerieAction(id, statut);
       if (res.success) {
         setBannerMessage({
           type: "success",
-          text: `Statut de la série mis à jour : ${label}.`,
+          text: `Statut mis à jour : ${label}.`,
         });
         router.refresh();
       } else {
         setBannerMessage({
           type: "error",
-          text: res.error || "Échec de la mise à jour du statut.",
+          text: res.error || "Échec de la mise à jour.",
         });
       }
     });
   };
 
   return (
-    <Stack gap="xl">
+    <div className="mx-auto w-full max-w-7xl space-y-5 p-4 sm:p-6">
       <PageHeading
-        eyebrow="Traçabilité & Hygiène Qualité"
-        title="Lots, Dates DLC & Séries (S/N)"
-        description="Traçabilité amont/aval complète des produits sensibles (alimentaire, boissons, lubrifiants, batteries, outillage) avec alertes d'expiration et suivi des numéros de série."
+        title="Lots, DLC & Séries (S/N)"
+        description="Traçabilité des dates de péremption et numéros de série sous garantie."
         actions={
-          <Group gap="sm">
+          <div className="flex flex-wrap items-center gap-2">
             <Button
-              color="teal"
-              variant="light"
-              leftSection={<Tag size={16} />}
+              type="button"
+              variant="secondary"
               onClick={() => setLotModalOpen(true)}
             >
-              Nouveau Lot & DLC
+              <Tag className="h-3.5 w-3.5" />
+              Nouveau lot
             </Button>
             <Button
-              color="indigo"
-              leftSection={<QrCode size={16} />}
+              type="button"
+              variant="primary"
               onClick={() => setSerieModalOpen(true)}
             >
-              Nouveau N° de Série
+              <QrCode className="h-3.5 w-3.5" />
+              Nouveau S/N
             </Button>
-          </Group>
+          </div>
         }
       />
 
-      {/* Critical Expiration Banner if expired lots exist */}
-      {kpis.lotsPerimes > 0 && (
-        <Alert
-          color="red"
-          icon={<AlertOctagon size={18} />}
-          radius="lg"
-          title="Attention : Lots périmés en rayon / stock"
+      {kpis.lotsPerimes > 0 ? (
+        <div className="motion-enter flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-500/25 bg-rose-500/[0.08] px-4 py-3 text-xs text-rose-800">
+          <span className="inline-flex items-center gap-2">
+            <AlertOctagon className="h-4 w-4 shrink-0 text-rose-600" />
+            <span>
+              <strong>{kpis.lotsPerimes} lot(s) périmé(s)</strong> en stock. Isolez-les en quarantaine pour bloquer la vente.
+            </span>
+          </span>
+          <Button
+            type="button"
+            variant="danger"
+            onClick={() => {
+              setActiveTab("lots");
+              setLotStatutFilter("perime");
+              setLotBranchFilter("all");
+            }}
+            className="h-7 px-2.5 text-[11px]"
+          >
+            Voir les périmés
+          </Button>
+        </div>
+      ) : null}
+
+      {bannerMessage ? (
+        <div
+          className={cn(
+            "motion-enter flex items-center justify-between gap-3 rounded-lg border px-3.5 py-2.5 text-xs font-medium",
+            bannerMessage.type === "error"
+              ? "border-rose-500/25 bg-rose-500/10 text-rose-700"
+              : "border-emerald-500/25 bg-emerald-500/10 text-emerald-700"
+          )}
         >
-          <Group justify="space-between" align="center">
-            <Text size="sm">
-              Il y a actuellement <strong>{kpis.lotsPerimes} lot(s) dont la DLC est dépassée</strong>. Veuillez les isoler immédiatement en quarantaine pour empêcher toute vente aux clients.
-            </Text>
-            <Button
-              size="xs"
-              color="red"
-              variant="outline"
-              onClick={() => {
-                setActiveTab("lots");
-                setLotStatutFilter("perime");
-              }}
-            >
-              Afficher les lots périmés
-            </Button>
-          </Group>
-        </Alert>
-      )}
+          <span className="inline-flex items-center gap-2">
+            {bannerMessage.type === "error" ? (
+              <AlertTriangle className="h-4 w-4 shrink-0" />
+            ) : (
+              <CheckCircle2 className="h-4 w-4 shrink-0" />
+            )}
+            {bannerMessage.text}
+          </span>
+          <button
+            type="button"
+            onClick={() => setBannerMessage(null)}
+            className="rounded p-0.5 hover:bg-black/5"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      ) : null}
 
-      {bannerMessage && (
-        <Alert
-          color={bannerMessage.type === "error" ? "red" : "teal"}
-          icon={bannerMessage.type === "error" ? <AlertTriangle size={16} /> : <CheckCircle2 size={16} />}
-          withCloseButton
-          onClose={() => setBannerMessage(null)}
-          radius="md"
+      {/* KPI Strip */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <KpiTile
+          variant="featured"
+          label="Lots actifs"
+          value={`${kpis.totalLotsActifs}`}
+          meta="En stock et conformes"
+        />
+        <KpiTile
+          label="DLC dépassée"
+          value={`${kpis.lotsPerimes}`}
+          meta="Mise en quarantaine requise"
+        />
+        <KpiTile
+          label="DLC imminente"
+          value={`${kpis.lotsAlerteUrgent + kpis.lotsAlerteAttention}`}
+          meta="Expire sous 15 à 60 jours"
+        />
+        <KpiTile
+          label="Séries garanties"
+          value={`${kpis.seriesSousGarantie}`}
+          meta={`Sur ${kpis.totalSeriesActives} unités en stock`}
+        />
+      </div>
+
+      {/* Main Segmented View Switcher */}
+      <div className="clinicos-segmented relative z-10 inline-flex" role="tablist">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "lots"}
+          data-active={activeTab === "lots"}
+          onClick={() => setActiveTab("lots")}
+          className="clinicos-segmented-tab px-4"
         >
-          {bannerMessage.text}
-        </Alert>
-      )}
+          Lots & DLC ({lots.length})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "series"}
+          data-active={activeTab === "series"}
+          onClick={() => setActiveTab("series")}
+          className="clinicos-segmented-tab px-4"
+        >
+          Numéros de série ({series.length})
+        </button>
+      </div>
 
-      {/* KPI Cards */}
-      <Grid gutter="md">
-        {/* Lots Actifs */}
-        <Grid.Col span={{ base: 12, sm: 6, md: 3 }}>
-          <Paper
-            p="md"
-            radius="xl"
-            withBorder
-            style={{
-              background: "var(--card)",
-              borderColor: "var(--border-strong)",
-            }}
-          >
-            <Group justify="space-between" align="flex-start" mb="xs">
-              <Text size="xs" fw={700} tt="uppercase" c="dimmed" style={{ letterSpacing: "0.08em" }}>
-                Lots Actifs Sains
-              </Text>
-              <ThemeIcon size="md" radius="md" color="teal" variant="light">
-                <Boxes size={18} />
-              </ThemeIcon>
-            </Group>
-            <Group align="baseline" gap="xs">
-              <Text size="1.75rem" fw={900} c="teal">
-                {kpis.totalLotsActifs}
-              </Text>
-              <Text size="xs" c="dimmed">
-                lots traçables
-              </Text>
-            </Group>
-            <Text size="xs" c="dimmed" mt={4}>
-              En stock et validité conforme
-            </Text>
-          </Paper>
-        </Grid.Col>
-
-        {/* Lots Périmés */}
-        <Grid.Col span={{ base: 12, sm: 6, md: 3 }}>
-          <Paper
-            p="md"
-            radius="xl"
-            withBorder
-            style={{
-              background: "var(--card)",
-              borderColor: kpis.lotsPerimes > 0 ? "var(--mantine-color-red-6)" : "var(--border-strong)",
-            }}
-          >
-            <Group justify="space-between" align="flex-start" mb="xs">
-              <Text size="xs" fw={700} tt="uppercase" c={kpis.lotsPerimes > 0 ? "red" : "dimmed"} style={{ letterSpacing: "0.08em" }}>
-                DLC Dépassée (Périmés)
-              </Text>
-              <ThemeIcon size="md" radius="md" color="red" variant="light">
-                <AlertTriangle size={18} />
-              </ThemeIcon>
-            </Group>
-            <Group align="baseline" gap="xs">
-              <Text size="1.75rem" fw={900} c={kpis.lotsPerimes > 0 ? "red" : "gray"}>
-                {kpis.lotsPerimes}
-              </Text>
-              <Text size="xs" c="dimmed">
-                lot(s) critique(s)
-              </Text>
-            </Group>
-            <Text size="xs" c="dimmed" mt={4}>
-              Retrait et mise en quarantaine requis
-            </Text>
-          </Paper>
-        </Grid.Col>
-
-        {/* Alerte DLC Imminente */}
-        <Grid.Col span={{ base: 12, sm: 6, md: 3 }}>
-          <Paper
-            p="md"
-            radius="xl"
-            withBorder
-            style={{
-              background: "var(--card)",
-              borderColor: "var(--border-strong)",
-            }}
-          >
-            <Group justify="space-between" align="flex-start" mb="xs">
-              <Text size="xs" fw={700} tt="uppercase" c="dimmed" style={{ letterSpacing: "0.08em" }}>
-                Alerte DLC Imminente
-              </Text>
-              <ThemeIcon size="md" radius="md" color="orange" variant="light">
-                <Clock size={18} />
-              </ThemeIcon>
-            </Group>
-            <Group align="baseline" gap="xs">
-              <Text size="1.75rem" fw={900} c="orange">
-                {kpis.lotsAlerteUrgent + kpis.lotsAlerteAttention}
-              </Text>
-              <Text size="xs" c="dimmed">
-                lots sous surveillance
-              </Text>
-            </Group>
-            <Text size="xs" c="dimmed" mt={4}>
-              Expire dans moins de 15 à 60 jours
-            </Text>
-          </Paper>
-        </Grid.Col>
-
-        {/* Séries sous garantie */}
-        <Grid.Col span={{ base: 12, sm: 6, md: 3 }}>
-          <Paper
-            p="md"
-            radius="xl"
-            withBorder
-            style={{
-              background: "var(--card)",
-              borderColor: "var(--border-strong)",
-            }}
-          >
-            <Group justify="space-between" align="flex-start" mb="xs">
-              <Text size="xs" fw={700} tt="uppercase" c="dimmed" style={{ letterSpacing: "0.08em" }}>
-                Séries sous Garantie (S/N)
-              </Text>
-              <ThemeIcon size="md" radius="md" color="indigo" variant="light">
-                <ShieldCheck size={18} />
-              </ThemeIcon>
-            </Group>
-            <Group align="baseline" gap="xs">
-              <Text size="1.75rem" fw={900} c="indigo">
-                {kpis.seriesSousGarantie}
-              </Text>
-              <Text size="xs" c="dimmed">
-                appareils couverts
-              </Text>
-            </Group>
-            <Text size="xs" c="dimmed" mt={4}>
-              Sur <strong>{kpis.totalSeriesActives}</strong> unités actuellement en stock
-            </Text>
-          </Paper>
-        </Grid.Col>
-      </Grid>
-
-      {/* Main Tabs View */}
-      <Tabs value={activeTab} onChange={setActiveTab} radius="lg">
-        <Tabs.List mb="md">
-          <Tabs.Tab value="lots" leftSection={<Tag size={16} />}>
-            Lots & Dates Limites de Consommation ({lots.length})
-          </Tabs.Tab>
-          <Tabs.Tab value="series" leftSection={<QrCode size={16} />}>
-            Numéros de Série & Garanties SAV ({series.length})
-          </Tabs.Tab>
-        </Tabs.List>
-
-        {/* ============================================================ */}
-        {/* TAB 1: LOTS & DATES DE PÉREMPTION (DLC / DLUO)               */}
-        {/* ============================================================ */}
-        <Tabs.Panel value="lots">
-          <Stack gap="md">
-            <Paper
-              p="md"
-              radius="xl"
-              withBorder
-              style={{
-                background: "var(--card)",
-                borderColor: "var(--border-strong)",
-              }}
-            >
-              <Group justify="space-between" align="center" wrap="wrap" gap="md">
-                <Group gap="sm" wrap="wrap">
-                  <SegmentedControl
-                    value={lotStatutFilter}
-                    onChange={setLotStatutFilter}
-                    data={[
-                      { label: "Tous les lots", value: "all" },
-                      { label: "Alertes / Périmés", value: "alerte_only" },
-                      { label: "Actifs sains", value: "actif" },
-                      { label: "Quarantaine", value: "quarantaine" },
-                      { label: "Épuisés", value: "epuise" },
-                    ]}
-                    radius="lg"
-                    size="sm"
-                  />
-
-                  {branches.length > 1 && (
-                    <Select
-                      placeholder="Dépôt / Magasin"
-                      value={lotBranchFilter}
-                      onChange={(val) => setLotBranchFilter(val || "all")}
-                      data={[
-                        { label: "Tous les magasins", value: "all" },
-                        ...branches.map((b) => ({ label: b.name, value: String(b.id) })),
-                      ]}
-                      radius="md"
-                      size="sm"
-                      style={{ width: 200 }}
-                    />
-                  )}
-                </Group>
-
-                <TextInput
-                  placeholder="Rechercher lot, article, code-barres..."
-                  leftSection={<Search size={15} className="text-gray-400" />}
-                  value={lotSearchQuery}
-                  onChange={(e) => setLotSearchQuery(e.currentTarget.value)}
-                  radius="md"
-                  size="sm"
-                  style={{ width: 280 }}
-                />
-              </Group>
-            </Paper>
-
-            <Paper
-              p={0}
-              radius="xl"
-              withBorder
-              style={{
-                background: "var(--card)",
-                borderColor: "var(--border-strong)",
-                overflow: "hidden",
-              }}
-            >
-              {filteredLots.length === 0 ? (
-                <Stack align="center" justify="center" p="xl" gap="sm" style={{ minHeight: 200 }}>
-                  <Tag size={40} className="text-gray-400" />
-                  <Text fw={600} size="md" c="dimmed">
-                    Aucun lot ne correspond aux critères
-                  </Text>
-                  <Button
-                    variant="light"
-                    color="teal"
-                    size="sm"
-                    leftSection={<Plus size={14} />}
-                    onClick={() => setLotModalOpen(true)}
+      {/* TAB 1: LOTS & DLC */}
+      {activeTab === "lots" ? (
+        <section className="haloui-card motion-enter overflow-hidden p-4 sm:p-5">
+          <div className="space-y-3">
+            <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+              <div className="clinicos-segmented w-full overflow-x-auto lg:w-auto">
+                {[
+                  { id: "all", label: "Tous" },
+                  { id: "alerte_only", label: "Alertes / Périmés" },
+                  { id: "actif", label: "Actifs" },
+                  { id: "quarantaine", label: "Quarantaine" },
+                  { id: "epuise", label: "Épuisés" },
+                ].map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    data-active={lotStatutFilter === t.id}
+                    onClick={() => setLotStatutFilter(t.id)}
+                    className="clinicos-segmented-tab whitespace-nowrap px-3"
                   >
-                    Enregistrer un lot
-                  </Button>
-                </Stack>
-              ) : (
-                <Table verticalSpacing="sm" horizontalSpacing="md" highlightOnHover>
-                  <Table.Thead style={{ background: "var(--surface-soft)" }}>
-                    <Table.Tr>
-                      <Table.Th>Article & Code-barre</Table.Th>
-                      <Table.Th>N° de Lot</Table.Th>
-                      <Table.Th>Dépôt / Emplacement</Table.Th>
-                      <Table.Th>Date DLC & Échéance</Table.Th>
-                      <Table.Th>Stock Restant</Table.Th>
-                      <Table.Th>Statut</Table.Th>
-                      <Table.Th style={{ textAlign: "right" }}>Actions</Table.Th>
-                    </Table.Tr>
-                  </Table.Thead>
-                  <Table.Tbody>
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                {branches.length > 1 ? (
+                  <Select
+                    value={lotBranchFilter}
+                    onValueChange={setLotBranchFilter}
+                  >
+                    <SelectTrigger className="w-full sm:w-[200px]">
+                      <SelectValue placeholder="Tous les dépôts" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">Tous les dépôts</SelectItem>
+                      {branches.map((b) => (
+                        <SelectItem key={b.id} value={String(b.id)}>
+                          {b.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                ) : null}
+
+                <div className="relative w-full sm:w-[240px]">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--muted)]" />
+                  <Input
+                    value={lotSearchQuery}
+                    onChange={(e) => setLotSearchQuery(e.target.value)}
+                    placeholder="Lot, article, code-barres..."
+                    className="pl-8 pr-8"
+                  />
+                  {lotSearchQuery ? (
+                    <button
+                      type="button"
+                      onClick={() => setLotSearchQuery("")}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--muted)]"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+            </div>
+
+            {filteredLots.length === 0 ? (
+              <div className="pt-2">
+                <EmptyState
+                  icon={<Tag className="h-4.5 w-4.5" />}
+                  title="Aucun lot trouvé"
+                  description="Ajustez vos filtres ou enregistrez un nouveau lot."
+                  action={
+                    <Button
+                      type="button"
+                      variant="primary"
+                      onClick={() => setLotModalOpen(true)}
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      Enregistrer un lot
+                    </Button>
+                  }
+                />
+              </div>
+            ) : (
+              <div className="w-full min-w-0 overflow-x-auto rounded-lg border border-[var(--border)] bg-[var(--card)]">
+                <table className="w-full min-w-[820px] border-collapse text-[12.5px]">
+                  <thead>
+                    <tr className="border-b border-[var(--border)] bg-[var(--surface-soft)] text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--muted)]">
+                      <th className="px-3.5 py-2.5 text-left">Article</th>
+                      <th className="px-3 py-2.5 text-left">N° de lot</th>
+                      <th className="px-3 py-2.5 text-left">Dépôt</th>
+                      <th className="px-3 py-2.5 text-left">DLC</th>
+                      <th className="px-3 py-2.5 text-right">Stock restant</th>
+                      <th className="px-3 py-2.5 text-left">Statut</th>
+                      <th className="px-3.5 py-2.5 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--border)]/70">
                     {filteredLots.map((lot) => {
                       const j = lot.jours_restants ?? 999;
-                      let badgeColor = "teal";
-                      let badgeText = `Valide (${j}j restants)`;
-
+                      let dlcTone: StatusTone = "success";
+                      let dlcLabel = `${j}j restants`;
                       if (lot.statut === "quarantaine") {
-                        badgeColor = "red";
-                        badgeText = "En Quarantaine";
+                        dlcTone = "danger";
+                        dlcLabel = "Quarantaine";
                       } else if (lot.statut === "epuise") {
-                        badgeColor = "gray";
-                        badgeText = "Épuisé (0 en stock)";
+                        dlcTone = "neutral";
+                        dlcLabel = "Épuisé";
                       } else if (j <= 0) {
-                        badgeColor = "red";
-                        badgeText = `PÉRIMÉ depuis ${Math.abs(j)}j`;
+                        dlcTone = "danger";
+                        dlcLabel = `Périmé (${Math.abs(j)}j)`;
                       } else if (j <= 15) {
-                        badgeColor = "red";
-                        badgeText = `URGENT (Expire dans ${j}j)`;
+                        dlcTone = "danger";
+                        dlcLabel = `Urgent (${j}j)`;
                       } else if (j <= 60) {
-                        badgeColor = "orange";
-                        badgeText = `Alerte (${j}j restants)`;
+                        dlcTone = "warning";
+                        dlcLabel = `Alerte (${j}j)`;
                       }
 
+                      const statutTone: StatusTone =
+                        lot.statut === "actif"
+                          ? "success"
+                          : lot.statut === "alerte_peremption"
+                          ? "warning"
+                          : lot.statut === "quarantaine" || lot.statut === "perime"
+                          ? "danger"
+                          : "neutral";
+
+                      const statutLabel =
+                        lot.statut === "actif"
+                          ? "Conforme"
+                          : lot.statut === "alerte_peremption"
+                          ? "À déstocker"
+                          : lot.statut === "perime"
+                          ? "Périmé"
+                          : lot.statut === "quarantaine"
+                          ? "Quarantaine"
+                          : "Épuisé";
+
                       return (
-                        <Table.Tr key={lot.id}>
-                          <Table.Td>
-                            <Text size="sm" fw={700}>
+                        <tr
+                          key={lot.id}
+                          className="transition-colors hover:bg-[var(--surface-soft)]/70"
+                        >
+                          <td className="px-3.5 py-2.5">
+                            <div className="font-medium text-[var(--foreground)]">
                               {lot.produit_designation}
-                            </Text>
-                            <Group gap={6} mt={2}>
-                              {lot.code_barre && (
-                                <Badge size="xs" variant="outline" color="gray">
-                                  {lot.code_barre}
-                                </Badge>
-                              )}
-                              <Text size="xs" c="dimmed">
-                                {lot.produit_ref}
-                              </Text>
-                            </Group>
-                          </Table.Td>
-
-                          <Table.Td>
-                            <Text size="sm" fw={700} style={{ fontFamily: "monospace" }}>
+                            </div>
+                            <div className="text-[11px] text-[var(--muted)]">
+                              {lot.produit_ref}
+                              {lot.code_barre ? ` · ${lot.code_barre}` : ""}
+                            </div>
+                          </td>
+                          <td className="px-3 py-2.5">
+                            <div className="font-mono text-[12px] font-semibold text-[var(--foreground)]">
                               {lot.numero_lot}
-                            </Text>
-                            {lot.notes && (
-                              <Text size="xs" c="dimmed" lineClamp={1}>
+                            </div>
+                            {lot.notes ? (
+                              <div className="max-w-[200px] truncate text-[11px] text-[var(--muted)]">
                                 {lot.notes}
-                              </Text>
-                            )}
-                          </Table.Td>
-
-                          <Table.Td>
-                            <Group gap={6}>
-                              <Warehouse size={14} className="text-gray-500" />
-                              <Text size="sm">{lot.branch_name}</Text>
-                            </Group>
-                          </Table.Td>
-
-                          <Table.Td>
-                            <Text size="sm" fw={600}>
-                              {new Date(lot.date_peremption).toLocaleDateString("fr-FR")}
-                            </Text>
-                            <Badge size="xs" color={badgeColor} variant="light" mt={2}>
-                              {badgeText}
-                            </Badge>
-                          </Table.Td>
-
-                          <Table.Td>
-                            <Text size="sm" fw={700}>
+                              </div>
+                            ) : null}
+                          </td>
+                          <td className="px-3 py-2.5">
+                            <span className="inline-flex items-center gap-1.5">
+                              <Warehouse className="h-3.5 w-3.5 text-[var(--muted)]" />
+                              {lot.branch_name}
+                            </span>
+                          </td>
+                          <td className="whitespace-nowrap px-3 py-2.5">
+                            <div className="tabular-nums-lining font-medium text-[var(--foreground)]">
+                              {new Date(lot.date_peremption).toLocaleDateString(
+                                "fr-FR"
+                              )}
+                            </div>
+                            <div className="mt-0.5">
+                              <StatusPill tone={dlcTone} label={dlcLabel} />
+                            </div>
+                          </td>
+                          <td className="tabular-nums-lining whitespace-nowrap px-3 py-2.5 text-right">
+                            <div className="font-semibold text-[var(--foreground)]">
                               {lot.quantite_restante} {lot.unite || "u"}
-                            </Text>
-                            <Text size="xs" c="dimmed">
-                              sur {lot.quantite_initiale} initiaux
-                            </Text>
-                          </Table.Td>
-
-                          <Table.Td>
-                            <Badge
-                              size="sm"
-                              variant="filled"
-                              color={
-                                lot.statut === "actif"
-                                  ? "teal"
-                                  : lot.statut === "alerte_peremption"
-                                  ? "orange"
-                                  : lot.statut === "quarantaine" || lot.statut === "perime"
-                                  ? "red"
-                                  : "gray"
-                              }
-                            >
-                              {lot.statut === "actif"
-                                ? "Conforme"
-                                : lot.statut === "alerte_peremption"
-                                ? "À Déstocker"
-                                : lot.statut === "perime"
-                                ? "Périmé"
-                                : lot.statut === "quarantaine"
-                                ? "Quarantaine"
-                                : "Épuisé"}
-                            </Badge>
-                          </Table.Td>
-
-                          <Table.Td style={{ textAlign: "right" }}>
-                            {lot.statut !== "quarantaine" && lot.quantite_restante > 0 ? (
+                            </div>
+                            <div className="text-[11px] text-[var(--muted)]">
+                              sur {lot.quantite_initiale}
+                            </div>
+                          </td>
+                          <td className="px-3 py-2.5">
+                            <StatusPill tone={statutTone} label={statutLabel} />
+                          </td>
+                          <td className="whitespace-nowrap px-3.5 py-2.5 text-right">
+                            {lot.statut !== "quarantaine" &&
+                            lot.quantite_restante > 0 ? (
                               <Button
-                                size="xs"
-                                variant="light"
-                                color="red"
-                                leftSection={<Lock size={12} />}
+                                type="button"
+                                variant="danger"
                                 onClick={() => setQuarantineLot(lot)}
+                                className="h-7 px-2.5 text-[11px]"
                               >
+                                <Lock className="h-3 w-3" />
                                 Quarantaine
                               </Button>
                             ) : lot.statut === "quarantaine" ? (
-                              <Badge size="xs" color="red" variant="outline">
-                                Bloqué vente
-                              </Badge>
+                              <StatusPill tone="danger" label="Bloqué vente" />
                             ) : null}
-                          </Table.Td>
-                        </Table.Tr>
+                          </td>
+                        </tr>
                       );
                     })}
-                  </Table.Tbody>
-                </Table>
-              )}
-            </Paper>
-          </Stack>
-        </Tabs.Panel>
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </section>
+      ) : null}
 
-        {/* ============================================================ */}
-        {/* TAB 2: NUMÉROS DE SÉRIE INDIVIDUELS (S/N)                    */}
-        {/* ============================================================ */}
-        <Tabs.Panel value="series">
-          <Stack gap="md">
-            <Paper
-              p="md"
-              radius="xl"
-              withBorder
-              style={{
-                background: "var(--card)",
-                borderColor: "var(--border-strong)",
-              }}
-            >
-              <Group justify="space-between" align="center" wrap="wrap" gap="md">
-                <Group gap="sm" wrap="wrap">
-                  <SegmentedControl
-                    value={serieStatutFilter}
-                    onChange={setSerieStatutFilter}
-                    data={[
-                      { label: "Toutes les séries", value: "all" },
-                      { label: "En stock", value: "en_stock" },
-                      { label: "Vendu", value: "vendu" },
-                      { label: "En SAV", value: "sav" },
-                      { label: "Défectueux", value: "defectueux" },
-                    ]}
-                    radius="lg"
-                    size="sm"
-                  />
-
-                  {branches.length > 1 && (
-                    <Select
-                      placeholder="Dépôt / Magasin"
-                      value={serieBranchFilter}
-                      onChange={(val) => setSerieBranchFilter(val || "all")}
-                      data={[
-                        { label: "Tous les dépôts", value: "all" },
-                        ...branches.map((b) => ({ label: b.name, value: String(b.id) })),
-                      ]}
-                      radius="md"
-                      size="sm"
-                      style={{ width: 200 }}
-                    />
-                  )}
-                </Group>
-
-                <TextInput
-                  placeholder="Rechercher S/N, appareil, bon de vente..."
-                  leftSection={<Search size={15} className="text-gray-400" />}
-                  value={serieSearchQuery}
-                  onChange={(e) => setSerieSearchQuery(e.currentTarget.value)}
-                  radius="md"
-                  size="sm"
-                  style={{ width: 280 }}
-                />
-              </Group>
-            </Paper>
-
-            <Paper
-              p={0}
-              radius="xl"
-              withBorder
-              style={{
-                background: "var(--card)",
-                borderColor: "var(--border-strong)",
-                overflow: "hidden",
-              }}
-            >
-              {filteredSeries.length === 0 ? (
-                <Stack align="center" justify="center" p="xl" gap="sm" style={{ minHeight: 200 }}>
-                  <QrCode size={40} className="text-gray-400" />
-                  <Text fw={600} size="md" c="dimmed">
-                    Aucun numéro de série enregistré
-                  </Text>
-                  <Button
-                    variant="light"
-                    color="indigo"
-                    size="sm"
-                    leftSection={<Plus size={14} />}
-                    onClick={() => setSerieModalOpen(true)}
+      {/* TAB 2: SERIES (S/N) */}
+      {activeTab === "series" ? (
+        <section className="haloui-card motion-enter overflow-hidden p-4 sm:p-5">
+          <div className="space-y-3">
+            <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+              <div className="clinicos-segmented w-full overflow-x-auto lg:w-auto">
+                {[
+                  { id: "all", label: "Toutes" },
+                  { id: "en_stock", label: "En stock" },
+                  { id: "vendu", label: "Vendu" },
+                  { id: "sav", label: "En SAV" },
+                  { id: "defectueux", label: "Défectueux" },
+                ].map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    data-active={serieStatutFilter === t.id}
+                    onClick={() => setSerieStatutFilter(t.id)}
+                    className="clinicos-segmented-tab whitespace-nowrap px-3"
                   >
-                    Enregistrer une unité S/N
-                  </Button>
-                </Stack>
-              ) : (
-                <Table verticalSpacing="sm" horizontalSpacing="md" highlightOnHover>
-                  <Table.Thead style={{ background: "var(--surface-soft)" }}>
-                    <Table.Tr>
-                      <Table.Th>Appareil & Réf</Table.Th>
-                      <Table.Th>Numéro de Série (S/N)</Table.Th>
-                      <Table.Th>Dépôt / Magasin</Table.Th>
-                      <Table.Th>Garantie Constructeur</Table.Th>
-                      <Table.Th>Statut</Table.Th>
-                      <Table.Th>Traçabilité Documentaire</Table.Th>
-                      <Table.Th style={{ textAlign: "right" }}>Changer Statut</Table.Th>
-                    </Table.Tr>
-                  </Table.Thead>
-                  <Table.Tbody>
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                {branches.length > 1 ? (
+                  <Select
+                    value={serieBranchFilter}
+                    onValueChange={setSerieBranchFilter}
+                  >
+                    <SelectTrigger className="w-full sm:w-[200px]">
+                      <SelectValue placeholder="Tous les dépôts" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">Tous les dépôts</SelectItem>
+                      {branches.map((b) => (
+                        <SelectItem key={b.id} value={String(b.id)}>
+                          {b.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                ) : null}
+
+                <div className="relative w-full sm:w-[240px]">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--muted)]" />
+                  <Input
+                    value={serieSearchQuery}
+                    onChange={(e) => setSerieSearchQuery(e.target.value)}
+                    placeholder="S/N, appareil, document..."
+                    className="pl-8 pr-8"
+                  />
+                  {serieSearchQuery ? (
+                    <button
+                      type="button"
+                      onClick={() => setSerieSearchQuery("")}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--muted)]"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+            </div>
+
+            {filteredSeries.length === 0 ? (
+              <div className="pt-2">
+                <EmptyState
+                  icon={<QrCode className="h-4.5 w-4.5" />}
+                  title="Aucun numéro de série trouvé"
+                  description="Enregistrez une première unité S/N pour suivre sa garantie."
+                  action={
+                    <Button
+                      type="button"
+                      variant="primary"
+                      onClick={() => setSerieModalOpen(true)}
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      Enregistrer un S/N
+                    </Button>
+                  }
+                />
+              </div>
+            ) : (
+              <div className="w-full min-w-0 overflow-x-auto rounded-lg border border-[var(--border)] bg-[var(--card)]">
+                <table className="w-full min-w-[820px] border-collapse text-[12.5px]">
+                  <thead>
+                    <tr className="border-b border-[var(--border)] bg-[var(--surface-soft)] text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--muted)]">
+                      <th className="px-3.5 py-2.5 text-left">Appareil</th>
+                      <th className="px-3 py-2.5 text-left">S/N</th>
+                      <th className="px-3 py-2.5 text-left">Dépôt</th>
+                      <th className="px-3 py-2.5 text-left">Garantie</th>
+                      <th className="px-3 py-2.5 text-left">Statut</th>
+                      <th className="px-3 py-2.5 text-left">Document</th>
+                      <th className="px-3.5 py-2.5 text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--border)]/70">
                     {filteredSeries.map((s) => {
                       const hasWarranty = Boolean(s.garantie_fin_date);
                       const daysLeft = s.jours_garantie_restants ?? 0;
+                      const statutTone: StatusTone =
+                        s.statut === "en_stock"
+                          ? "success"
+                          : s.statut === "vendu"
+                          ? "info"
+                          : s.statut === "sav"
+                          ? "warning"
+                          : "danger";
+                      const statutLabel =
+                        s.statut === "en_stock"
+                          ? "En stock"
+                          : s.statut === "vendu"
+                          ? "Vendu"
+                          : s.statut === "sav"
+                          ? "En SAV"
+                          : "Défectueux";
 
                       return (
-                        <Table.Tr key={s.id}>
-                          <Table.Td>
-                            <Text size="sm" fw={700}>
+                        <tr
+                          key={s.id}
+                          className="transition-colors hover:bg-[var(--surface-soft)]/70"
+                        >
+                          <td className="px-3.5 py-2.5">
+                            <div className="font-medium text-[var(--foreground)]">
                               {s.produit_designation}
-                            </Text>
-                            <Group gap={6} mt={2}>
-                              {s.code_barre && (
-                                <Badge size="xs" variant="outline" color="gray">
-                                  {s.code_barre}
-                                </Badge>
-                              )}
-                              <Text size="xs" c="dimmed">
-                                {s.produit_ref}
-                              </Text>
-                            </Group>
-                          </Table.Td>
-
-                          <Table.Td>
-                            <Badge size="md" variant="light" color="indigo" style={{ fontFamily: "monospace", letterSpacing: "0.04em" }}>
+                            </div>
+                            <div className="text-[11px] text-[var(--muted)]">
+                              {s.produit_ref}
+                              {s.code_barre ? ` · ${s.code_barre}` : ""}
+                            </div>
+                          </td>
+                          <td className="px-3 py-2.5">
+                            <span className="rounded-md border border-[var(--border)] bg-[var(--surface-soft)] px-2 py-0.5 font-mono text-[11.5px] font-semibold text-[var(--accent)]">
                               {s.numero_serie}
-                            </Badge>
-                            {s.notes && (
-                              <Text size="xs" c="dimmed" mt={2} lineClamp={1}>
+                            </span>
+                            {s.notes ? (
+                              <div className="mt-0.5 max-w-[180px] truncate text-[11px] text-[var(--muted)]">
                                 {s.notes}
-                              </Text>
-                            )}
-                          </Table.Td>
-
-                          <Table.Td>
-                            <Group gap={6}>
-                              <Warehouse size={14} className="text-gray-500" />
-                              <Text size="sm">{s.branch_name}</Text>
-                            </Group>
-                          </Table.Td>
-
-                          <Table.Td>
+                              </div>
+                            ) : null}
+                          </td>
+                          <td className="px-3 py-2.5">
+                            <span className="inline-flex items-center gap-1.5">
+                              <Warehouse className="h-3.5 w-3.5 text-[var(--muted)]" />
+                              {s.branch_name}
+                            </span>
+                          </td>
+                          <td className="whitespace-nowrap px-3 py-2.5">
                             {hasWarranty ? (
                               <div>
-                                <Text size="xs" fw={600}>
-                                  Jusqu'au {new Date(s.garantie_fin_date!).toLocaleDateString("fr-FR")}
-                                </Text>
-                                <Badge
-                                  size="xs"
-                                  color={daysLeft > 0 ? "teal" : "gray"}
-                                  variant="light"
-                                  mt={2}
-                                >
-                                  {daysLeft > 0 ? `${daysLeft}j restants` : "Garantie expirée"}
-                                </Badge>
+                                <div className="tabular-nums-lining font-medium">
+                                  {new Date(
+                                    s.garantie_fin_date!
+                                  ).toLocaleDateString("fr-FR")}
+                                </div>
+                                <div className="mt-0.5">
+                                  <StatusPill
+                                    tone={daysLeft > 0 ? "success" : "neutral"}
+                                    label={
+                                      daysLeft > 0
+                                        ? `${daysLeft}j restants`
+                                        : "Expirée"
+                                    }
+                                  />
+                                </div>
                               </div>
                             ) : (
-                              <Text size="xs" c="dimmed">
+                              <span className="text-xs text-[var(--muted)]">
                                 Non renseignée
-                              </Text>
+                              </span>
                             )}
-                          </Table.Td>
-
-                          <Table.Td>
-                            <Badge
-                              size="sm"
-                              variant="filled"
-                              color={
-                                s.statut === "en_stock"
-                                  ? "teal"
-                                  : s.statut === "vendu"
-                                  ? "blue"
-                                  : s.statut === "sav"
-                                  ? "orange"
-                                  : "red"
-                              }
-                            >
-                              {s.statut === "en_stock"
-                                ? "En Stock"
-                                : s.statut === "vendu"
-                                ? "Vendu"
-                                : s.statut === "sav"
-                                ? "En SAV"
-                                : "Défectueux"}
-                            </Badge>
-                          </Table.Td>
-
-                          <Table.Td>
+                          </td>
+                          <td className="px-3 py-2.5">
+                            <StatusPill tone={statutTone} label={statutLabel} />
+                          </td>
+                          <td className="px-3 py-2.5 text-xs">
                             {s.document_vente_numero ? (
-                              <Group gap={4}>
-                                <ExternalLink size={13} className="text-blue-500" />
-                                <Text size="xs" fw={600} c="blue">
-                                  {s.document_vente_numero}
-                                </Text>
-                              </Group>
+                              <span className="inline-flex items-center gap-1 font-medium text-[var(--accent)]">
+                                <ExternalLink className="h-3 w-3" />
+                                {s.document_vente_numero}
+                              </span>
                             ) : s.document_achat_ref ? (
-                              <Text size="xs" c="dimmed">
+                              <span className="text-[var(--muted)]">
                                 Achat : {s.document_achat_ref}
-                              </Text>
+                              </span>
                             ) : (
-                              <Text size="xs" c="dimmed">
-                                -
-                              </Text>
+                              <span className="text-[var(--muted)]">—</span>
                             )}
-                          </Table.Td>
-
-                          <Table.Td style={{ textAlign: "right" }}>
+                          </td>
+                          <td className="px-3.5 py-2.5 text-right">
                             <Menu position="bottom-end" shadow="md">
                               <Menu.Target>
-                                <Button size="xs" variant="default" rightSection={<MoreVertical size={13} />}>
-                                  Action
-                                </Button>
+                                <button
+                                  type="button"
+                                  className="motion-press inline-flex h-8 w-8 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--card)] text-[var(--muted)] hover:border-[var(--accent)]/40 hover:text-[var(--foreground)]"
+                                >
+                                  <MoreVertical className="h-3.5 w-3.5" />
+                                </button>
                               </Menu.Target>
                               <Menu.Dropdown>
-                                {s.statut !== "en_stock" && (
+                                {s.statut !== "en_stock" ? (
                                   <Menu.Item
                                     leftSection={<Boxes size={14} />}
-                                    onClick={() => handleChangerStatutSerie(s.id, "en_stock", "En stock")}
+                                    onClick={() =>
+                                      handleChangerStatutSerie(
+                                        s.id,
+                                        "en_stock",
+                                        "En stock"
+                                      )
+                                    }
                                   >
                                     Remettre en stock
                                   </Menu.Item>
-                                )}
-                                {s.statut !== "sav" && (
+                                ) : null}
+                                {s.statut !== "sav" ? (
                                   <Menu.Item
                                     leftSection={<Wrench size={14} />}
-                                    onClick={() => handleChangerStatutSerie(s.id, "sav", "En SAV")}
+                                    onClick={() =>
+                                      handleChangerStatutSerie(
+                                        s.id,
+                                        "sav",
+                                        "En SAV"
+                                      )
+                                    }
                                   >
-                                    Envoyer en SAV / Réparation
+                                    Envoyer en SAV
                                   </Menu.Item>
-                                )}
-                                {s.statut !== "defectueux" && (
+                                ) : null}
+                                {s.statut !== "defectueux" ? (
                                   <Menu.Item
                                     color="red"
                                     leftSection={<AlertTriangle size={14} />}
-                                    onClick={() => handleChangerStatutSerie(s.id, "defectueux", "Défectueux")}
+                                    onClick={() =>
+                                      handleChangerStatutSerie(
+                                        s.id,
+                                        "defectueux",
+                                        "Défectueux"
+                                      )
+                                    }
                                   >
-                                    Déclarer défectueux / HS
+                                    Déclarer défectueux
                                   </Menu.Item>
-                                )}
-                                {s.statut !== "vendu" && (
+                                ) : null}
+                                {s.statut !== "vendu" ? (
                                   <Menu.Item
-                                    color="blue"
                                     leftSection={<PackageCheck size={14} />}
-                                    onClick={() => handleChangerStatutSerie(s.id, "vendu", "Vendu au client")}
+                                    onClick={() =>
+                                      handleChangerStatutSerie(
+                                        s.id,
+                                        "vendu",
+                                        "Vendu"
+                                      )
+                                    }
                                   >
-                                    Marquer comme Vendu
+                                    Marquer vendu
                                   </Menu.Item>
-                                )}
+                                ) : null}
                               </Menu.Dropdown>
                             </Menu>
-                          </Table.Td>
-                        </Table.Tr>
+                          </td>
+                        </tr>
                       );
                     })}
-                  </Table.Tbody>
-                </Table>
-              )}
-            </Paper>
-          </Stack>
-        </Tabs.Panel>
-      </Tabs>
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </section>
+      ) : null}
 
-      {/* Modal Quarantaine */}
+      {/* Quarantine Modal */}
       <Modal
         opened={Boolean(quarantineLot)}
         onClose={() => setQuarantineLot(null)}
+        radius="lg"
         title={
-          <Group gap="xs">
-            <Lock size={18} className="text-red-600" />
-            <Text fw={700} size="md" c="red">
-              Placer le Lot en Quarantaine Immédiate
-            </Text>
-          </Group>
+          <span className="text-[15px] font-semibold text-rose-700">
+            Mise en quarantaine
+          </span>
         }
-        radius="xl"
       >
-        {quarantineLot && (
-          <Stack gap="md">
-            <Alert color="red" icon={<AlertTriangle size={16} />}>
-              Ce lot (<strong>{quarantineLot.numero_lot}</strong> - {quarantineLot.produit_designation}) contient <strong>{quarantineLot.quantite_restante} unités</strong>. Le blocage déduira immédiatement ce stock du disponible commercial.
-            </Alert>
-
-            <Textarea
-              label="Motif du blocage / Quarantaine"
-              value={quarantineMotif}
-              onChange={(e) => setQuarantineMotif(e.currentTarget.value)}
-              rows={3}
-              required
-            />
-
-            <Group justify="flex-end" mt="md">
-              <Button variant="default" onClick={() => setQuarantineLot(null)}>
+        {quarantineLot ? (
+          <div className="space-y-3.5">
+            <div className="rounded-lg border border-rose-500/25 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-800">
+              Lot <strong>{quarantineLot.numero_lot}</strong> (
+              {quarantineLot.produit_designation}) ·{" "}
+              <strong>{quarantineLot.quantite_restante} unités</strong> seront
+              déduites du stock commercial.
+            </div>
+            <div className="grid gap-1.5">
+              <label className="text-xs font-medium text-[var(--foreground)]">
+                Motif du blocage
+              </label>
+              <Textarea
+                rows={3}
+                value={quarantineMotif}
+                onChange={(e) => setQuarantineMotif(e.target.value)}
+              />
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => setQuarantineLot(null)}
+              >
                 Annuler
               </Button>
-              <Button color="red" onClick={handleQuarantineConfirm} loading={isPending}>
-                Confirmer la mise en quarantaine
+              <Button
+                type="button"
+                variant="danger"
+                onClick={handleQuarantineConfirm}
+                disabled={isPending}
+              >
+                Confirmer la quarantaine
               </Button>
-            </Group>
-          </Stack>
-        )}
+            </div>
+          </div>
+        ) : null}
       </Modal>
 
-      {/* Modals Création */}
       <NouveauLotModal
         opened={lotModalOpen}
         onClose={() => setLotModalOpen(false)}
@@ -947,7 +868,7 @@ export function LotsSeriesManager({
         onSuccess={() => {
           setBannerMessage({
             type: "success",
-            text: "Nouveau lot de traçabilité enregistré avec succès.",
+            text: "Nouveau lot enregistré.",
           });
           router.refresh();
         }}
@@ -961,11 +882,11 @@ export function LotsSeriesManager({
         onSuccess={() => {
           setBannerMessage({
             type: "success",
-            text: "Numéro de série individuel enregistré avec succès.",
+            text: "Numéro de série enregistré.",
           });
           router.refresh();
         }}
       />
-    </Stack>
+    </div>
   );
 }

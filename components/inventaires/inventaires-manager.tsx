@@ -1,54 +1,39 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Menu } from "@mantine/core";
 import {
-  ActionIcon,
-  Alert,
-  Badge,
-  Button,
-  Grid,
-  Group,
-  Menu,
-  Paper,
-  Progress,
-  SegmentedControl,
-  Select,
-  Stack,
-  Table,
-  Text,
-  TextInput,
-  ThemeIcon,
-  Tooltip,
-} from "@mantine/core";
-import {
-  AlertCircle,
   AlertTriangle,
-  ArrowRight,
   Boxes,
   CheckCircle2,
-  Clock,
-  ExternalLink,
   Eye,
-  FileSpreadsheet,
-  FileText,
-  Filter,
   MoreVertical,
-  PackageCheck,
   Plus,
   Printer,
-  RotateCcw,
   ScanBarcode,
   Search,
-  TrendingDown,
   Warehouse,
+  X,
   XCircle,
 } from "lucide-react";
 
-import { PageHeading } from "@/components/page-heading";
-import { InventaireSessionModal } from "@/components/inventaires/inventaire-session-modal";
+import { EmptyState } from "@/components/app-ui/empty-state";
+import { KpiTile } from "@/components/app-ui/kpi-tile";
+import { StatusPill, type StatusTone } from "@/components/app-ui/status-pill";
 import { InventaireComptageView } from "@/components/inventaires/inventaire-comptage-view";
+import { InventaireSessionModal } from "@/components/inventaires/inventaire-session-modal";
+import { PageHeading } from "@/components/page-heading";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { annulerInventaireAction } from "@/app/actions";
 import {
   INVENTAIRE_STATUT_LABELS,
@@ -59,6 +44,7 @@ import {
   type InventaireKPIs,
   type InventaireRecord,
 } from "@/lib/types";
+import { cn } from "@/lib/utils";
 
 type Props = {
   inventaires: InventaireRecord[];
@@ -67,517 +53,457 @@ type Props = {
   currentBranchId?: number;
 };
 
+function getStatusTone(statut: string): StatusTone {
+  if (statut === "cloture") return "success";
+  if (statut === "en_cours") return "info";
+  if (statut === "annule") return "danger";
+  return "neutral";
+}
+
 export function InventairesManager({
   inventaires,
   kpis,
   branches,
   currentBranchId,
 }: Props) {
+  void currentBranchId;
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
-  const [bannerMessage, setBannerMessage] = useState<{
+  const [isPending, startTransition] = React.useTransition();
+  const [bannerMessage, setBannerMessage] = React.useState<{
     type: "error" | "success";
     text: string;
   } | null>(null);
 
-  // Modals & Active view
-  const [sessionModalOpen, setSessionModalOpen] = useState(false);
-  const [activeInventaireId, setActiveInventaireId] = useState<number | null>(null);
+  const [sessionModalOpen, setSessionModalOpen] = React.useState(false);
+  const [activeInventaireId, setActiveInventaireId] = React.useState<
+    number | null
+  >(null);
 
-  // Filters
-  const [statusFilter, setStatusFilter] = useState<string>("all");
-  const [branchFilter, setBranchFilter] = useState<string>(
-    currentBranchId ? String(currentBranchId) : "all"
-  );
-  const [searchQuery, setSearchQuery] = useState<string>("");
+  // Default to "all" so active sessions across any depot are visible immediately
+  const [statusFilter, setStatusFilter] = React.useState<string>("all");
+  const [branchFilter, setBranchFilter] = React.useState<string>("all");
+  const [searchQuery, setSearchQuery] = React.useState<string>("");
 
-  const activeInventaire = useMemo(() => {
+  const activeInventaire = React.useMemo(() => {
     if (!activeInventaireId) return null;
     return inventaires.find((inv) => inv.id === activeInventaireId) || null;
   }, [activeInventaireId, inventaires]);
 
-  const filteredInventaires = useMemo(() => {
+  const counts = React.useMemo(
+    () => ({
+      all: inventaires.length,
+      en_cours: inventaires.filter((i) => i.statut === "en_cours").length,
+      cloture: inventaires.filter((i) => i.statut === "cloture").length,
+      annule: inventaires.filter((i) => i.statut === "annule").length,
+    }),
+    [inventaires]
+  );
+
+  const filteredInventaires = React.useMemo(() => {
     return inventaires.filter((inv) => {
-      if (statusFilter !== "all" && inv.statut !== statusFilter) {
+      if (statusFilter !== "all" && inv.statut !== statusFilter) return false;
+      if (branchFilter !== "all" && String(inv.branch_id) !== branchFilter)
         return false;
-      }
-      if (branchFilter !== "all" && String(inv.branch_id) !== branchFilter) {
-        return false;
-      }
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
-        const matchNum = inv.numero?.toLowerCase().includes(q);
-        const matchTitre = inv.titre?.toLowerCase().includes(q);
-        const matchBranch = inv.branch_name?.toLowerCase().includes(q);
-        const matchFiltre = inv.critere_filtre?.toLowerCase().includes(q);
-        if (!matchNum && !matchTitre && !matchBranch && !matchFiltre) {
-          return false;
-        }
+        const hit =
+          inv.numero?.toLowerCase().includes(q) ||
+          inv.titre?.toLowerCase().includes(q) ||
+          inv.branch_name?.toLowerCase().includes(q) ||
+          inv.critere_filtre?.toLowerCase().includes(q);
+        if (!hit) return false;
       }
       return true;
     });
   }, [inventaires, statusFilter, branchFilter, searchQuery]);
 
   const handleAnnuler = (id: number, numero: string) => {
-    if (!confirm(`Êtes-vous sûr de vouloir annuler la session d'inventaire ${numero} ? Aucun ajustement ne sera appliqué.`)) {
+    if (
+      !window.confirm(
+        `Annuler la session d'inventaire ${numero} ? Aucun ajustement ne sera appliqué.`
+      )
+    ) {
       return;
     }
     startTransition(async () => {
       const res = await annulerInventaireAction(id);
       if (res.success) {
-        setBannerMessage({ type: "success", text: `L'inventaire ${numero} a été annulé avec succès.` });
+        setBannerMessage({
+          type: "success",
+          text: `Inventaire ${numero} annulé.`,
+        });
         router.refresh();
       } else {
-        setBannerMessage({ type: "error", text: res.error || "Échec de l'annulation." });
+        setBannerMessage({
+          type: "error",
+          text: res.error || "Échec de l'annulation.",
+        });
       }
     });
   };
 
-  // If a counting session is open, display full-screen comptage view
   if (activeInventaire) {
     return (
       <InventaireComptageView
         inventaire={activeInventaire}
         onBack={() => setActiveInventaireId(null)}
-        onRefresh={() => {
-          router.refresh();
-        }}
+        onRefresh={() => router.refresh()}
       />
     );
   }
 
+  const statusTabs = [
+    { value: "all", label: `Tous (${counts.all})` },
+    { value: "en_cours", label: `En cours (${counts.en_cours})` },
+    { value: "cloture", label: `Clôturés (${counts.cloture})` },
+    { value: "annule", label: `Annulés (${counts.annule})` },
+  ];
+
+  const ecartFormatted =
+    kpis.totalValeurEcartsMAD > 0
+      ? `+${kpis.totalValeurEcartsMAD.toFixed(2)} DH`
+      : `${kpis.totalValeurEcartsMAD.toFixed(2)} DH`;
+
   return (
-    <Stack gap="xl">
+    <div className="mx-auto w-full max-w-7xl space-y-5 p-4 sm:p-6">
       <PageHeading
-        eyebrow="Logistique & Magasin"
-        title="Inventaires Tournants & Clôtures"
-        description="Organisation des comptages physiques par rayon/famille ou code-barres, calcul automatique des écarts de stock et génération automatique des écritures d'ajustement."
+        title="Inventaires"
+        description="Comptages physiques par rayon, famille ou dépôt avec calcul automatique des écarts."
         actions={
-          <Group gap="sm">
-            <Button
-              color="blue"
-              leftSection={<Plus size={16} />}
-              onClick={() => setSessionModalOpen(true)}
-            >
-              Lancer un Inventaire
-            </Button>
-          </Group>
+          <Button
+            type="button"
+            variant="primary"
+            onClick={() => setSessionModalOpen(true)}
+          >
+            <Plus className="h-3.5 w-3.5" />
+            Nouvel inventaire
+          </Button>
         }
       />
 
-      {bannerMessage && (
-        <Alert
-          color={bannerMessage.type === "error" ? "red" : "teal"}
-          icon={bannerMessage.type === "error" ? <AlertTriangle size={16} /> : <CheckCircle2 size={16} />}
-          withCloseButton
-          onClose={() => setBannerMessage(null)}
-          radius="md"
+      {bannerMessage ? (
+        <div
+          className={cn(
+            "motion-enter flex items-center justify-between gap-3 rounded-lg border px-3.5 py-2.5 text-xs font-medium",
+            bannerMessage.type === "error"
+              ? "border-rose-500/25 bg-rose-500/10 text-rose-700"
+              : "border-emerald-500/25 bg-emerald-500/10 text-emerald-700"
+          )}
         >
-          {bannerMessage.text}
-        </Alert>
-      )}
-
-      {/* KPI Cards */}
-      <Grid gutter="md">
-        {/* Sessions en cours */}
-        <Grid.Col span={{ base: 12, sm: 6, md: 3 }}>
-          <Paper
-            p="md"
-            radius="xl"
-            withBorder
-            style={{
-              background: "var(--card)",
-              borderColor: "var(--border-strong)",
-            }}
-          >
-            <Group justify="space-between" align="flex-start" mb="xs">
-              <Text size="xs" fw={700} tt="uppercase" c="dimmed" style={{ letterSpacing: "0.08em" }}>
-                En Cours de Comptage
-              </Text>
-              <ThemeIcon size="md" radius="md" color="blue" variant="light">
-                <ScanBarcode size={18} />
-              </ThemeIcon>
-            </Group>
-            <Group align="baseline" gap="xs">
-              <Text size="1.75rem" fw={900} c="blue">
-                {kpis.sessionsEnCours}
-              </Text>
-              <Text size="xs" c="dimmed">
-                session(s) active(s)
-              </Text>
-            </Group>
-            <Text size="xs" c="dimmed" mt={4}>
-              Saisie directe par douchette ou manuelle
-            </Text>
-          </Paper>
-        </Grid.Col>
-
-        {/* Sessions clôturées */}
-        <Grid.Col span={{ base: 12, sm: 6, md: 3 }}>
-          <Paper
-            p="md"
-            radius="xl"
-            withBorder
-            style={{
-              background: "var(--card)",
-              borderColor: "var(--border-strong)",
-            }}
-          >
-            <Group justify="space-between" align="flex-start" mb="xs">
-              <Text size="xs" fw={700} tt="uppercase" c="dimmed" style={{ letterSpacing: "0.08em" }}>
-                Inventaires Clôturés
-              </Text>
-              <ThemeIcon size="md" radius="md" color="teal" variant="light">
-                <CheckCircle2 size={18} />
-              </ThemeIcon>
-            </Group>
-            <Group align="baseline" gap="xs">
-              <Text size="1.75rem" fw={900} c="teal">
-                {kpis.sessionsCloturees}
-              </Text>
-              <Text size="xs" c="dimmed">
-                validé(s) & ajusté(s)
-              </Text>
-            </Group>
-            <Text size="xs" c="dimmed" mt={4}>
-              Mouvements d'ajustement intégrés au stock
-            </Text>
-          </Paper>
-        </Grid.Col>
-
-        {/* Taux de conformité */}
-        <Grid.Col span={{ base: 12, sm: 6, md: 3 }}>
-          <Paper
-            p="md"
-            radius="xl"
-            withBorder
-            style={{
-              background: "var(--card)",
-              borderColor: "var(--border-strong)",
-            }}
-          >
-            <Group justify="space-between" align="flex-start" mb="xs">
-              <Text size="xs" fw={700} tt="uppercase" c="dimmed" style={{ letterSpacing: "0.08em" }}>
-                Conformité Théorique/Réel
-              </Text>
-              <ThemeIcon size="md" radius="md" color="indigo" variant="light">
-                <PackageCheck size={18} />
-              </ThemeIcon>
-            </Group>
-            <Group align="baseline" gap="xs">
-              <Text size="1.75rem" fw={900} c="indigo">
-                {kpis.tauxConformiteMoyen}%
-              </Text>
-              <Text size="xs" c="dimmed">
-                taux moyen
-              </Text>
-            </Group>
-            <Text size="xs" c="dimmed" mt={4}>
-              Articles sans écart physique vs stock système
-            </Text>
-          </Paper>
-        </Grid.Col>
-
-        {/* Écart de valorisation */}
-        <Grid.Col span={{ base: 12, sm: 6, md: 3 }}>
-          <Paper
-            p="md"
-            radius="xl"
-            withBorder
-            style={{
-              background: "var(--card)",
-              borderColor: "var(--border-strong)",
-            }}
-          >
-            <Group justify="space-between" align="flex-start" mb="xs">
-              <Text size="xs" fw={700} tt="uppercase" c="dimmed" style={{ letterSpacing: "0.08em" }}>
-                Écart Net Constaté (HT)
-              </Text>
-              <ThemeIcon
-                size="md"
-                radius="md"
-                color={kpis.totalValeurEcartsMAD < 0 ? "red" : kpis.totalValeurEcartsMAD > 0 ? "teal" : "gray"}
-                variant="light"
-              >
-                <TrendingDown size={18} />
-              </ThemeIcon>
-            </Group>
-            <Group align="baseline" gap="xs">
-              <Text
-                size="1.5rem"
-                fw={900}
-                c={kpis.totalValeurEcartsMAD < 0 ? "red" : kpis.totalValeurEcartsMAD > 0 ? "teal" : "gray"}
-              >
-                {kpis.totalValeurEcartsMAD > 0 ? `+${kpis.totalValeurEcartsMAD.toFixed(2)}` : kpis.totalValeurEcartsMAD.toFixed(2)} DH
-              </Text>
-            </Group>
-            <Text size="xs" c="dimmed" mt={4}>
-              Écart net cumulé de <strong>{kpis.totalEcartsQuantite}</strong> unité(s)
-            </Text>
-          </Paper>
-        </Grid.Col>
-      </Grid>
-
-      {/* Filters Bar */}
-      <Paper
-        p="md"
-        radius="xl"
-        withBorder
-        style={{
-          background: "var(--card)",
-          borderColor: "var(--border-strong)",
-        }}
-      >
-        <Group justify="space-between" align="center" wrap="wrap" gap="md">
-          <Group gap="sm" wrap="wrap">
-            <SegmentedControl
-              value={statusFilter}
-              onChange={setStatusFilter}
-              data={[
-                { label: "Tous", value: "all" },
-                { label: "En cours", value: "en_cours" },
-                { label: "Clôturés", value: "cloture" },
-                { label: "Annulés", value: "annule" },
-              ]}
-              radius="lg"
-              size="sm"
-            />
-
-            {branches.length > 1 && (
-              <Select
-                placeholder="Filtrer par Dépôt / Magasin"
-                value={branchFilter}
-                onChange={(val) => setBranchFilter(val || "all")}
-                data={[
-                  { label: "Tous les magasins / dépôts", value: "all" },
-                  ...branches.map((b) => ({ label: b.name, value: String(b.id) })),
-                ]}
-                radius="md"
-                size="sm"
-                style={{ width: 220 }}
-              />
+          <span className="inline-flex items-center gap-2">
+            {bannerMessage.type === "error" ? (
+              <AlertTriangle className="h-4 w-4 shrink-0" />
+            ) : (
+              <CheckCircle2 className="h-4 w-4 shrink-0" />
             )}
-          </Group>
+            {bannerMessage.text}
+          </span>
+          <button
+            type="button"
+            onClick={() => setBannerMessage(null)}
+            className="rounded p-0.5 hover:bg-black/5"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      ) : null}
 
-          <TextInput
-            placeholder="Rechercher numéro, rayon, titre..."
-            leftSection={<Search size={15} className="text-gray-400" />}
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.currentTarget.value)}
-            radius="md"
-            size="sm"
-            style={{ width: 280 }}
-          />
-        </Group>
-      </Paper>
+      {/* KPI Strip */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <KpiTile
+          variant="featured"
+          label="En cours"
+          value={`${kpis.sessionsEnCours}`}
+          meta="Session(s) active(s) de comptage"
+        />
+        <KpiTile
+          label="Clôturés"
+          value={`${kpis.sessionsCloturees}`}
+          meta="Validés & intégrés au stock"
+        />
+        <KpiTile
+          label="Conformité"
+          value={`${kpis.tauxConformiteMoyen}%`}
+          meta="Taux moyen théorique / réel"
+        />
+        <KpiTile
+          label="Écart net (HT)"
+          value={ecartFormatted}
+          meta={`Cumul : ${kpis.totalEcartsQuantite} unité(s)`}
+        />
+      </div>
 
-      {/* Sessions Table */}
-      <Paper
-        p={0}
-        radius="xl"
-        withBorder
-        style={{
-          background: "var(--card)",
-          borderColor: "var(--border-strong)",
-          overflow: "hidden",
-        }}
-      >
-        {filteredInventaires.length === 0 ? (
-          <Stack align="center" justify="center" p="xl" gap="sm" style={{ minHeight: 220 }}>
-            <Boxes size={42} className="text-gray-400" />
-            <Text fw={600} size="md" c="dimmed">
-              Aucune session d'inventaire trouvée
-            </Text>
-            <Text size="xs" c="dimmed">
-              Lancez un inventaire tournant (par rayon ou famille) ou général pour démarrer le comptage.
-            </Text>
-            <Button
-              variant="light"
-              color="blue"
-              size="sm"
-              leftSection={<Plus size={14} />}
-              onClick={() => setSessionModalOpen(true)}
-              mt="xs"
-            >
-              Créer une session
-            </Button>
-          </Stack>
-        ) : (
-          <Table verticalSpacing="sm" horizontalSpacing="md" highlightOnHover>
-            <Table.Thead style={{ background: "var(--surface-soft)" }}>
-              <Table.Tr>
-                <Table.Th>N° & Date</Table.Th>
-                <Table.Th>Titre & Périmètre</Table.Th>
-                <Table.Th>Magasin / Emplacement</Table.Th>
-                <Table.Th>Avancement Comptage</Table.Th>
-                <Table.Th>Écarts Détectés</Table.Th>
-                <Table.Th>Statut</Table.Th>
-                <Table.Th style={{ textAlign: "right" }}>Actions</Table.Th>
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              {filteredInventaires.map((inv) => {
-                const typeConfig = INVENTAIRE_TYPE_LABELS[inv.type_inventaire] || {
-                  label: inv.type_inventaire,
-                  color: "gray",
-                };
-                const statutConfig = INVENTAIRE_STATUT_LABELS[inv.statut] || {
-                  label: inv.statut,
-                  color: "gray",
-                };
+      {/* Filters & Sessions Panel */}
+      <section className="haloui-card motion-enter overflow-hidden p-4 sm:p-5">
+        <div className="space-y-3">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <div className="clinicos-segmented w-full overflow-x-auto lg:w-auto">
+              {statusTabs.map((tab) => (
+                <button
+                  key={tab.value}
+                  type="button"
+                  data-active={statusFilter === tab.value}
+                  onClick={() => setStatusFilter(tab.value)}
+                  className="clinicos-segmented-tab whitespace-nowrap px-3"
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
 
-                const progressPct =
-                  inv.total_articles > 0
-                    ? Math.round((inv.total_comptes / inv.total_articles) * 100)
-                    : 0;
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+              {branches.length > 1 ? (
+                <Select value={branchFilter} onValueChange={setBranchFilter}>
+                  <SelectTrigger className="w-full sm:w-[210px]">
+                    <SelectValue placeholder="Tous les dépôts" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Tous les dépôts</SelectItem>
+                    {branches.map((b) => (
+                      <SelectItem key={b.id} value={String(b.id)}>
+                        {b.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              ) : null}
 
-                return (
-                  <Table.Tr key={inv.id}>
-                    <Table.Td>
-                      <Text size="sm" fw={700}>
-                        {inv.numero}
-                      </Text>
-                      <Text size="xs" c="dimmed">
-                        {inv.date_debut ? new Date(inv.date_debut).toLocaleDateString("fr-FR") : "-"}
-                      </Text>
-                    </Table.Td>
+              <div className="relative w-full sm:w-[250px]">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--muted)]" />
+                <Input
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Rechercher numéro, rayon, titre..."
+                  className="pl-8 pr-8"
+                />
+                {searchQuery ? (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery("")}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--muted)] hover:text-[var(--foreground)]"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                ) : null}
+              </div>
+            </div>
+          </div>
 
-                    <Table.Td>
-                      <Text size="sm" fw={600}>
-                        {inv.titre}
-                      </Text>
-                      <Group gap={4} mt={2}>
-                        <Badge size="xs" variant="light" color={typeConfig.color}>
-                          {typeConfig.label}
-                        </Badge>
-                        {inv.critere_filtre && (
-                          <Badge size="xs" variant="outline" color="gray">
-                            {inv.critere_filtre}
-                          </Badge>
-                        )}
-                      </Group>
-                    </Table.Td>
+          {filteredInventaires.length === 0 ? (
+            <div className="pt-2">
+              <EmptyState
+                icon={<Boxes className="h-4.5 w-4.5" />}
+                title="Aucune session d'inventaire trouvée"
+                description="Lancez un inventaire par rayon, famille ou dépôt complet pour démarrer."
+                action={
+                  <Button
+                    type="button"
+                    variant="primary"
+                    onClick={() => setSessionModalOpen(true)}
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Créer une session
+                  </Button>
+                }
+              />
+            </div>
+          ) : (
+            <div className="w-full min-w-0 overflow-x-auto rounded-lg border border-[var(--border)] bg-[var(--card)]">
+              <table className="w-full min-w-[820px] border-collapse text-[12.5px]">
+                <thead>
+                  <tr className="border-b border-[var(--border)] bg-[var(--surface-soft)] text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--muted)]">
+                    <th className="px-3.5 py-2.5 text-left">N° & Date</th>
+                    <th className="px-3 py-2.5 text-left">Session</th>
+                    <th className="px-3 py-2.5 text-left">Dépôt</th>
+                    <th className="px-3 py-2.5 text-left">Avancement</th>
+                    <th className="px-3 py-2.5 text-right">Écarts</th>
+                    <th className="px-3 py-2.5 text-left">Statut</th>
+                    <th className="px-3.5 py-2.5 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--border)]/70">
+                  {filteredInventaires.map((inv) => {
+                    const typeConfig = INVENTAIRE_TYPE_LABELS[
+                      inv.type_inventaire
+                    ] || { label: inv.type_inventaire };
+                    const statutConfig = INVENTAIRE_STATUT_LABELS[
+                      inv.statut
+                    ] || { label: inv.statut };
+                    const progressPct =
+                      inv.total_articles > 0
+                        ? Math.round(
+                            (inv.total_comptes / inv.total_articles) * 100
+                          )
+                        : 0;
 
-                    <Table.Td>
-                      <Group gap={6}>
-                        <Warehouse size={14} className="text-gray-500" />
-                        <Text size="sm">{inv.branch_name || "Dépôt Principal"}</Text>
-                      </Group>
-                    </Table.Td>
+                    return (
+                      <tr
+                        key={inv.id}
+                        className="transition-colors hover:bg-[var(--surface-soft)]/70"
+                      >
+                        <td className="whitespace-nowrap px-3.5 py-2.5">
+                          <div className="tabular-nums-lining font-semibold text-[var(--accent)]">
+                            {inv.numero}
+                          </div>
+                          <div className="tabular-nums-lining text-[11px] text-[var(--muted)]">
+                            {inv.date_debut
+                              ? new Date(inv.date_debut).toLocaleDateString(
+                                  "fr-FR"
+                                )
+                              : "—"}
+                          </div>
+                        </td>
 
-                    <Table.Td style={{ minWidth: 150 }}>
-                      <Group justify="space-between" mb={2}>
-                        <Text size="xs" c="dimmed">
-                          {inv.total_comptes} / {inv.total_articles} saisis
-                        </Text>
-                        <Text size="xs" fw={700}>
-                          {progressPct}%
-                        </Text>
-                      </Group>
-                      <Progress
-                        value={progressPct}
-                        color={progressPct === 100 ? "teal" : "blue"}
-                        size="sm"
-                        radius="xl"
-                      />
-                    </Table.Td>
+                        <td className="px-3 py-2.5">
+                          <div className="font-medium text-[var(--foreground)]">
+                            {inv.titre}
+                          </div>
+                          <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--muted)]">
+                            <span>{typeConfig.label}</span>
+                            {inv.critere_filtre ? (
+                              <span>· {inv.critere_filtre}</span>
+                            ) : null}
+                          </div>
+                        </td>
 
-                    <Table.Td>
-                      {inv.total_comptes === 0 ? (
-                        <Text size="xs" c="dimmed">
-                          En attente comptage
-                        </Text>
-                      ) : inv.total_ecarts_qte === 0 ? (
-                        <Badge size="sm" variant="light" color="teal">
-                          Parfait (0 écart)
-                        </Badge>
-                      ) : (
-                        <div>
-                          <Text
-                            size="xs"
-                            fw={700}
-                            c={inv.total_ecarts_qte > 0 ? "teal" : "red"}
-                          >
-                            {inv.total_ecarts_qte > 0 ? `+${inv.total_ecarts_qte}` : inv.total_ecarts_qte} unités
-                          </Text>
-                          <Text size="11px" c="dimmed">
-                            {inv.total_valeur_ecart_ht > 0 ? `+${inv.total_valeur_ecart_ht.toFixed(2)}` : inv.total_valeur_ecart_ht.toFixed(2)} DH
-                          </Text>
-                        </div>
-                      )}
-                    </Table.Td>
+                        <td className="px-3 py-2.5">
+                          <span className="inline-flex items-center gap-1.5 text-[var(--foreground)]">
+                            <Warehouse className="h-3.5 w-3.5 text-[var(--muted)]" />
+                            {inv.branch_name || "Dépôt principal"}
+                          </span>
+                        </td>
 
-                    <Table.Td>
-                      <Badge size="sm" variant="light" color={statutConfig.color}>
-                        {statutConfig.label}
-                      </Badge>
-                    </Table.Td>
+                        <td className="min-w-[150px] px-3 py-2.5">
+                          <div className="mb-1 flex items-center justify-between text-[11px]">
+                            <span className="tabular-nums-lining text-[var(--muted)]">
+                              {inv.total_comptes}/{inv.total_articles}
+                            </span>
+                            <span className="tabular-nums-lining font-semibold text-[var(--foreground)]">
+                              {progressPct}%
+                            </span>
+                          </div>
+                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--border)]">
+                            <div
+                              className={cn(
+                                "h-full rounded-full transition-all duration-300",
+                                progressPct === 100
+                                  ? "bg-emerald-500"
+                                  : "bg-[var(--accent)]"
+                              )}
+                              style={{ width: `${progressPct}%` }}
+                            />
+                          </div>
+                        </td>
 
-                    <Table.Td style={{ textAlign: "right" }}>
-                      <Group gap="xs" justify="flex-end">
-                        {inv.statut === "en_cours" ? (
-                          <Button
-                            size="xs"
-                            variant="filled"
-                            color="blue"
-                            leftSection={<ScanBarcode size={13} />}
-                            onClick={() => setActiveInventaireId(inv.id)}
-                          >
-                            Compter / Scanner
-                          </Button>
-                        ) : (
-                          <Button
-                            size="xs"
-                            variant="light"
-                            color="gray"
-                            leftSection={<Eye size={13} />}
-                            onClick={() => setActiveInventaireId(inv.id)}
-                          >
-                            Consulter PV
-                          </Button>
-                        )}
-
-                        <Tooltip label="Imprimer feuille de comptage ou PV">
-                          <ActionIcon
-                            variant="subtle"
-                            color="gray"
-                            component={Link}
-                            href={`/print/inventaire/${inv.id}`}
-                            target="_blank"
-                          >
-                            <Printer size={15} />
-                          </ActionIcon>
-                        </Tooltip>
-
-                        {inv.statut === "en_cours" && (
-                          <Menu position="bottom-end" shadow="md">
-                            <Menu.Target>
-                              <ActionIcon variant="subtle" color="gray">
-                                <MoreVertical size={15} />
-                              </ActionIcon>
-                            </Menu.Target>
-                            <Menu.Dropdown>
-                              <Menu.Item
-                                color="red"
-                                leftSection={<XCircle size={14} />}
-                                onClick={() => handleAnnuler(inv.id, inv.numero)}
+                        <td className="whitespace-nowrap px-3 py-2.5 text-right">
+                          {inv.total_comptes === 0 ? (
+                            <span className="text-[11px] text-[var(--muted)]">
+                              En attente
+                            </span>
+                          ) : inv.total_ecarts_qte === 0 ? (
+                            <StatusPill tone="success" label="0 écart" />
+                          ) : (
+                            <div>
+                              <div
+                                className={cn(
+                                  "tabular-nums-lining font-semibold",
+                                  inv.total_ecarts_qte > 0
+                                    ? "text-emerald-600"
+                                    : "text-rose-600"
+                                )}
                               >
-                                Annuler cet inventaire
-                              </Menu.Item>
-                            </Menu.Dropdown>
-                          </Menu>
-                        )}
-                      </Group>
-                    </Table.Td>
-                  </Table.Tr>
-                );
-              })}
-            </Table.Tbody>
-          </Table>
-        )}
-      </Paper>
+                                {inv.total_ecarts_qte > 0
+                                  ? `+${inv.total_ecarts_qte}`
+                                  : inv.total_ecarts_qte}{" "}
+                                u
+                              </div>
+                              <div className="tabular-nums-lining text-[11px] text-[var(--muted)]">
+                                {inv.total_valeur_ecart_ht > 0
+                                  ? `+${inv.total_valeur_ecart_ht.toFixed(2)}`
+                                  : inv.total_valeur_ecart_ht.toFixed(2)}{" "}
+                                DH
+                              </div>
+                            </div>
+                          )}
+                        </td>
 
-      {/* Modal Lancement Session */}
+                        <td className="px-3 py-2.5">
+                          <StatusPill
+                            tone={getStatusTone(inv.statut)}
+                            label={statutConfig.label}
+                          />
+                        </td>
+
+                        <td className="whitespace-nowrap px-3.5 py-2.5 text-right">
+                          <div className="inline-flex items-center justify-end gap-1.5">
+                            {inv.statut === "en_cours" ? (
+                              <Button
+                                type="button"
+                                variant="primary"
+                                onClick={() => setActiveInventaireId(inv.id)}
+                                className="h-8 px-2.5 text-[11.5px]"
+                              >
+                                <ScanBarcode className="h-3.5 w-3.5" />
+                                Compter
+                              </Button>
+                            ) : (
+                              <Button
+                                type="button"
+                                variant="secondary"
+                                onClick={() => setActiveInventaireId(inv.id)}
+                                className="h-8 px-2.5 text-[11.5px]"
+                              >
+                                <Eye className="h-3.5 w-3.5" />
+                                Consulter
+                              </Button>
+                            )}
+
+                            <Link
+                              href={`/print/inventaire/${inv.id}`}
+                              target="_blank"
+                              title="Imprimer feuille ou PV"
+                              className="motion-press inline-flex h-8 w-8 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--card)] text-[var(--muted)] hover:border-[var(--accent)]/40 hover:text-[var(--foreground)]"
+                            >
+                              <Printer className="h-3.5 w-3.5" />
+                            </Link>
+
+                            {inv.statut === "en_cours" ? (
+                              <Menu position="bottom-end" shadow="md">
+                                <Menu.Target>
+                                  <button
+                                    type="button"
+                                    aria-label="Plus d'actions"
+                                    className="motion-press inline-flex h-8 w-8 items-center justify-center rounded-md text-[var(--muted)] hover:bg-[var(--surface-soft)] hover:text-[var(--foreground)]"
+                                  >
+                                    <MoreVertical className="h-3.5 w-3.5" />
+                                  </button>
+                                </Menu.Target>
+                                <Menu.Dropdown>
+                                  <Menu.Item
+                                    color="red"
+                                    leftSection={<XCircle size={14} />}
+                                    disabled={isPending}
+                                    onClick={() =>
+                                      handleAnnuler(inv.id, inv.numero)
+                                    }
+                                  >
+                                    Annuler cet inventaire
+                                  </Menu.Item>
+                                </Menu.Dropdown>
+                              </Menu>
+                            ) : null}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </section>
+
       <InventaireSessionModal
         opened={sessionModalOpen}
         onClose={() => setSessionModalOpen(false)}
@@ -585,11 +511,11 @@ export function InventairesManager({
         onSuccess={() => {
           setBannerMessage({
             type: "success",
-            text: "Nouvelle session d'inventaire créée avec succès. Vous pouvez démarrer le comptage.",
+            text: "Nouvelle session créée. Vous pouvez démarrer le comptage.",
           });
           router.refresh();
         }}
       />
-    </Stack>
+    </div>
   );
 }

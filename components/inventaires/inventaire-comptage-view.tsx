@@ -1,40 +1,20 @@
 "use client";
 
-import { useRef, useState } from "react";
+import * as React from "react";
 import Link from "next/link";
+import { Modal } from "@mantine/core";
 import {
-  Alert,
-  Badge,
-  Button,
-  Divider,
-  Group,
-  Modal,
-  NumberInput,
-  Paper,
-  Progress,
-  Select,
-  Stack,
-  Table,
-  Text,
-  TextInput,
-  ThemeIcon,
-  Tooltip,
-} from "@mantine/core";
-import {
-  AlertCircle,
   AlertTriangle,
   ArrowLeft,
   Barcode,
-  Check,
   CheckCheck,
   CheckCircle2,
-  FileSpreadsheet,
   Lock,
-  Package,
+  Minus,
+  Plus,
   Printer,
-  RotateCcw,
-  ScanBarcode,
   Search,
+  X,
 } from "lucide-react";
 
 import {
@@ -43,12 +23,26 @@ import {
   enregistrerComptageLigneAction,
   scanCodeBarreInventaireAction,
 } from "@/app/actions";
+import { StatusPill, type StatusTone } from "@/components/app-ui/status-pill";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   INVENTAIRE_STATUT_LABELS,
   INVENTAIRE_TYPE_LABELS,
   MOTIFS_ECART_INVENTAIRE,
 } from "@/lib/constants";
-import { type InventaireRecord, type InventaireLigneRecord } from "@/lib/types";
+import {
+  type InventaireLigneRecord,
+  type InventaireRecord,
+} from "@/lib/types";
+import { cn } from "@/lib/utils";
 
 type Props = {
   inventaire: InventaireRecord;
@@ -56,35 +50,43 @@ type Props = {
   onRefresh: () => void;
 };
 
+function getStatutTone(statut: string): StatusTone {
+  if (statut === "cloture") return "success";
+  if (statut === "en_cours") return "info";
+  if (statut === "annule") return "danger";
+  return "neutral";
+}
+
 export function InventaireComptageView({
   inventaire,
   onBack,
   onRefresh,
 }: Props) {
-  const [lignes, setLignes] = useState<InventaireLigneRecord[]>(
+  const [lignes, setLignes] = React.useState<InventaireLigneRecord[]>(
     inventaire.lignes || []
   );
-  const [barcodeInput, setBarcodeInput] = useState("");
-  const [searchFilter, setSearchFilter] = useState("");
-  const [statusFilter, setStatusFilter] = useState<string>("tous");
-  const [scanMessage, setScanMessage] = useState<{
+  const [barcodeInput, setBarcodeInput] = React.useState("");
+  const [searchFilter, setSearchFilter] = React.useState("");
+  const [statusFilter, setStatusFilter] = React.useState<string>("tous");
+  const [scanMessage, setScanMessage] = React.useState<{
     type: "success" | "error";
     text: string;
   } | null>(null);
-  const [clotureModalOpened, setClotureModalOpened] = useState(false);
-  const [submittingCloture, setSubmittingCloture] = useState(false);
-  const [savingLineId, setSavingLineId] = useState<number | null>(null);
+  const [clotureModalOpened, setClotureModalOpened] = React.useState(false);
+  const [submittingCloture, setSubmittingCloture] = React.useState(false);
 
-  const barcodeInputRef = useRef<HTMLInputElement>(null);
+  const barcodeInputRef = React.useRef<HTMLInputElement>(null);
 
   const isClosed = inventaire.statut === "cloture";
   const isCancelled = inventaire.statut === "annule";
   const isReadOnly = isClosed || isCancelled;
 
-  // Real-time calculation of statistics from state
   const totalArticles = lignes.length;
-  const articlesComptes = lignes.filter((l) => l.statut_comptage !== "non_compte").length;
-  const progressPercent = totalArticles > 0 ? Math.round((articlesComptes / totalArticles) * 100) : 0;
+  const articlesComptes = lignes.filter(
+    (l) => l.statut_comptage !== "non_compte"
+  ).length;
+  const progressPercent =
+    totalArticles > 0 ? Math.round((articlesComptes / totalArticles) * 100) : 0;
 
   let totalEcartQte = 0;
   let totalValeurEcartMAD = 0;
@@ -100,7 +102,6 @@ export function InventaireComptageView({
     }
   }
 
-  // Handle direct barcode scanning
   const handleBarcodeSubmit = async (e?: React.FormEvent) => {
     e?.preventDefault();
     const code = barcodeInput.trim();
@@ -126,21 +127,15 @@ export function InventaireComptageView({
     }
   };
 
-  // Handle single line quantity update
-  const handleQuantityChange = async (
-    ligneId: number,
-    stockPhysique: number | string
-  ) => {
+  const handleQuantityChange = async (ligneId: number, raw: number) => {
     if (isReadOnly) return;
-    const num = Math.max(0, typeof stockPhysique === "number" ? stockPhysique : parseFloat(stockPhysique) || 0);
-
+    const num = Math.max(0, raw);
     const targetLine = lignes.find((l) => l.id === ligneId);
     if (!targetLine) return;
 
     const ecart = num - Number(targetLine.stock_theorique);
     const valeur = ecart * Number(targetLine.prix_unitaire_ht);
 
-    // Optimistic UI update
     setLignes((prev) =>
       prev.map((l) =>
         l.id === ligneId
@@ -155,23 +150,18 @@ export function InventaireComptageView({
       )
     );
 
-    setSavingLineId(ligneId);
     try {
       await enregistrerComptageLigneAction(ligneId, num, targetLine.motif_ecart);
     } catch (err) {
       console.error(err);
-    } finally {
-      setSavingLineId(null);
     }
   };
 
-  // Handle motif change
   const handleMotifChange = async (ligneId: number, motif: string) => {
     if (isReadOnly) return;
     setLignes((prev) =>
       prev.map((l) => (l.id === ligneId ? { ...l, motif_ecart: motif } : l))
     );
-
     const target = lignes.find((l) => l.id === ligneId);
     if (target) {
       await enregistrerComptageLigneAction(
@@ -182,18 +172,16 @@ export function InventaireComptageView({
     }
   };
 
-  // Align uncounted lines to theoretical
   const handleAlignTheorique = async () => {
     if (isReadOnly) return;
     try {
       await alignerLignesTheoriqueAction(inventaire.id, "non_comptes");
       onRefresh();
     } catch (err) {
-      alert(err instanceof Error ? err.message : String(err));
+      window.alert(err instanceof Error ? err.message : String(err));
     }
   };
 
-  // Final closure of inventory
   const handleConfirmCloture = async () => {
     setSubmittingCloture(true);
     try {
@@ -202,16 +190,15 @@ export function InventaireComptageView({
         setClotureModalOpened(false);
         onRefresh();
       } else {
-        alert(res.error || "Erreur lors de la clôture de l'inventaire.");
+        window.alert(res.error || "Erreur lors de la clôture.");
       }
     } catch (err) {
-      alert(err instanceof Error ? err.message : String(err));
+      window.alert(err instanceof Error ? err.message : String(err));
     } finally {
       setSubmittingCloture(false);
     }
   };
 
-  // Filtered rows for display
   const filteredLignes = lignes.filter((l) => {
     if (statusFilter === "non_compte" && l.statut_comptage !== "non_compte")
       return false;
@@ -221,517 +208,521 @@ export function InventaireComptageView({
 
     if (searchFilter.trim()) {
       const term = searchFilter.toLowerCase();
-      const matchDesig = l.designation.toLowerCase().includes(term);
-      const matchRef = l.ref.toLowerCase().includes(term);
-      const matchCode = (l.code_barre || "").toLowerCase().includes(term);
-      if (!matchDesig && !matchRef && !matchCode) return false;
+      return (
+        l.designation.toLowerCase().includes(term) ||
+        l.ref.toLowerCase().includes(term) ||
+        (l.code_barre || "").toLowerCase().includes(term)
+      );
     }
-
     return true;
   });
 
+  const filterTabs = [
+    { id: "tous", label: `Tous (${lignes.length})` },
+    {
+      id: "non_compte",
+      label: `À compter (${lignes.filter((l) => l.statut_comptage === "non_compte").length})`,
+    },
+    { id: "conforme", label: `Conformes (${totalLignesConformes})` },
+    { id: "ecart", label: `Écarts (${totalLignesEcarts})` },
+  ];
+
   return (
-    <Stack gap="lg">
-      {/* Top action & back bar */}
-      <Group justify="space-between" align="center" wrap="wrap">
-        <Button
-          variant="subtle"
-          color="gray"
-          leftSection={<ArrowLeft size={16} />}
-          onClick={onBack}
-        >
-          Retour aux sessions d'inventaire
+    <div className="mx-auto w-full max-w-7xl space-y-4 p-4 sm:p-6">
+      {/* Top Action Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Button type="button" variant="ghost" onClick={onBack}>
+          <ArrowLeft className="h-3.5 w-3.5" />
+          Retour aux sessions
         </Button>
 
-        <Group gap="xs">
-          <Button
-            component={Link}
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
             href={`/print/inventaire/${inventaire.id}`}
             target="_blank"
-            variant="default"
-            size="sm"
-            leftSection={<Printer size={16} />}
+            className="motion-press inline-flex h-8.5 items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--card)] px-3 text-xs font-medium text-[var(--foreground)] hover:border-[var(--accent)]/40"
           >
-            {isClosed ? "Imprimer le Procès-Verbal (PV)" : "Fiche de Comptage"}
-          </Button>
+            <Printer className="h-3.5 w-3.5 text-[var(--muted)]" />
+            {isClosed ? "Imprimer le PV" : "Fiche de comptage"}
+          </Link>
 
-          {!isReadOnly && (
+          {!isReadOnly ? (
             <>
               <Button
-                variant="light"
-                color="teal"
-                size="sm"
-                leftSection={<CheckCheck size={16} />}
+                type="button"
+                variant="secondary"
                 onClick={handleAlignTheorique}
               >
-                Valider les conformes (Aligner non-compté)
+                <CheckCheck className="h-3.5 w-3.5 text-emerald-600" />
+                Aligner non-comptés
               </Button>
-
               <Button
-                color="blue"
-                size="sm"
-                leftSection={<Lock size={16} />}
+                type="button"
+                variant="primary"
                 onClick={() => setClotureModalOpened(true)}
               >
-                Clôturer & Régulariser les Stocks
+                <Lock className="h-3.5 w-3.5" />
+                Clôturer & régulariser
               </Button>
             </>
-          )}
-        </Group>
-      </Group>
+          ) : null}
+        </div>
+      </div>
 
-      {/* Main Header Banner */}
-      <Paper radius="xl" withBorder p="lg" style={{ background: "var(--card)" }}>
-        <Stack gap="sm">
-          <Group justify="space-between" align="flex-start" wrap="wrap">
-            <div>
-              <Group gap="xs" mb={4}>
-                <Badge color="blue" variant="light" size="lg">
-                  {inventaire.numero}
-                </Badge>
-                <Badge
-                  color={
-                    INVENTAIRE_STATUT_LABELS[inventaire.statut]?.color || "gray"
-                  }
-                  variant="filled"
-                  size="lg"
-                >
-                  {INVENTAIRE_STATUT_LABELS[inventaire.statut]?.label ||
-                    inventaire.statut}
-                </Badge>
-                <Badge color="gray" variant="outline">
-                  {INVENTAIRE_TYPE_LABELS[inventaire.type_inventaire]?.label ||
-                    inventaire.type_inventaire}
-                </Badge>
-              </Group>
-
-              <Text size="xl" fw={800}>
-                {inventaire.titre}
-              </Text>
-
-              <Text size="xs" c="dimmed">
-                Dépôt : <strong>{inventaire.branch_name}</strong> · Date début :{" "}
-                {inventaire.date_debut}{" "}
-                {inventaire.critere_filtre && (
-                  <span>
-                    · Périmètre : <strong>{inventaire.critere_filtre}</strong>
-                  </span>
-                )}
-              </Text>
+      {/* Header Banner */}
+      <section className="haloui-card motion-enter p-4 sm:p-5">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="min-w-0 space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="tabular-nums-lining rounded-md border border-[var(--border)] bg-[var(--surface-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--accent)]">
+                {inventaire.numero}
+              </span>
+              <StatusPill
+                tone={getStatutTone(inventaire.statut)}
+                label={
+                  INVENTAIRE_STATUT_LABELS[inventaire.statut]?.label ||
+                  inventaire.statut
+                }
+              />
+              <span className="text-[11px] text-[var(--muted)]">
+                {INVENTAIRE_TYPE_LABELS[inventaire.type_inventaire]?.label ||
+                  inventaire.type_inventaire}
+              </span>
             </div>
 
-            {/* Quick Metrics */}
-            <Group gap="md">
-              <Paper p="xs" radius="md" withBorder style={{ textAlign: "center", minWidth: 100 }}>
-                <Text size="10px" c="dimmed" fw={700}>
-                  ARTICLES COMPTÉS
-                </Text>
-                <Text size="lg" fw={800} c="blue">
-                  {articlesComptes} / {totalArticles}
-                </Text>
-              </Paper>
+            <h1 className="text-[18px] font-semibold tracking-tight text-[var(--foreground)]">
+              {inventaire.titre}
+            </h1>
 
-              <Paper p="xs" radius="md" withBorder style={{ textAlign: "center", minWidth: 100 }}>
-                <Text size="10px" c="dimmed" fw={700}>
-                  AVANCEMENT
-                </Text>
-                <Text size="lg" fw={800} c={progressPercent === 100 ? "teal" : "blue"}>
-                  {progressPercent}%
-                </Text>
-              </Paper>
+            <p className="text-xs text-[var(--muted)]">
+              Dépôt : <strong className="text-[var(--foreground)]">{inventaire.branch_name}</strong> ·
+              Début : {inventaire.date_debut}
+              {inventaire.critere_filtre ? (
+                <> · Périmètre : <strong className="text-[var(--foreground)]">{inventaire.critere_filtre}</strong></>
+              ) : null}
+            </p>
+          </div>
 
-              <Paper p="xs" radius="md" withBorder style={{ textAlign: "center", minWidth: 110 }}>
-                <Text size="10px" c="dimmed" fw={700}>
-                  ÉCART QUANTITÉ
-                </Text>
-                <Text
-                  size="lg"
-                  fw={800}
-                  c={
-                    totalEcartQte === 0
-                      ? "teal"
-                      : totalEcartQte < 0
-                      ? "red"
-                      : "blue"
-                  }
-                >
-                  {totalEcartQte > 0 ? `+${totalEcartQte}` : totalEcartQte} pcs
-                </Text>
-              </Paper>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <div className="rounded-lg border border-[var(--border)] bg-[var(--surface-soft)] px-3 py-2">
+              <div className="text-[10px] font-medium uppercase tracking-[0.04em] text-[var(--muted)]">
+                Comptés
+              </div>
+              <div className="tabular-nums-lining text-[16px] font-semibold text-[var(--foreground)]">
+                {articlesComptes}/{totalArticles}
+              </div>
+            </div>
+            <div className="rounded-lg border border-[var(--border)] bg-[var(--surface-soft)] px-3 py-2">
+              <div className="text-[10px] font-medium uppercase tracking-[0.04em] text-[var(--muted)]">
+                Avancement
+              </div>
+              <div className="tabular-nums-lining text-[16px] font-semibold text-[var(--accent)]">
+                {progressPercent}%
+              </div>
+            </div>
+            <div className="rounded-lg border border-[var(--border)] bg-[var(--surface-soft)] px-3 py-2">
+              <div className="text-[10px] font-medium uppercase tracking-[0.04em] text-[var(--muted)]">
+                Écart qté
+              </div>
+              <div
+                className={cn(
+                  "tabular-nums-lining text-[16px] font-semibold",
+                  totalEcartQte < 0
+                    ? "text-rose-600"
+                    : totalEcartQte > 0
+                    ? "text-emerald-600"
+                    : "text-[var(--foreground)]"
+                )}
+              >
+                {totalEcartQte > 0 ? `+${totalEcartQte}` : totalEcartQte} pcs
+              </div>
+            </div>
+            <div className="rounded-lg border border-[var(--border)] bg-[var(--surface-soft)] px-3 py-2">
+              <div className="text-[10px] font-medium uppercase tracking-[0.04em] text-[var(--muted)]">
+                Impact HT
+              </div>
+              <div
+                className={cn(
+                  "tabular-nums-lining text-[16px] font-semibold",
+                  totalValeurEcartMAD < 0
+                    ? "text-rose-600"
+                    : totalValeurEcartMAD > 0
+                    ? "text-emerald-600"
+                    : "text-[var(--foreground)]"
+                )}
+              >
+                {totalValeurEcartMAD > 0
+                  ? `+${totalValeurEcartMAD.toFixed(2)}`
+                  : totalValeurEcartMAD.toFixed(2)}{" "}
+                DH
+              </div>
+            </div>
+          </div>
+        </div>
 
-              <Paper p="xs" radius="md" withBorder style={{ textAlign: "center", minWidth: 130 }}>
-                <Text size="10px" c="dimmed" fw={700}>
-                  IMPACT FINANCIER NET
-                </Text>
-                <Text
-                  size="lg"
-                  fw={800}
-                  c={
-                    totalValeurEcartMAD === 0
-                      ? "teal"
-                      : totalValeurEcartMAD < 0
-                      ? "red"
-                      : "blue"
-                  }
-                >
-                  {totalValeurEcartMAD > 0 ? `+${totalValeurEcartMAD.toFixed(2)}` : totalValeurEcartMAD.toFixed(2)} DH
-                </Text>
-              </Paper>
-            </Group>
-          </Group>
-
-          <Progress
-            value={progressPercent}
-            color={progressPercent === 100 ? "teal" : "blue"}
-            size="sm"
-            radius="xl"
+        <div className="mt-3.5 h-1.5 w-full overflow-hidden rounded-full bg-[var(--border)]">
+          <div
+            className={cn(
+              "h-full rounded-full transition-all duration-300",
+              progressPercent === 100 ? "bg-emerald-500" : "bg-[var(--accent)]"
+            )}
+            style={{ width: `${progressPercent}%` }}
           />
-        </Stack>
-      </Paper>
+        </div>
+      </section>
 
-      {/* Barcode scanner quick zone */}
-      {!isReadOnly && (
-        <Paper
-          radius="xl"
-          withBorder
-          p="md"
-          style={{
-            background: "linear-gradient(to right, rgba(59, 130, 246, 0.05), rgba(16, 185, 129, 0.05))",
-            borderColor: "rgba(59, 130, 246, 0.3)",
-          }}
-        >
-          <form onSubmit={handleBarcodeSubmit}>
-            <Group justify="space-between" align="center">
-              <Group gap="sm" style={{ flex: 1 }}>
-                <ThemeIcon size="lg" radius="md" color="blue" variant="light">
-                  <Barcode size={22} />
-                </ThemeIcon>
-                <div style={{ flex: 1, maxWidth: 600 }}>
-                  <TextInput
-                    ref={barcodeInputRef}
-                    placeholder="Scanner un code-barres (douchette USB/Bluetooth) ou taper la référence..."
-                    size="md"
-                    value={barcodeInput}
-                    onChange={(e) => setBarcodeInput(e.target.value)}
-                    autoFocus
-                    rightSection={
-                      <Button size="xs" color="blue" onClick={handleBarcodeSubmit}>
-                        Biper
-                      </Button>
-                    }
-                  />
-                </div>
-              </Group>
-
-              <Text size="xs" c="dimmed">
-                Chaque scan incrémente la quantité physique comptée de <strong>+1</strong>
-              </Text>
-            </Group>
+      {/* Clean Barcode Scanner Bar (fixed clipped button!) */}
+      {!isReadOnly ? (
+        <section className="haloui-card motion-enter p-3.5">
+          <form
+            onSubmit={handleBarcodeSubmit}
+            className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between"
+          >
+            <div className="flex flex-1 items-center gap-2">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface-soft)] text-[var(--accent)]">
+                <Barcode className="h-4.5 w-4.5" />
+              </div>
+              <Input
+                ref={barcodeInputRef}
+                value={barcodeInput}
+                onChange={(e) => setBarcodeInput(e.target.value)}
+                placeholder="Scanner un code-barres ou saisir la référence..."
+                autoFocus
+                className="max-w-lg flex-1"
+              />
+              <Button type="submit" variant="primary" className="shrink-0">
+                Biper +1
+              </Button>
+            </div>
+            <span className="hidden text-[11.5px] text-[var(--muted)] lg:inline">
+              Chaque scan ajoute <strong className="text-[var(--foreground)]">+1</strong> au comptage physique.
+            </span>
           </form>
 
-          {scanMessage && (
-            <Alert
-              mt="sm"
-              radius="md"
-              color={scanMessage.type === "success" ? "teal" : "red"}
-              withCloseButton
-              onClose={() => setScanMessage(null)}
+          {scanMessage ? (
+            <div
+              className={cn(
+                "mt-2.5 flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs font-medium",
+                scanMessage.type === "success"
+                  ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-700"
+                  : "border-rose-500/25 bg-rose-500/10 text-rose-700"
+              )}
             >
-              {scanMessage.text}
-            </Alert>
-          )}
-        </Paper>
-      )}
+              <span>{scanMessage.text}</span>
+              <button
+                type="button"
+                onClick={() => setScanMessage(null)}
+                className="rounded p-0.5 hover:bg-black/5"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          ) : null}
+        </section>
+      ) : null}
 
       {/* Closed Banner */}
-      {isClosed && (
-        <Alert
-          color="teal"
-          icon={<CheckCircle2 size={18} />}
-          title="Session d'inventaire clôturée et validée"
-          radius="md"
-        >
-          Cet inventaire a été clôturé le {inventaire.date_cloture?.slice(0, 10)} par{" "}
-          <strong>{inventaire.cloture_par_nom || "la direction"}</strong>. Tous les écarts
-          ont été automatiquement répercutés sur le stock physique du magasin et tracés dans le
-          grand livre d'audit.
-        </Alert>
-      )}
+      {isClosed ? (
+        <div className="flex items-start gap-2 rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-800">
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+          <div>
+            <strong>Session clôturée</strong> le{" "}
+            {inventaire.date_cloture?.slice(0, 10)} par{" "}
+            {inventaire.cloture_par_nom || "la direction"}. Tous les écarts ont été intégrés au stock.
+          </div>
+        </div>
+      ) : null}
 
-      {/* Table filters */}
-      <Group justify="space-between" align="center" wrap="wrap">
-        <Group gap="xs">
-          <Button
-            size="xs"
-            variant={statusFilter === "tous" ? "filled" : "default"}
-            onClick={() => setStatusFilter("tous")}
-          >
-            Tous ({lignes.length})
-          </Button>
-          <Button
-            size="xs"
-            variant={statusFilter === "non_compte" ? "filled" : "default"}
-            color="gray"
-            onClick={() => setStatusFilter("non_compte")}
-          >
-            À compter ({lignes.filter((l) => l.statut_comptage === "non_compte").length})
-          </Button>
-          <Button
-            size="xs"
-            variant={statusFilter === "conforme" ? "filled" : "default"}
-            color="teal"
-            onClick={() => setStatusFilter("conforme")}
-          >
-            Conformes ({totalLignesConformes})
-          </Button>
-          <Button
-            size="xs"
-            variant={statusFilter === "ecart" ? "filled" : "default"}
-            color="red"
-            onClick={() => setStatusFilter("ecart")}
-          >
-            Écarts ({totalLignesEcarts})
-          </Button>
-        </Group>
+      {/* Filter Bar + Counting Grid */}
+      <section className="haloui-card motion-enter overflow-hidden p-4 sm:p-5">
+        <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="clinicos-segmented w-full overflow-x-auto sm:w-auto">
+            {filterTabs.map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                data-active={statusFilter === tab.id}
+                onClick={() => setStatusFilter(tab.id)}
+                className="clinicos-segmented-tab whitespace-nowrap px-3"
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
 
-        <TextInput
-          placeholder="Rechercher article, réf, code-barres..."
-          leftSection={<Search size={14} />}
-          size="xs"
-          value={searchFilter}
-          onChange={(e) => setSearchFilter(e.target.value)}
-          style={{ width: 280 }}
-        />
-      </Group>
+          <div className="relative w-full sm:w-[260px]">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--muted)]" />
+            <Input
+              value={searchFilter}
+              onChange={(e) => setSearchFilter(e.target.value)}
+              placeholder="Rechercher article, réf..."
+              className="pl-8 pr-8"
+            />
+            {searchFilter ? (
+              <button
+                type="button"
+                onClick={() => setSearchFilter("")}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--muted)] hover:text-[var(--foreground)]"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            ) : null}
+          </div>
+        </div>
 
-      {/* Counting Grid */}
-      <Paper radius="xl" withBorder style={{ overflow: "hidden" }}>
-        <Table verticalSpacing="xs" striped highlightOnHover>
-          <Table.Thead style={{ background: "var(--bg-subtle, #f8fafc)" }}>
-            <Table.Tr>
-              <Table.Th style={{ fontSize: "12px", width: "32%" }}>Article & Référence</Table.Th>
-              <Table.Th style={{ fontSize: "12px", textAlign: "center", width: "13%" }}>
-                Stock Théorique
-              </Table.Th>
-              <Table.Th style={{ fontSize: "12px", textAlign: "center", width: "16%" }}>
-                Stock Physique Compté
-              </Table.Th>
-              <Table.Th style={{ fontSize: "12px", textAlign: "center", width: "12%" }}>
-                Écart Constaté
-              </Table.Th>
-              <Table.Th style={{ fontSize: "12px", textAlign: "center", width: "12%" }}>
-                Valeur Écart HT
-              </Table.Th>
-              <Table.Th style={{ fontSize: "12px", width: "15%" }}>Motif / Justification</Table.Th>
-            </Table.Tr>
-          </Table.Thead>
-          <Table.Tbody>
-            {filteredLignes.length === 0 ? (
-              <Table.Tr>
-                <Table.Td colSpan={6} style={{ textAlign: "center", padding: 32 }}>
-                  <Text size="sm" c="dimmed">
-                    Aucun article ne correspond aux critères de filtre.
-                  </Text>
-                </Table.Td>
-              </Table.Tr>
-            ) : (
-              filteredLignes.map((line) => {
-                const lineId = line.id!;
-                const theo = Number(line.stock_theorique);
-                const phys = Number(line.stock_physique);
-                const ecart = Number(line.ecart_quantite);
-                const isNonCompte = line.statut_comptage === "non_compte";
-                const isConforme = line.statut_comptage === "conforme";
-                const isEcart = line.statut_comptage === "ecart";
+        <div className="w-full min-w-0 overflow-x-auto rounded-lg border border-[var(--border)] bg-[var(--card)]">
+          <table className="w-full min-w-[780px] border-collapse text-[12.5px]">
+            <thead>
+              <tr className="border-b border-[var(--border)] bg-[var(--surface-soft)] text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--muted)]">
+                <th className="px-3.5 py-2.5 text-left">Article</th>
+                <th className="px-3 py-2.5 text-right">Théorique</th>
+                <th className="px-3 py-2.5 text-center">Compté</th>
+                <th className="px-3 py-2.5 text-center">Écart</th>
+                <th className="px-3 py-2.5 text-right">Valeur HT</th>
+                <th className="px-3.5 py-2.5 text-left">Motif</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[var(--border)]/70">
+              {filteredLignes.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={6}
+                    className="px-4 py-10 text-center text-xs text-[var(--muted)]"
+                  >
+                    Aucun article ne correspond aux critères.
+                  </td>
+                </tr>
+              ) : (
+                filteredLignes.map((line) => {
+                  const lineId = line.id!;
+                  const theo = Number(line.stock_theorique);
+                  const phys = Number(line.stock_physique);
+                  const ecart = Number(line.ecart_quantite);
+                  const isNonCompte = line.statut_comptage === "non_compte";
+                  const isConforme = line.statut_comptage === "conforme";
+                  const isEcart = line.statut_comptage === "ecart";
 
-                return (
-                  <Table.Tr key={lineId}>
-                    <Table.Td>
-                      <Text size="sm" fw={600}>
-                        {line.designation}
-                      </Text>
-                      <Group gap="xs">
-                        <Text size="11px" c="dimmed">
-                          Réf: {line.ref}
-                        </Text>
-                        {line.code_barre && (
-                          <Badge size="xs" variant="outline" color="gray">
-                            {line.code_barre}
-                          </Badge>
-                        )}
-                      </Group>
-                    </Table.Td>
+                  return (
+                    <tr
+                      key={lineId}
+                      className="transition-colors hover:bg-[var(--surface-soft)]/70"
+                    >
+                      <td className="px-3.5 py-2.5">
+                        <div className="font-medium text-[var(--foreground)]">
+                          {line.designation}
+                        </div>
+                        <div className="mt-0.5 text-[11px] text-[var(--muted)]">
+                          {line.ref}
+                          {line.code_barre ? ` · ${line.code_barre}` : ""}
+                        </div>
+                      </td>
 
-                    <Table.Td style={{ textAlign: "center" }}>
-                      <Badge variant="outline" color="gray" size="lg">
+                      <td className="tabular-nums-lining whitespace-nowrap px-3 py-2.5 text-right font-medium text-[var(--muted)]">
                         {theo} {line.unite}
-                      </Badge>
-                    </Table.Td>
+                      </td>
 
-                    <Table.Td>
-                      {isReadOnly ? (
-                        <Text style={{ textAlign: "center" }} fw={700} size="sm">
-                          {phys} {line.unite}
-                        </Text>
-                      ) : (
-                        <NumberInput
-                          size="xs"
-                          min={0}
-                          value={isNonCompte ? 0 : phys}
-                          onChange={(val) => handleQuantityChange(lineId, val)}
-                          styles={{
-                            input: {
-                              textAlign: "center",
-                              fontWeight: 700,
-                              borderColor: isEcart
-                                ? ecart < 0
-                                  ? "var(--mantine-color-red-6)"
-                                  : "var(--mantine-color-blue-6)"
-                                : isConforme
-                                ? "var(--mantine-color-teal-6)"
-                                : undefined,
-                            },
-                          }}
-                        />
-                      )}
-                    </Table.Td>
-
-                    <Table.Td style={{ textAlign: "center" }}>
-                      {isNonCompte ? (
-                        <Badge variant="dot" color="gray" size="sm">
-                          Non compté
-                        </Badge>
-                      ) : isConforme ? (
-                        <Badge variant="light" color="teal" size="sm">
-                          Conforme (0)
-                        </Badge>
-                      ) : ecart < 0 ? (
-                        <Badge variant="filled" color="red" size="sm">
-                          {ecart} {line.unite}
-                        </Badge>
-                      ) : (
-                        <Badge variant="filled" color="blue" size="sm">
-                          +{ecart} {line.unite}
-                        </Badge>
-                      )}
-                    </Table.Td>
-
-                    <Table.Td style={{ textAlign: "center" }}>
-                      {isNonCompte ? (
-                        <Text size="xs" c="dimmed">
-                          -
-                        </Text>
-                      ) : (
-                        <Text
-                          size="xs"
-                          fw={700}
-                          c={ecart === 0 ? "dimmed" : ecart < 0 ? "red" : "blue"}
-                        >
-                          {Number(line.valeur_ecart_ht).toFixed(2)} DH
-                        </Text>
-                      )}
-                    </Table.Td>
-
-                    <Table.Td>
-                      {isEcart ? (
-                        isReadOnly ? (
-                          <Text size="xs" fw={500}>
-                            {line.motif_ecart || "Non spécifié"}
-                          </Text>
+                      <td className="px-3 py-2.5 text-center">
+                        {isReadOnly ? (
+                          <span className="tabular-nums-lining font-semibold">
+                            {phys} {line.unite}
+                          </span>
                         ) : (
-                          <Select
-                            size="xs"
-                            placeholder="Motif de l'écart..."
-                            data={MOTIFS_ECART_INVENTAIRE}
-                            value={line.motif_ecart || null}
-                            onChange={(val) => handleMotifChange(lineId, val || "")}
-                          />
-                        )
-                      ) : (
-                        <Text size="xs" c="dimmed">
-                          R.A.S.
-                        </Text>
-                      )}
-                    </Table.Td>
-                  </Table.Tr>
-                );
-              })
-            )}
-          </Table.Tbody>
-        </Table>
-      </Paper>
+                          <div className="mx-auto inline-flex items-center rounded-lg border border-[var(--border)] bg-[var(--surface-soft)] p-0.5">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleQuantityChange(
+                                  lineId,
+                                  Math.max(0, (isNonCompte ? 0 : phys) - 1)
+                                )
+                              }
+                              className="flex h-7 w-7 items-center justify-center rounded-md hover:bg-[var(--card)]"
+                            >
+                              <Minus className="h-3 w-3" />
+                            </button>
+                            <input
+                              type="number"
+                              min="0"
+                              value={isNonCompte ? "" : phys}
+                              placeholder="0"
+                              onChange={(e) =>
+                                handleQuantityChange(
+                                  lineId,
+                                  parseFloat(e.target.value) || 0
+                                )
+                              }
+                              className={cn(
+                                "tabular-nums-lining h-7 w-14 bg-transparent text-center text-xs font-semibold focus:outline-none",
+                                isEcart && ecart < 0 && "text-rose-600",
+                                isConforme && "text-emerald-600"
+                              )}
+                            />
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleQuantityChange(
+                                  lineId,
+                                  (isNonCompte ? 0 : phys) + 1
+                                )
+                              }
+                              className="flex h-7 w-7 items-center justify-center rounded-md hover:bg-[var(--card)]"
+                            >
+                              <Plus className="h-3 w-3" />
+                            </button>
+                          </div>
+                        )}
+                      </td>
 
-      {/* Confirmation modal for definitive closure */}
+                      <td className="whitespace-nowrap px-3 py-2.5 text-center">
+                        {isNonCompte ? (
+                          <StatusPill tone="neutral" label="Non compté" />
+                        ) : isConforme ? (
+                          <StatusPill tone="success" label="Conforme" />
+                        ) : ecart < 0 ? (
+                          <StatusPill
+                            tone="danger"
+                            label={`${ecart} ${line.unite}`}
+                          />
+                        ) : (
+                          <StatusPill
+                            tone="info"
+                            label={`+${ecart} ${line.unite}`}
+                          />
+                        )}
+                      </td>
+
+                      <td
+                        className={cn(
+                          "tabular-nums-lining whitespace-nowrap px-3 py-2.5 text-right font-medium",
+                          isNonCompte
+                            ? "text-[var(--muted)]"
+                            : ecart < 0
+                            ? "text-rose-600"
+                            : ecart > 0
+                            ? "text-sky-700"
+                            : "text-[var(--muted)]"
+                        )}
+                      >
+                        {isNonCompte
+                          ? "—"
+                          : `${Number(line.valeur_ecart_ht).toFixed(2)} DH`}
+                      </td>
+
+                      <td className="px-3.5 py-2.5">
+                        {isEcart ? (
+                          isReadOnly ? (
+                            <span className="text-xs text-[var(--foreground)]">
+                              {line.motif_ecart || "Non spécifié"}
+                            </span>
+                          ) : (
+                            <Select
+                              value={line.motif_ecart || ""}
+                              onValueChange={(val) =>
+                                handleMotifChange(lineId, val)
+                              }
+                            >
+                              <SelectTrigger className="h-8 w-[170px] text-xs">
+                                <SelectValue placeholder="Motif..." />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {MOTIFS_ECART_INVENTAIRE.map((m) => (
+                                  <SelectItem key={m.value} value={m.value}>
+                                    {m.label}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          )
+                        ) : (
+                          <span className="text-xs text-[var(--muted)]">
+                            R.A.S.
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {/* Clôture Confirmation Modal */}
       <Modal
         opened={clotureModalOpened}
         onClose={() => setClotureModalOpened(false)}
+        radius="lg"
         title={
-          <Group gap="xs">
-            <Lock size={20} color="var(--mantine-color-blue-6)" />
-            <Text fw={700} size="md">
-              Confirmation de Clôture Définitive d'Inventaire
-            </Text>
-          </Group>
+          <span className="text-[15px] font-semibold tracking-tight text-[var(--foreground)]">
+            Clôturer l&apos;inventaire
+          </span>
         }
-        radius="md"
       >
-        <Stack gap="md">
-          <Alert
-            color="orange"
-            icon={<AlertTriangle size={18} />}
-            title="Action de régularisation comptable irréversible"
-            radius="md"
-          >
-            La clôture de cette session d'inventaire appliquera immédiatement les quantités
-            physiques comptées dans le stock officiel de <strong>{inventaire.branch_name}</strong>{" "}
-            et créera automatiquement les écritures d'ajustement dans le grand livre.
-          </Alert>
+        <div className="space-y-4">
+          <div className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-800">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>
+              Cette action mettra immédiatement à jour le stock de{" "}
+              <strong>{inventaire.branch_name}</strong> et enregistrera les écritures d&apos;ajustement.
+            </span>
+          </div>
 
-          <Paper p="sm" radius="md" withBorder>
-            <Stack gap="xs">
-              <Group justify="space-between">
-                <Text size="xs" c="dimmed">Articles vérifiés :</Text>
-                <Text size="xs" fw={700}>{articlesComptes} / {totalArticles}</Text>
-              </Group>
-              <Group justify="space-between">
-                <Text size="xs" c="dimmed">Lignes avec écart à ajuster :</Text>
-                <Text size="xs" fw={700} c={totalLignesEcarts > 0 ? "red" : "teal"}>
-                  {totalLignesEcarts} article(s)
-                </Text>
-              </Group>
-              <Group justify="space-between">
-                <Text size="xs" c="dimmed">Écart total en pièces :</Text>
-                <Text size="xs" fw={700}>
-                  {totalEcartQte > 0 ? `+${totalEcartQte}` : totalEcartQte} pcs
-                </Text>
-              </Group>
-              <Group justify="space-between">
-                <Text size="xs" c="dimmed">Impact financier net HT :</Text>
-                <Text size="sm" fw={800} c={totalValeurEcartMAD < 0 ? "red" : "blue"}>
-                  {totalValeurEcartMAD.toFixed(2)} DH
-                </Text>
-              </Group>
-            </Stack>
-          </Paper>
+          <div className="space-y-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface-soft)] px-3.5 py-3 text-xs">
+            <div className="flex justify-between">
+              <span className="text-[var(--muted)]">Articles vérifiés</span>
+              <span className="tabular-nums-lining font-semibold">
+                {articlesComptes} / {totalArticles}
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-[var(--muted)]">Lignes avec écart</span>
+              <span className="tabular-nums-lining font-semibold">
+                {totalLignesEcarts}
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-[var(--muted)]">Écart total</span>
+              <span className="tabular-nums-lining font-semibold">
+                {totalEcartQte > 0 ? `+${totalEcartQte}` : totalEcartQte} pcs
+              </span>
+            </div>
+            <div className="flex justify-between border-t border-[var(--border)] pt-2">
+              <span className="font-medium text-[var(--foreground)]">
+                Impact financier net HT
+              </span>
+              <span
+                className={cn(
+                  "tabular-nums-lining font-semibold",
+                  totalValeurEcartMAD < 0 ? "text-rose-600" : "text-[var(--accent)]"
+                )}
+              >
+                {totalValeurEcartMAD.toFixed(2)} DH
+              </span>
+            </div>
+          </div>
 
-          <Group justify="flex-end" mt="sm">
+          <div className="flex justify-end gap-2">
             <Button
-              variant="default"
+              type="button"
+              variant="secondary"
               onClick={() => setClotureModalOpened(false)}
               disabled={submittingCloture}
             >
               Annuler
             </Button>
             <Button
-              color="blue"
+              type="button"
+              variant="primary"
               onClick={handleConfirmCloture}
-              loading={submittingCloture}
+              disabled={submittingCloture}
             >
-              Confirmer la Clôture & Mettre à Jour le Stock
+              <Lock className="h-3.5 w-3.5" />
+              {submittingCloture ? "Clôture..." : "Confirmer & régulariser"}
             </Button>
-          </Group>
-        </Stack>
+          </div>
+        </div>
       </Modal>
-    </Stack>
+    </div>
   );
 }

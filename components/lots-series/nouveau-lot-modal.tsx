@@ -1,22 +1,20 @@
 "use client";
 
-import { useState } from "react";
-import {
-  Alert,
-  Button,
-  Grid,
-  Group,
-  Modal,
-  NumberInput,
-  Select,
-  Stack,
-  Text,
-  TextInput,
-  Textarea,
-} from "@mantine/core";
-import { AlertCircle, Calendar, Package, Plus, Sparkles, Tag } from "lucide-react";
+import * as React from "react";
+import { AlertCircle, Sparkles, Tag } from "lucide-react";
 
 import { creerLotAction } from "@/app/actions";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Sheet, SheetContent } from "@/components/ui/sheet";
+import { Textarea } from "@/components/ui/textarea";
 import { type BranchRecord, type ProductRecord } from "@/lib/types";
 
 type Props = {
@@ -34,70 +32,45 @@ export function NouveauLotModal({
   products,
   onSuccess,
 }: Props) {
-  const [branchId, setBranchId] = useState<string>(
+  const [branchId, setBranchId] = React.useState<string>(
     branches.length > 0 ? String(branches[0].id) : ""
   );
-  const [produitId, setProduitId] = useState<string>("");
-  const [numeroLot, setNumeroLot] = useState<string>("");
-  const [dateFabrication, setDateFabrication] = useState<string>(
+  const [produitId, setProduitId] = React.useState<string>("");
+  const [numeroLot, setNumeroLot] = React.useState<string>("");
+  const [dateFabrication, setDateFabrication] = React.useState<string>(
     new Date().toISOString().slice(0, 10)
   );
-  const [datePeremption, setDatePeremption] = useState<string>("");
-  const [quantiteInitiale, setQuantiteInitiale] = useState<number>(50);
-  const [coutUnitaireHt, setCoutUnitaireHt] = useState<number>(0);
-  const [notes, setNotes] = useState<string>("");
+  const [datePeremption, setDatePeremption] = React.useState<string>("");
+  const [quantiteInitiale, setQuantiteInitiale] = React.useState<string>("50");
+  const [coutUnitaireHt, setCoutUnitaireHt] = React.useState<string>("0");
+  const [notes, setNotes] = React.useState<string>("");
 
-  const [loading, setLoading] = useState<boolean>(false);
-  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = React.useState<boolean>(false);
+  const [error, setError] = React.useState<string | null>(null);
 
-  const productOptions = products.map((p) => ({
-    value: String(p.id),
-    label: `${p.designation} ${p.code_barre ? `[${p.code_barre}]` : ""} (${p.ref || "REF"})`,
-  }));
-
-  const handleProductSelect = (idStr: string | null) => {
-    setProduitId(idStr || "");
-    if (idStr) {
-      const p = products.find((prod) => String(prod.id) === idStr);
-      if (p) {
-        setCoutUnitaireHt(Number(p.prix_ht || 0));
-      }
-    }
+  const handleProductSelect = (idStr: string) => {
+    setProduitId(idStr);
+    const p = products.find((prod) => String(prod.id) === idStr);
+    if (p) setCoutUnitaireHt(String(Number(p.prix_ht || 0)));
   };
 
   const handleGenerateLotNumber = () => {
-    const today = new Date();
-    const dateStr = today.toISOString().slice(0, 10).replace(/-/g, "");
+    const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, "");
     const rand = Math.floor(100 + Math.random() * 900);
     setNumeroLot(`LOT-${dateStr}-${rand}`);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!branchId) {
-      setError("Veuillez sélectionner un magasin ou dépôt.");
-      return;
-    }
-    if (!produitId) {
-      setError("Veuillez choisir un article.");
-      return;
-    }
-    if (!numeroLot.trim()) {
-      setError("Le numéro de lot est obligatoire.");
-      return;
-    }
-    if (!datePeremption) {
-      setError("La date limite de consommation (DLC / DLUO) est obligatoire.");
-      return;
-    }
-    if (quantiteInitiale <= 0) {
-      setError("La quantité doit être supérieure à zéro.");
-      return;
-    }
+    const qty = parseFloat(quantiteInitiale) || 0;
+    if (!branchId) return setError("Sélectionnez un dépôt.");
+    if (!produitId) return setError("Choisissez un article.");
+    if (!numeroLot.trim()) return setError("Le numéro de lot est requis.");
+    if (!datePeremption) return setError("La date DLC / DLUO est requise.");
+    if (qty <= 0) return setError("La quantité doit être supérieure à 0.");
 
     setLoading(true);
     setError(null);
-
     try {
       const res = await creerLotAction({
         branchId: Number(branchId),
@@ -105,16 +78,16 @@ export function NouveauLotModal({
         numeroLot: numeroLot.trim(),
         dateFabrication: dateFabrication || undefined,
         datePeremption,
-        quantiteInitiale,
-        coutUnitaireHt,
+        quantiteInitiale: qty,
+        coutUnitaireHt: parseFloat(coutUnitaireHt) || 0,
         notes: notes.trim() || undefined,
       });
 
       if (res.success) {
         onClose();
-        if (onSuccess) onSuccess();
+        onSuccess?.();
       } else {
-        setError(res.error || "Une erreur est survenue lors de l'enregistrement du lot.");
+        setError(res.error || "Erreur lors de l'enregistrement du lot.");
       }
     } catch (err: any) {
       setError(err.message || "Erreur de connexion.");
@@ -124,147 +97,181 @@ export function NouveauLotModal({
   };
 
   return (
-    <Modal
-      opened={opened}
-      onClose={onClose}
-      title={
-        <Group gap="xs">
-          <Tag size={18} className="text-teal-600" />
-          <Text fw={700} size="md">
-            Enregistrer un Nouveau Lot & Date DLC/DLUO
-          </Text>
-        </Group>
-      }
-      size="lg"
-      radius="xl"
-      padding="xl"
+    <Sheet
+      open={opened}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
     >
-      <form onSubmit={handleSubmit}>
-        <Stack gap="md">
-          {error && (
-            <Alert
-              icon={<AlertCircle size={16} />}
-              color="red"
-              radius="md"
-              withCloseButton
-              onClose={() => setError(null)}
+      <SheetContent
+        side="right"
+        className="flex w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-[540px]"
+      >
+        <div className="shrink-0 border-b border-[var(--border)] px-5 py-4 pr-14">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface-soft)] text-[var(--accent)]">
+              <Tag className="h-4 w-4" />
+            </div>
+            <div>
+              <h2 className="text-[15px] font-semibold tracking-tight text-[var(--foreground)]">
+                Nouveau lot & DLC
+              </h2>
+              <p className="text-xs text-[var(--muted)]">
+                Traçabilité de péremption et alerte automatique.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <form onSubmit={handleSubmit} className="flex flex-1 flex-col overflow-hidden">
+          <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
+            {error ? (
+              <div className="flex items-center gap-2 rounded-lg border border-rose-500/25 bg-rose-500/10 px-3 py-2 text-xs font-medium text-rose-700">
+                <AlertCircle className="h-4 w-4 shrink-0" />
+                <span>{error}</span>
+              </div>
+            ) : null}
+
+            <div className="grid gap-1.5">
+              <label className="text-xs font-medium text-[var(--foreground)]">
+                Dépôt de stockage *
+              </label>
+              <Select value={branchId} onValueChange={setBranchId}>
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="Sélectionner le dépôt" />
+                </SelectTrigger>
+                <SelectContent>
+                  {branches.map((b) => (
+                    <SelectItem key={b.id} value={String(b.id)}>
+                      {b.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="grid gap-1.5">
+              <label className="text-xs font-medium text-[var(--foreground)]">
+                Article *
+              </label>
+              <Select value={produitId} onValueChange={handleProductSelect}>
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="Choisir un article..." />
+                </SelectTrigger>
+                <SelectContent className="max-h-[260px]">
+                  {products.map((p) => (
+                    <SelectItem key={p.id} value={String(p.id)}>
+                      {p.ref ? `${p.ref} · ` : ""}
+                      {p.designation}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="grid gap-1.5">
+              <label className="text-xs font-medium text-[var(--foreground)]">
+                Numéro de lot *
+              </label>
+              <div className="flex gap-2">
+                <Input
+                  value={numeroLot}
+                  onChange={(e) => setNumeroLot(e.target.value)}
+                  placeholder="Ex : LOT-2026-001"
+                  className="font-mono"
+                />
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={handleGenerateLotNumber}
+                  className="shrink-0"
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  Générer
+                </Button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="grid gap-1.5">
+                <label className="text-xs font-medium text-[var(--foreground)]">
+                  Date DLC / DLUO *
+                </label>
+                <Input
+                  type="date"
+                  value={datePeremption}
+                  onChange={(e) => setDatePeremption(e.target.value)}
+                />
+              </div>
+              <div className="grid gap-1.5">
+                <label className="text-xs font-medium text-[var(--foreground)]">
+                  Date de fabrication
+                </label>
+                <Input
+                  type="date"
+                  value={dateFabrication}
+                  onChange={(e) => setDateFabrication(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="grid gap-1.5">
+                <label className="text-xs font-medium text-[var(--foreground)]">
+                  Quantité reçue *
+                </label>
+                <Input
+                  type="number"
+                  min="1"
+                  step="1"
+                  value={quantiteInitiale}
+                  onChange={(e) => setQuantiteInitiale(e.target.value)}
+                  className="tabular-nums-lining"
+                />
+              </div>
+              <div className="grid gap-1.5">
+                <label className="text-xs font-medium text-[var(--foreground)]">
+                  Coût unitaire HT (MAD)
+                </label>
+                <Input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={coutUnitaireHt}
+                  onChange={(e) => setCoutUnitaireHt(e.target.value)}
+                  className="tabular-nums-lining"
+                />
+              </div>
+            </div>
+
+            <div className="grid gap-1.5">
+              <label className="text-xs font-medium text-[var(--foreground)]">
+                Notes / localisation
+              </label>
+              <Textarea
+                rows={2}
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder="Ex : Palette A3, chambre froide..."
+              />
+            </div>
+          </div>
+
+          <div className="flex shrink-0 items-center justify-between gap-2 border-t border-[var(--border)] bg-[var(--surface-soft)]/70 px-5 py-3.5">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={onClose}
+              disabled={loading}
             >
-              {error}
-            </Alert>
-          )}
-
-          <Grid gutter="md">
-            <Grid.Col span={{ base: 12, sm: 6 }}>
-              <Select
-                label="Dépôt / Magasin de stockage"
-                placeholder="Sélectionner le dépôt"
-                data={branches.map((b) => ({ value: String(b.id), label: b.name }))}
-                value={branchId}
-                onChange={(val) => setBranchId(val || "")}
-                required
-              />
-            </Grid.Col>
-
-            <Grid.Col span={{ base: 12, sm: 6 }}>
-              <Select
-                label="Article / Produit sensible"
-                placeholder="Rechercher par nom ou code-barres"
-                data={productOptions}
-                value={produitId}
-                onChange={handleProductSelect}
-                searchable
-                required
-              />
-            </Grid.Col>
-          </Grid>
-
-          <Grid gutter="md">
-            <Grid.Col span={{ base: 12, sm: 8 }}>
-              <TextInput
-                label="Numéro de Lot Fournisseur / Interne"
-                placeholder="ex: LOT-2026-COCA-01"
-                value={numeroLot}
-                onChange={(e) => setNumeroLot(e.currentTarget.value)}
-                required
-              />
-            </Grid.Col>
-            <Grid.Col span={{ base: 12, sm: 4 }} style={{ display: "flex", alignItems: "flex-end" }}>
-              <Button
-                variant="light"
-                color="teal"
-                fullWidth
-                leftSection={<Sparkles size={14} />}
-                onClick={handleGenerateLotNumber}
-              >
-                Générer N°
-              </Button>
-            </Grid.Col>
-          </Grid>
-
-          <Grid gutter="md">
-            <Grid.Col span={{ base: 12, sm: 6 }}>
-              <TextInput
-                type="date"
-                label="Date de Péremption (DLC / DLUO)"
-                description="Seuil d'alerte et blocage automatique"
-                value={datePeremption}
-                onChange={(e) => setDatePeremption(e.currentTarget.value)}
-                required
-              />
-            </Grid.Col>
-
-            <Grid.Col span={{ base: 12, sm: 6 }}>
-              <TextInput
-                type="date"
-                label="Date de Fabrication (Optionnelle)"
-                description="Traçabilité usine / conditionnement"
-                value={dateFabrication}
-                onChange={(e) => setDateFabrication(e.currentTarget.value)}
-              />
-            </Grid.Col>
-          </Grid>
-
-          <Grid gutter="md">
-            <Grid.Col span={{ base: 12, sm: 6 }}>
-              <NumberInput
-                label="Quantité initiale reçue"
-                placeholder="50"
-                min={1}
-                value={quantiteInitiale}
-                onChange={(val) => setQuantiteInitiale(Number(val) || 1)}
-                required
-              />
-            </Grid.Col>
-
-            <Grid.Col span={{ base: 12, sm: 6 }}>
-              <NumberInput
-                label="Coût d'achat unitaire HT (MAD)"
-                placeholder="0.00"
-                decimalScale={2}
-                value={coutUnitaireHt}
-                onChange={(val) => setCoutUnitaireHt(Number(val) || 0)}
-              />
-            </Grid.Col>
-          </Grid>
-
-          <Textarea
-            label="Notes de traçabilité / Localisation en réserve"
-            placeholder="ex: Palette A3 - Chambre froide négative - Fournisseur Sodipral"
-            rows={2}
-            value={notes}
-            onChange={(e) => setNotes(e.currentTarget.value)}
-          />
-
-          <Group justify="flex-end" mt="md">
-            <Button variant="default" onClick={onClose} disabled={loading}>
               Annuler
             </Button>
-            <Button type="submit" color="teal" loading={loading}>
-              Enregistrer le lot
+            <Button type="submit" variant="primary" disabled={loading}>
+              {loading ? "Enregistrement..." : "Enregistrer le lot"}
             </Button>
-          </Group>
-        </Stack>
-      </form>
-    </Modal>
+          </div>
+        </form>
+      </SheetContent>
+    </Sheet>
   );
 }

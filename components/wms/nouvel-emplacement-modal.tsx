@@ -1,27 +1,24 @@
 "use client";
 
-import { useState } from "react";
-import {
-  Button,
-  Grid,
-  Group,
-  Modal,
-  NumberInput,
-  Paper,
-  SegmentedControl,
-  Select,
-  Stack,
-  Tabs,
-  Text,
-  TextInput,
-} from "@mantine/core";
-import { Check, Grid3X3, MapPin, Plus } from "lucide-react";
+import * as React from "react";
+import { AlertCircle, Check, Grid3X3, MapPin } from "lucide-react";
+
 import {
   creerEmplacementAction,
   genererMatriceEmplacementsAction,
 } from "@/app/actions";
-import { BranchRecord, EmplacementType } from "@/lib/types";
-import { TYPES_EMPLACEMENT_LABELS, ZONES_ENTREPOT_DEFAULT } from "@/lib/constants";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Sheet, SheetContent } from "@/components/ui/sheet";
+import { TYPES_EMPLACEMENT_LABELS } from "@/lib/constants";
+import { type BranchRecord, type EmplacementType } from "@/lib/types";
 
 interface Props {
   opened: boolean;
@@ -38,38 +35,62 @@ export function NouvelEmplacementModal({
   currentBranchId,
   onSuccess,
 }: Props) {
-  const [activeTab, setActiveTab] = useState<string>("single");
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  // Single location form
-  const [branchId, setBranchId] = useState<string>(
-    currentBranchId ? String(currentBranchId) : (branches[0] ? String(branches[0].id) : "1")
+  const [activeTab, setActiveTab] = React.useState<"single" | "matrix">(
+    "single"
   );
-  const [zone, setZone] = useState<string>("A");
-  const [allee, setAllee] = useState<string>("01");
-  const [travee, setTravee] = useState<string>("01");
-  const [niveau, setNiveau] = useState<string>("1");
-  const [bac, setBac] = useState<string>("A");
-  const [typeEmp, setTypeEmp] = useState<EmplacementType>("picking");
-  const [capaciteKg, setCapaciteKg] = useState<number>(100);
-  const [notes, setNotes] = useState<string>("");
+  const [loading, setLoading] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
 
-  // Matrix generation form
-  const [matrixZone, setMatrixZone] = useState<string>("A");
-  const [matrixAllees, setMatrixAllees] = useState<string>("01, 02");
-  const [matrixNbTravees, setMatrixNbTravees] = useState<number>(4);
-  const [matrixNbNiveaux, setMatrixNbNiveaux] = useState<number>(3);
-  const [matrixBacs, setMatrixBacs] = useState<string>("A, B");
-  const [matrixTypeEmp, setMatrixTypeEmp] = useState<EmplacementType>("picking");
+  const [branchId, setBranchId] = React.useState<string>(
+    currentBranchId
+      ? String(currentBranchId)
+      : branches[0]
+      ? String(branches[0].id)
+      : "1"
+  );
+  const [zone, setZone] = React.useState("A");
+  const [allee, setAllee] = React.useState("01");
+  const [travee, setTravee] = React.useState("01");
+  const [niveau, setNiveau] = React.useState("1");
+  const [bac, setBac] = React.useState("A");
+  const [typeEmp, setTypeEmp] = React.useState<EmplacementType>("picking");
+  const [capaciteKg, setCapaciteKg] = React.useState("100");
+  const [notes, setNotes] = React.useState("");
 
-  const singleCodePreview = `${zone.trim().toUpperCase()}-${allee.trim().toUpperCase().padStart(2, "0")}-${travee.trim().toUpperCase().padStart(2, "0")}-${niveau.trim().toUpperCase()}-${bac.trim().toUpperCase()}`;
+  const [matrixZone, setMatrixZone] = React.useState("A");
+  const [matrixAllees, setMatrixAllees] = React.useState("01, 02");
+  const [matrixNbTravees, setMatrixNbTravees] = React.useState("4");
+  const [matrixNbNiveaux, setMatrixNbNiveaux] = React.useState("3");
+  const [matrixBacs, setMatrixBacs] = React.useState("A, B");
+  const [matrixTypeEmp, setMatrixTypeEmp] =
+    React.useState<EmplacementType>("picking");
 
-  const matrixTotalEstimate = (() => {
-    const alleesList = matrixAllees.split(",").map((a) => a.trim()).filter(Boolean);
-    const bacsList = matrixBacs.split(",").map((b) => b.trim()).filter(Boolean);
-    return alleesList.length * (Number(matrixNbTravees) || 0) * (Number(matrixNbNiveaux) || 0) * bacsList.length;
-  })();
+  const singleCodePreview = `${zone.trim().toUpperCase()}-${allee
+    .trim()
+    .toUpperCase()
+    .padStart(2, "0")}-${travee
+    .trim()
+    .toUpperCase()
+    .padStart(2, "0")}-${niveau.trim().toUpperCase()}-${bac
+    .trim()
+    .toUpperCase()}`;
+
+  const matrixTotalEstimate = React.useMemo(() => {
+    const alleesList = matrixAllees
+      .split(",")
+      .map((a) => a.trim())
+      .filter(Boolean);
+    const bacsList = matrixBacs
+      .split(",")
+      .map((b) => b.trim())
+      .filter(Boolean);
+    return (
+      alleesList.length *
+      (parseInt(matrixNbTravees, 10) || 0) *
+      (parseInt(matrixNbNiveaux, 10) || 0) *
+      bacsList.length
+    );
+  }, [matrixAllees, matrixNbTravees, matrixNbNiveaux, matrixBacs]);
 
   const handleCreateSingle = async () => {
     setLoading(true);
@@ -83,10 +104,9 @@ export function NouvelEmplacementModal({
         niveau,
         bac,
         type_emplacement: typeEmp,
-        capacite_max_kg: Number(capaciteKg) || 100,
+        capacite_max_kg: parseFloat(capaciteKg) || 100,
         notes,
       });
-
       if (res.success) {
         onSuccess();
         onClose();
@@ -94,36 +114,39 @@ export function NouvelEmplacementModal({
         setError(res.error || "Erreur lors de la création.");
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Erreur inattendue");
+      setError(e instanceof Error ? e.message : "Erreur inattendue.");
     } finally {
       setLoading(false);
     }
   };
 
   const handleCreateMatrix = async () => {
+    const alleesList = matrixAllees
+      .split(",")
+      .map((a) => a.trim())
+      .filter(Boolean);
+    const bacsList = matrixBacs
+      .split(",")
+      .map((b) => b.trim())
+      .filter(Boolean);
+    if (alleesList.length === 0 || bacsList.length === 0) {
+      setError("Renseignez au moins une allée et un bac.");
+      return;
+    }
+
     setLoading(true);
     setError(null);
     try {
-      const alleesList = matrixAllees.split(",").map((a) => a.trim()).filter(Boolean);
-      const bacsList = matrixBacs.split(",").map((b) => b.trim()).filter(Boolean);
-
-      if (alleesList.length === 0 || bacsList.length === 0) {
-        setError("Veuillez renseigner au moins une allée et un bac.");
-        setLoading(false);
-        return;
-      }
-
       const res = await genererMatriceEmplacementsAction({
         branchId: Number(branchId),
         zone: matrixZone,
         allees: alleesList,
-        nbTravees: Number(matrixNbTravees) || 1,
-        nbNiveaux: Number(matrixNbNiveaux) || 1,
+        nbTravees: parseInt(matrixNbTravees, 10) || 1,
+        nbNiveaux: parseInt(matrixNbNiveaux, 10) || 1,
         bacsParNiveau: bacsList,
         type_emplacement: matrixTypeEmp,
-        capacite_max_kg: Number(capaciteKg) || 100,
+        capacite_max_kg: parseFloat(capaciteKg) || 100,
       });
-
       if (res.success) {
         onSuccess();
         onClose();
@@ -131,250 +154,309 @@ export function NouvelEmplacementModal({
         setError(res.error || "Erreur lors de la génération.");
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Erreur inattendue");
+      setError(e instanceof Error ? e.message : "Erreur inattendue.");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <Modal
-      opened={opened}
-      onClose={onClose}
-      title={
-        <Group gap="xs">
-          <MapPin size={18} />
-          <Text fw={700}>Création d&apos;Emplacements de Stockage</Text>
-        </Group>
-      }
-      size="lg"
-      radius="lg"
+    <Sheet
+      open={opened}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
     >
-      <Tabs value={activeTab} onChange={(val) => setActiveTab(val || "single")}>
-        <Tabs.List mb="md">
-          <Tabs.Tab value="single" leftSection={<Plus size={14} />}>
-            Emplacement Unique
-          </Tabs.Tab>
-          <Tabs.Tab value="matrix" leftSection={<Grid3X3 size={14} />}>
-            Générateur Matriciel (En Masse)
-          </Tabs.Tab>
-        </Tabs.List>
+      <SheetContent
+        side="right"
+        className="flex w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-[540px]"
+      >
+        <div className="shrink-0 border-b border-[var(--border)] px-5 py-4 pr-14">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface-soft)] text-[var(--accent)]">
+              <MapPin className="h-4 w-4" />
+            </div>
+            <div>
+              <h2 className="text-[15px] font-semibold tracking-tight text-[var(--foreground)]">
+                Nouvel emplacement WMS
+              </h2>
+              <p className="text-xs text-[var(--muted)]">
+                Créez un bac unique ou générez toute une rangée.
+              </p>
+            </div>
+          </div>
+        </div>
 
-        {error && (
-          <Text size="xs" c="red" fw={500} mb="sm">
-            {error}
-          </Text>
-        )}
+        <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
+          <div className="clinicos-segmented flex w-full">
+            <button
+              type="button"
+              data-active={activeTab === "single"}
+              onClick={() => setActiveTab("single")}
+              className="clinicos-segmented-tab flex-1"
+            >
+              Emplacement unique
+            </button>
+            <button
+              type="button"
+              data-active={activeTab === "matrix"}
+              onClick={() => setActiveTab("matrix")}
+              className="clinicos-segmented-tab flex-1"
+            >
+              Générateur matriciel
+            </button>
+          </div>
 
-        <Tabs.Panel value="single">
-          <Stack gap="md">
-            {branches.length > 0 && (
-              <Select
-                label="Dépôt / Entrepôt"
-                data={branches.map((b) => ({ value: String(b.id), label: b.name }))}
-                value={branchId}
-                onChange={(val) => setBranchId(val || "1")}
-              />
-            )}
+          {error ? (
+            <div className="flex items-center gap-2 rounded-lg border border-rose-500/25 bg-rose-500/10 px-3 py-2 text-xs font-medium text-rose-700">
+              <AlertCircle className="h-4 w-4 shrink-0" />
+              <span>{error}</span>
+            </div>
+          ) : null}
 
-            <Grid gutter="sm">
-              <Grid.Col span={4}>
-                <TextInput
-                  label="Zone"
-                  description="Ex: A, B, C, EXP"
-                  value={zone}
-                  onChange={(e) => setZone(e.currentTarget.value)}
-                />
-              </Grid.Col>
-              <Grid.Col span={4}>
-                <TextInput
-                  label="Allée"
-                  description="Ex: 01, 02"
-                  value={allee}
-                  onChange={(e) => setAllee(e.currentTarget.value)}
-                />
-              </Grid.Col>
-              <Grid.Col span={4}>
-                <TextInput
-                  label="Travée"
-                  description="Ex: 01, 02"
-                  value={travee}
-                  onChange={(e) => setTravee(e.currentTarget.value)}
-                />
-              </Grid.Col>
+          {branches.length > 0 ? (
+            <div className="grid gap-1.5">
+              <label className="text-xs font-medium text-[var(--foreground)]">
+                Dépôt / entrepôt
+              </label>
+              <Select value={branchId} onValueChange={setBranchId}>
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {branches.map((b) => (
+                    <SelectItem key={b.id} value={String(b.id)}>
+                      {b.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          ) : null}
 
-              <Grid.Col span={6}>
-                <TextInput
-                  label="Niveau"
-                  description="1 (Sol), 2, 3..."
-                  value={niveau}
-                  onChange={(e) => setNiveau(e.currentTarget.value)}
-                />
-              </Grid.Col>
-              <Grid.Col span={6}>
-                <TextInput
-                  label="Bac / Alvéole"
-                  description="A, B, C..."
-                  value={bac}
-                  onChange={(e) => setBac(e.currentTarget.value)}
-                />
-              </Grid.Col>
+          {activeTab === "single" ? (
+            <>
+              <div className="grid grid-cols-3 gap-2.5">
+                <div className="grid gap-1">
+                  <label className="text-xs font-medium">Zone</label>
+                  <Input
+                    value={zone}
+                    onChange={(e) => setZone(e.target.value)}
+                    placeholder="A"
+                  />
+                </div>
+                <div className="grid gap-1">
+                  <label className="text-xs font-medium">Allée</label>
+                  <Input
+                    value={allee}
+                    onChange={(e) => setAllee(e.target.value)}
+                    placeholder="01"
+                  />
+                </div>
+                <div className="grid gap-1">
+                  <label className="text-xs font-medium">Travée</label>
+                  <Input
+                    value={travee}
+                    onChange={(e) => setTravee(e.target.value)}
+                    placeholder="01"
+                  />
+                </div>
+              </div>
 
-              <Grid.Col span={6}>
-                <Select
-                  label="Type d'emplacement"
-                  value={typeEmp}
-                  onChange={(val) => setTypeEmp((val as EmplacementType) || "bac")}
-                  data={Object.entries(TYPES_EMPLACEMENT_LABELS).map(([k, v]) => ({
-                    value: k,
-                    label: v.label,
-                  }))}
-                />
-              </Grid.Col>
-              <Grid.Col span={6}>
-                <NumberInput
-                  label="Capacité Max (Kg)"
-                  value={capaciteKg}
-                  onChange={(val) => setCapaciteKg(Number(val) || 100)}
-                />
-              </Grid.Col>
+              <div className="grid grid-cols-2 gap-2.5">
+                <div className="grid gap-1">
+                  <label className="text-xs font-medium">Niveau</label>
+                  <Input
+                    value={niveau}
+                    onChange={(e) => setNiveau(e.target.value)}
+                    placeholder="1"
+                  />
+                </div>
+                <div className="grid gap-1">
+                  <label className="text-xs font-medium">Bac</label>
+                  <Input
+                    value={bac}
+                    onChange={(e) => setBac(e.target.value)}
+                    placeholder="A"
+                  />
+                </div>
+              </div>
 
-              <Grid.Col span={12}>
-                <TextInput
-                  label="Remarques / Notes"
-                  placeholder="Ex: En face du quai de déchargement"
+              <div className="grid grid-cols-2 gap-2.5">
+                <div className="grid gap-1">
+                  <label className="text-xs font-medium">Type</label>
+                  <Select
+                    value={typeEmp}
+                    onValueChange={(v) => setTypeEmp(v as EmplacementType)}
+                  >
+                    <SelectTrigger className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {Object.entries(TYPES_EMPLACEMENT_LABELS).map(([k, v]) => (
+                        <SelectItem key={k} value={k}>
+                          {v.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="grid gap-1">
+                  <label className="text-xs font-medium">Capacité (kg)</label>
+                  <Input
+                    type="number"
+                    min="1"
+                    value={capaciteKg}
+                    onChange={(e) => setCapaciteKg(e.target.value)}
+                    className="tabular-nums-lining"
+                  />
+                </div>
+              </div>
+
+              <div className="grid gap-1">
+                <label className="text-xs font-medium">Notes (optionnel)</label>
+                <Input
                   value={notes}
-                  onChange={(e) => setNotes(e.currentTarget.value)}
+                  onChange={(e) => setNotes(e.target.value)}
+                  placeholder="Ex : Face au quai de déchargement"
                 />
-              </Grid.Col>
-            </Grid>
+              </div>
 
-            <Paper p="xs" radius="md" withBorder bg="var(--muted-surface)">
-              <Text size="xs" c="dimmed">
-                Aperçu du code généré :
-              </Text>
-              <Text fw={700} size="md" c="indigo">
-                📍 {singleCodePreview}
-              </Text>
-            </Paper>
+              <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-soft)] px-3.5 py-2.5">
+                <div className="text-[10.5px] font-medium uppercase tracking-[0.04em] text-[var(--muted)]">
+                  Aperçu du code
+                </div>
+                <div className="mt-0.5 font-mono text-base font-semibold text-[var(--accent)]">
+                  {singleCodePreview}
+                </div>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="grid grid-cols-2 gap-2.5">
+                <div className="grid gap-1">
+                  <label className="text-xs font-medium">Zone</label>
+                  <Input
+                    value={matrixZone}
+                    onChange={(e) => setMatrixZone(e.target.value)}
+                    placeholder="A"
+                  />
+                </div>
+                <div className="grid gap-1">
+                  <label className="text-xs font-medium">
+                    Allées (virgules)
+                  </label>
+                  <Input
+                    value={matrixAllees}
+                    onChange={(e) => setMatrixAllees(e.target.value)}
+                    placeholder="01, 02"
+                  />
+                </div>
+                <div className="grid gap-1">
+                  <label className="text-xs font-medium">
+                    Travées / allée
+                  </label>
+                  <Input
+                    type="number"
+                    min="1"
+                    max="50"
+                    value={matrixNbTravees}
+                    onChange={(e) => setMatrixNbTravees(e.target.value)}
+                    className="tabular-nums-lining"
+                  />
+                </div>
+                <div className="grid gap-1">
+                  <label className="text-xs font-medium">Niveaux</label>
+                  <Input
+                    type="number"
+                    min="1"
+                    max="10"
+                    value={matrixNbNiveaux}
+                    onChange={(e) => setMatrixNbNiveaux(e.target.value)}
+                    className="tabular-nums-lining"
+                  />
+                </div>
+                <div className="grid gap-1">
+                  <label className="text-xs font-medium">
+                    Bacs / niveau
+                  </label>
+                  <Input
+                    value={matrixBacs}
+                    onChange={(e) => setMatrixBacs(e.target.value)}
+                    placeholder="A, B"
+                  />
+                </div>
+                <div className="grid gap-1">
+                  <label className="text-xs font-medium">Type</label>
+                  <Select
+                    value={matrixTypeEmp}
+                    onValueChange={(v) =>
+                      setMatrixTypeEmp(v as EmplacementType)
+                    }
+                  >
+                    <SelectTrigger className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {Object.entries(TYPES_EMPLACEMENT_LABELS).map(([k, v]) => (
+                        <SelectItem key={k} value={k}>
+                          {v.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
 
-            <Group justify="flex-end" mt="md">
-              <Button variant="default" onClick={onClose} disabled={loading}>
-                Annuler
-              </Button>
-              <Button
-                color="teal"
-                leftSection={<Check size={16} />}
-                loading={loading}
-                onClick={handleCreateSingle}
-              >
-                Créer l&apos;Emplacement
-              </Button>
-            </Group>
-          </Stack>
-        </Tabs.Panel>
+              <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-soft)] px-3.5 py-2.5">
+                <div className="text-[10.5px] font-medium uppercase tracking-[0.04em] text-[var(--muted)]">
+                  Volume estimé
+                </div>
+                <div className="tabular-nums-lining mt-0.5 text-base font-semibold text-[var(--accent)]">
+                  {matrixTotalEstimate} emplacements
+                </div>
+                <div className="text-[11px] text-[var(--muted)]">
+                  Ex : {matrixZone.toUpperCase()}-01-01-1-A ...
+                </div>
+              </div>
+            </>
+          )}
+        </div>
 
-        <Tabs.Panel value="matrix">
-          <Stack gap="md">
-            <Text size="sm" c="dimmed">
-              Générez automatiquement toute une rangée de racks ou une zone complète en une seule opération.
-            </Text>
-
-            {branches.length > 0 && (
-              <Select
-                label="Dépôt / Entrepôt"
-                data={branches.map((b) => ({ value: String(b.id), label: b.name }))}
-                value={branchId}
-                onChange={(val) => setBranchId(val || "1")}
-              />
-            )}
-
-            <Grid gutter="sm">
-              <Grid.Col span={6}>
-                <TextInput
-                  label="Zone"
-                  description="Ex: A"
-                  value={matrixZone}
-                  onChange={(e) => setMatrixZone(e.currentTarget.value)}
-                />
-              </Grid.Col>
-
-              <Grid.Col span={6}>
-                <TextInput
-                  label="Allées (séparées par des virgules)"
-                  description="Ex: 01, 02, 03"
-                  value={matrixAllees}
-                  onChange={(e) => setMatrixAllees(e.currentTarget.value)}
-                />
-              </Grid.Col>
-
-              <Grid.Col span={6}>
-                <NumberInput
-                  label="Nombre de Travées par Allée"
-                  min={1}
-                  max={50}
-                  value={matrixNbTravees}
-                  onChange={(val) => setMatrixNbTravees(Number(val) || 1)}
-                />
-              </Grid.Col>
-
-              <Grid.Col span={6}>
-                <NumberInput
-                  label="Nombre de Niveaux d'étagère"
-                  min={1}
-                  max={10}
-                  value={matrixNbNiveaux}
-                  onChange={(val) => setMatrixNbNiveaux(Number(val) || 1)}
-                />
-              </Grid.Col>
-
-              <Grid.Col span={6}>
-                <TextInput
-                  label="Bacs par Niveau"
-                  description="Ex: A, B (séparés par virgule)"
-                  value={matrixBacs}
-                  onChange={(e) => setMatrixBacs(e.currentTarget.value)}
-                />
-              </Grid.Col>
-
-              <Grid.Col span={6}>
-                <Select
-                  label="Type d'emplacement"
-                  value={matrixTypeEmp}
-                  onChange={(val) => setMatrixTypeEmp((val as EmplacementType) || "bac")}
-                  data={Object.entries(TYPES_EMPLACEMENT_LABELS).map(([k, v]) => ({
-                    value: k,
-                    label: v.label,
-                  }))}
-                />
-              </Grid.Col>
-            </Grid>
-
-            <Paper p="xs" radius="md" withBorder bg="var(--muted-surface)">
-              <Text size="xs" c="dimmed">
-                Estimation du volume créé :
-              </Text>
-              <Text fw={700} size="md" c="teal">
-                ✨ {matrixTotalEstimate} emplacements seront créés (ex: {matrixZone}-01-01-1-A ...)
-              </Text>
-            </Paper>
-
-            <Group justify="flex-end" mt="md">
-              <Button variant="default" onClick={onClose} disabled={loading}>
-                Annuler
-              </Button>
-              <Button
-                color="indigo"
-                leftSection={<Grid3X3 size={16} />}
-                loading={loading}
-                onClick={handleCreateMatrix}
-              >
-                Générer les {matrixTotalEstimate} Emplacements
-              </Button>
-            </Group>
-          </Stack>
-        </Tabs.Panel>
-      </Tabs>
-    </Modal>
+        <div className="flex shrink-0 items-center justify-between gap-2 border-t border-[var(--border)] bg-[var(--surface-soft)]/70 px-5 py-3.5">
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={onClose}
+            disabled={loading}
+          >
+            Annuler
+          </Button>
+          {activeTab === "single" ? (
+            <Button
+              type="button"
+              variant="primary"
+              disabled={loading}
+              onClick={handleCreateSingle}
+            >
+              <Check className="h-3.5 w-3.5" />
+              {loading ? "Création..." : "Créer l'emplacement"}
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              variant="primary"
+              disabled={loading || matrixTotalEstimate === 0}
+              onClick={handleCreateMatrix}
+            >
+              <Grid3X3 className="h-3.5 w-3.5" />
+              {loading
+                ? "Génération..."
+                : `Générer (${matrixTotalEstimate})`}
+            </Button>
+          )}
+        </div>
+      </SheetContent>
+    </Sheet>
   );
 }

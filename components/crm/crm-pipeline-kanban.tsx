@@ -279,7 +279,7 @@ export function CRMPipelineKanban({
       {/* KPI Cards */}
       <Grid>
         <Grid.Col span={{ base: 12, sm: 6, md: 2.4 }}>
-          <Paper p="md" radius="md" withBorder className="bg-card">
+          <Paper p="md" radius="md" withBorder className="bg-card h-full flex flex-col justify-between">
             <Group justify="space-between" mb="xs">
               <Text size="xs" c="dimmed" fw={600} tt="uppercase">
                 Pistes Actives
@@ -298,7 +298,7 @@ export function CRMPipelineKanban({
         </Grid.Col>
 
         <Grid.Col span={{ base: 12, sm: 6, md: 2.4 }}>
-          <Paper p="md" radius="md" withBorder className="bg-card">
+          <Paper p="md" radius="md" withBorder className="bg-card h-full flex flex-col justify-between">
             <Group justify="space-between" mb="xs">
               <Text size="xs" c="dimmed" fw={600} tt="uppercase">
                 Pipeline Brut HT
@@ -315,7 +315,7 @@ export function CRMPipelineKanban({
         </Grid.Col>
 
         <Grid.Col span={{ base: 12, sm: 6, md: 2.4 }}>
-          <Paper p="md" radius="md" withBorder className="bg-card border-primary/30">
+          <Paper p="md" radius="md" withBorder className="bg-card border-primary/30 h-full flex flex-col justify-between">
             <Group justify="space-between" mb="xs">
               <Text size="xs" c="primary" fw={700} tt="uppercase">
                 CA Prévisionnel Pondéré
@@ -332,7 +332,7 @@ export function CRMPipelineKanban({
         </Grid.Col>
 
         <Grid.Col span={{ base: 12, sm: 6, md: 2.4 }}>
-          <Paper p="md" radius="md" withBorder className="bg-card">
+          <Paper p="md" radius="md" withBorder className="bg-card h-full flex flex-col justify-between">
             <Group justify="space-between" mb="xs">
               <Text size="xs" c="dimmed" fw={600} tt="uppercase">
                 Affaires Gagnées HT
@@ -349,7 +349,7 @@ export function CRMPipelineKanban({
         </Grid.Col>
 
         <Grid.Col span={{ base: 12, sm: 6, md: 2.4 }}>
-          <Paper p="md" radius="md" withBorder className="bg-card">
+          <Paper p="md" radius="md" withBorder className="bg-card h-full flex flex-col justify-between">
             <Group justify="space-between" mb="xs">
               <Text size="xs" c="dimmed" fw={600} tt="uppercase">
                 Taux de Transformation
@@ -393,7 +393,7 @@ export function CRMPipelineKanban({
       </Paper>
 
       {/* Kanban Board */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-4 overflow-x-auto pb-4">
+      <div className="flex gap-4 overflow-x-auto pb-4 items-stretch">
         {STAGES_ORDER.map((stageKey, stageIdx) => {
           const config = CRM_ETAPES_CONFIG[stageKey] || CRM_ETAPES_CONFIG.nouveau_contact;
           const stageOpps = groupedOpportunities[stageKey] || [];
@@ -402,7 +402,7 @@ export function CRMPipelineKanban({
           return (
             <div
               key={stageKey}
-              className="flex flex-col rounded-xl border bg-card/60 p-3 min-w-[260px] shadow-sm transition-all hover:border-primary/40"
+              className="flex flex-col rounded-xl border bg-card/60 p-3 w-[280px] shrink-0 shadow-sm transition-all hover:border-primary/40"
             >
               {/* Column Header */}
               <div className="flex items-center justify-between pb-2 border-b mb-3">

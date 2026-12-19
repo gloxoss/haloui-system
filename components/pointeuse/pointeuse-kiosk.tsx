@@ -148,20 +148,20 @@ export function PointeuseKiosk({
           <div>
             <Group gap="xs">
               <Clock className="text-teal-400 animate-pulse" size={24} />
-              <Title order={3} className="text-white">
+              <Title order={3} className="text-white" style={{ color: "#ffffff" }}>
                 Pointeuse Virtuelle & Présence
               </Title>
             </Group>
-            <Text c="dimmed" size="xs" mt={2}>
+            <Text c="dimmed" size="xs" mt={2} style={{ color: "#cbd5e1" }}>
               Horloge certifiée d'entreprise • Pâtisserie & Station Haloui
             </Text>
           </div>
 
           <div className="text-right">
-            <Text className="font-mono text-3xl font-black text-teal-300 tracking-wider">
+            <Text className="font-mono text-3xl font-black text-teal-300 tracking-wider" style={{ color: "#5eead4" }}>
               {currentTime || "--:--:--"}
             </Text>
-            <Text size="xs" className="capitalize text-neutral-300">
+            <Text size="xs" className="capitalize text-neutral-300" style={{ color: "#e2e8f0" }}>
               {currentDate || "Chargement..."}
             </Text>
           </div>

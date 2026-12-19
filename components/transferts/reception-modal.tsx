@@ -1,33 +1,31 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
-import {
-  Alert,
-  Badge,
-  Button,
-  Divider,
-  Group,
-  Modal,
-  NumberInput,
-  Paper,
-  Select,
-  Stack,
-  Table,
-  Text,
-  Textarea,
-  ThemeIcon,
-} from "@mantine/core";
+import * as React from "react";
 import {
   AlertTriangle,
   ArrowRight,
   Check,
   CheckCircle2,
+  Minus,
   PackageCheck,
+  Plus,
   Truck,
 } from "lucide-react";
 
 import { receptionnerStockTransfertAction } from "@/app/actions";
+import { StatusPill } from "@/components/app-ui/status-pill";
+import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Sheet, SheetContent } from "@/components/ui/sheet";
+import { Textarea } from "@/components/ui/textarea";
 import { type StockTransfertRecord } from "@/lib/types";
+import { cn } from "@/lib/utils";
 
 type Props = {
   opened: boolean;
@@ -37,52 +35,53 @@ type Props = {
 };
 
 const MOTIFS_ECART_COMMUNS = [
-  { value: "Casse / Avarie transport", label: "Casse / Avarie constatée au déchargement" },
-  { value: "Colis manquant au chargement", label: "Colis manquant / Non chargé à l'origine" },
-  { value: "Produit non conforme / Défectueux", label: "Produit défectueux / Périmé / Rejeté" },
-  { value: "Erreur de comptage / Inventaire", label: "Erreur de saisie initiale" },
-  { value: "Autre motif", label: "Autre justification" },
+  { value: "Casse / Avarie transport", label: "Casse / Avarie transport" },
+  { value: "Colis manquant au chargement", label: "Colis manquant au chargement" },
+  { value: "Produit non conforme / Défectueux", label: "Produit non conforme" },
+  { value: "Erreur de comptage / Inventaire", label: "Erreur de comptage" },
+  { value: "Autre motif", label: "Autre motif" },
 ];
 
 export function ReceptionModal({ opened, onClose, transfert, onSuccess }: Props) {
-  const [isPending, startTransition] = useTransition();
-  const [feedback, setFeedback] = useState<{ type: "error" | "success"; message: string } | null>(null);
+  const [isPending, startTransition] = React.useTransition();
+  const [feedback, setFeedback] = React.useState<{
+    type: "error" | "success";
+    message: string;
+  } | null>(null);
 
-  // State per line
-  const [receptionMap, setReceptionMap] = useState<
-    Record<
-      number,
-      {
-        quantiteRecue: number;
-        motifEcart: string;
-      }
-    >
+  const [receptionMap, setReceptionMap] = React.useState<
+    Record<number, { quantiteRecue: number; motifEcart: string }>
   >({});
-  const [motifGlobal, setMotifGlobal] = useState("");
+  const [motifGlobal, setMotifGlobal] = React.useState("");
 
   const lines = transfert?.lignes || [];
 
-  // Reset and initialize line items when modal opens
-  useEffect(() => {
-    if (opened && transfert) {
-      setFeedback(null);
-      setMotifGlobal(transfert.motif_ecart_global || "");
-      const initialMap: Record<number, { quantiteRecue: number; motifEcart: string }> = {};
-      for (const line of transfert.lignes || []) {
-        if (line.id != null) {
-          initialMap[line.id] = {
-            quantiteRecue: line.quantite_recue ? Number(line.quantite_recue) : Number(line.quantite_expediee),
-            motifEcart: line.motif_ecart || "",
-          };
-        }
+  React.useEffect(() => {
+    if (!opened || !transfert) return;
+    setFeedback(null);
+    setMotifGlobal(transfert.motif_ecart_global || "");
+    const initialMap: Record<
+      number,
+      { quantiteRecue: number; motifEcart: string }
+    > = {};
+    for (const line of transfert.lignes || []) {
+      if (line.id != null) {
+        initialMap[line.id] = {
+          quantiteRecue: line.quantite_recue
+            ? Number(line.quantite_recue)
+            : Number(line.quantite_expediee),
+          motifEcart: line.motif_ecart || "",
+        };
       }
-      setReceptionMap(initialMap);
     }
+    setReceptionMap(initialMap);
   }, [opened, transfert]);
 
-  // Quick 100% compliant fill
   const handleFill100Percent = () => {
-    const updated: Record<number, { quantiteRecue: number; motifEcart: string }> = {};
+    const updated: Record<
+      number,
+      { quantiteRecue: number; motifEcart: string }
+    > = {};
     for (const line of lines) {
       if (line.id != null) {
         updated[line.id] = {
@@ -94,12 +93,12 @@ export function ReceptionModal({ opened, onClose, transfert, onSuccess }: Props)
     setReceptionMap(updated);
     setFeedback({
       type: "success",
-      message: "Toutes les quantités reçues ont été calquées sur les quantités expédiées (100% conforme).",
+      message: "Toutes les quantités sont alignées sur l'expédition (100%).",
     });
   };
 
-  const handleQuantityChange = (lineId: number, val: number | string) => {
-    const num = Math.max(0, typeof val === "number" ? val : parseFloat(val) || 0);
+  const handleQuantityChange = (lineId: number, val: number) => {
+    const num = Math.max(0, val);
     setReceptionMap((prev) => ({
       ...prev,
       [lineId]: {
@@ -119,7 +118,6 @@ export function ReceptionModal({ opened, onClose, transfert, onSuccess }: Props)
     }));
   };
 
-  // Calculate totals and variances
   let totalExpedie = 0;
   let totalRecu = 0;
   let totalEcart = 0;
@@ -133,19 +131,22 @@ export function ReceptionModal({ opened, onClose, transfert, onSuccess }: Props)
     totalExpedie += exp;
     totalRecu += rec;
     totalEcart += ecart;
-
     if (ecart < 0 && !receptionMap[line.id]?.motifEcart?.trim()) {
       hasNegativeVarianceWithoutMotif = true;
     }
   }
 
+  const ratioPct =
+    totalExpedie > 0
+      ? Math.min(100, Math.round((totalRecu / totalExpedie) * 100))
+      : 100;
+
   const handleSubmit = () => {
     if (!transfert) return;
-
     if (hasNegativeVarianceWithoutMotif) {
       setFeedback({
         type: "error",
-        message: "Veuillez préciser le motif de l'écart pour chaque article manquant ou avarié.",
+        message: "Précisez le motif d'écart pour chaque article manquant.",
       });
       return;
     }
@@ -154,21 +155,26 @@ export function ReceptionModal({ opened, onClose, transfert, onSuccess }: Props)
       .filter((l) => l.id != null)
       .map((l) => ({
         lineId: l.id!,
-        quantiteRecue: receptionMap[l.id!]?.quantiteRecue ?? Number(l.quantite_expediee),
+        quantiteRecue:
+          receptionMap[l.id!]?.quantiteRecue ?? Number(l.quantite_expediee),
         motifEcart: receptionMap[l.id!]?.motifEcart || undefined,
       }));
 
     startTransition(async () => {
-      const res = await receptionnerStockTransfertAction(transfert.id, payload, motifGlobal);
+      const res = await receptionnerStockTransfertAction(
+        transfert.id,
+        payload,
+        motifGlobal
+      );
       if (res.success) {
         setFeedback({
           type: "success",
-          message: `Le bon de transfert ${transfert.numero} a été clôturé et le stock de ${transfert.destination_branch_name} a été mis à jour.`,
+          message: `Bon ${transfert.numero} clôturé et stock mis à jour.`,
         });
         setTimeout(() => {
           onSuccess?.();
           onClose();
-        }, 600);
+        }, 500);
       } else {
         setFeedback({
           type: "error",
@@ -181,251 +187,265 @@ export function ReceptionModal({ opened, onClose, transfert, onSuccess }: Props)
   if (!transfert) return null;
 
   return (
-    <Modal
-      opened={opened}
-      onClose={onClose}
-      title={
-        <Group gap="xs">
-          <ThemeIcon size="lg" radius="md" color="teal" variant="light">
-            <PackageCheck size={20} />
-          </ThemeIcon>
-          <div>
-            <Text fw={700} size="md">
-              Contrôle Physique & Réception Contradictoire
-            </Text>
-            <Text size="xs" c="dimmed">
-              Étape 2 : Confirmation d'arrivée pour {transfert.numero}
-            </Text>
-          </div>
-        </Group>
-      }
-      size="xl"
-      radius="lg"
-      styles={{
-        header: {
-          borderBottom: "1px solid var(--border-light)",
-          paddingBottom: "14px",
-        },
-        body: {
-          paddingTop: "16px",
-        },
+    <Sheet
+      open={opened}
+      onOpenChange={(open) => {
+        if (!open) onClose();
       }}
     >
-      <Stack gap="md">
-        {/* Feedback alert */}
-        {feedback && (
-          <Alert
-            color={feedback.type === "error" ? "red" : "teal"}
-            icon={feedback.type === "error" ? <AlertTriangle size={16} /> : <CheckCircle2 size={16} />}
-            radius="md"
-          >
-            {feedback.message}
-          </Alert>
-        )}
-
-        {/* Logistics itinerary banner */}
-        <Paper p="sm" radius="md" withBorder style={{ background: "var(--card-subtle, var(--card))" }}>
-          <Group justify="space-between" wrap="nowrap">
-            <Group gap="sm">
-              <Badge variant="light" color="blue" size="md">
-                {transfert.source_branch_name || "Dépôt d'origine"}
-              </Badge>
-              <ArrowRight size={16} className="text-gray-400" />
-              <Badge variant="light" color="teal" size="md">
-                {transfert.destination_branch_name || "Dépôt destinataire"}
-              </Badge>
-            </Group>
-
-            <Group gap="md">
-              {transfert.chauffeur_nom && (
-                <Group gap={4}>
-                  <Truck size={14} className="text-gray-400" />
-                  <Text size="xs" fw={600}>
-                    {transfert.chauffeur_nom}
-                    {transfert.vehicule_matricule ? ` (${transfert.vehicule_matricule})` : ""}
-                  </Text>
-                </Group>
-              )}
-            </Group>
-          </Group>
-        </Paper>
-
-        {/* Quick action: 100% conformity */}
-        <Group justify="space-between" align="center">
-          <div>
-            <Text size="sm" fw={600}>
-              Articles expédiés ({lines.length})
-            </Text>
-            <Text size="xs" c="dimmed">
-              Vérifiez physiquement les quantités déchargées avant de valider l'entrée en stock.
-            </Text>
+      <SheetContent
+        side="right"
+        className="flex w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-[620px]"
+      >
+        {/* Header */}
+        <div className="shrink-0 border-b border-[var(--border)] px-5 py-4 pr-14">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface-soft)] text-emerald-600">
+              <PackageCheck className="h-4 w-4" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h2 className="text-[15px] font-semibold tracking-tight text-[var(--foreground)]">
+                  Réception {transfert.numero}
+                </h2>
+                <StatusPill tone="success" label="Étape 2 · Contrôle" />
+              </div>
+              <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-[var(--muted)]">
+                <span>{transfert.source_branch_name || "Origine"}</span>
+                <ArrowRight className="h-3 w-3" />
+                <span>{transfert.destination_branch_name || "Arrivée"}</span>
+                {transfert.chauffeur_nom ? (
+                  <span className="inline-flex items-center gap-1">
+                    · <Truck className="h-3 w-3" /> {transfert.chauffeur_nom}
+                  </span>
+                ) : null}
+              </p>
+            </div>
           </div>
-          <Button
-            size="xs"
-            variant="light"
-            color="teal"
-            leftSection={<Check size={14} />}
-            onClick={handleFill100Percent}
-          >
-            Tout conforme (100%)
-          </Button>
-        </Group>
+        </div>
 
-        {/* Verification table */}
-        <Paper radius="md" withBorder style={{ overflow: "hidden" }}>
-          <Table verticalSpacing="xs" striped highlightOnHover>
-            <Table.Thead style={{ background: "var(--bg-subtle, #f8fafc)" }}>
-              <Table.Tr>
-                <Table.Th style={{ fontSize: "12px", width: "38%" }}>Article</Table.Th>
-                <Table.Th style={{ fontSize: "12px", textAlign: "center", width: "16%" }}>
-                  Qté Expédiée
-                </Table.Th>
-                <Table.Th style={{ fontSize: "12px", textAlign: "center", width: "18%" }}>
-                  Qté Reçue
-                </Table.Th>
-                <Table.Th style={{ fontSize: "12px", textAlign: "center", width: "12%" }}>
-                  Écart
-                </Table.Th>
-                <Table.Th style={{ fontSize: "12px", width: "26%" }}>Motif / Avarie</Table.Th>
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              {lines.map((line) => {
-                const lineId = line.id!;
-                const qteExp = Number(line.quantite_expediee);
-                const qteRec = receptionMap[lineId]?.quantiteRecue ?? qteExp;
-                const ecart = qteRec - qteExp;
-                const isShortage = ecart < 0;
-                const isSurplus = ecart > 0;
-
-                return (
-                  <Table.Tr key={lineId}>
-                    <Table.Td>
-                      <Text size="sm" fw={600}>
-                        {line.designation}
-                      </Text>
-                      {line.produit_ref && (
-                        <Text size="11px" c="dimmed">
-                          Réf: {line.produit_ref}
-                        </Text>
-                      )}
-                    </Table.Td>
-
-                    <Table.Td style={{ textAlign: "center" }}>
-                      <Badge variant="outline" color="gray" size="lg">
-                        {qteExp} {line.unite || "u"}
-                      </Badge>
-                    </Table.Td>
-
-                    <Table.Td>
-                      <NumberInput
-                        size="xs"
-                        min={0}
-                        value={qteRec}
-                        onChange={(val) => handleQuantityChange(lineId, val)}
-                        styles={{
-                          input: {
-                            textAlign: "center",
-                            fontWeight: 700,
-                            borderColor: isShortage
-                              ? "var(--mantine-color-red-6)"
-                              : isSurplus
-                              ? "var(--mantine-color-blue-6)"
-                              : undefined,
-                          },
-                        }}
-                      />
-                    </Table.Td>
-
-                    <Table.Td style={{ textAlign: "center" }}>
-                      {ecart === 0 ? (
-                        <Badge variant="light" color="teal" size="sm">
-                          Conforme
-                        </Badge>
-                      ) : isShortage ? (
-                        <Badge variant="filled" color="red" size="sm">
-                          {ecart} {line.unite || "u"}
-                        </Badge>
-                      ) : (
-                        <Badge variant="filled" color="blue" size="sm">
-                          +{ecart} {line.unite || "u"}
-                        </Badge>
-                      )}
-                    </Table.Td>
-
-                    <Table.Td>
-                      {isShortage ? (
-                        <Select
-                          size="xs"
-                          placeholder="Motif manquant/avarie *"
-                          data={MOTIFS_ECART_COMMUNS}
-                          value={receptionMap[lineId]?.motifEcart || null}
-                          onChange={(val) => handleMotifChange(lineId, val || "")}
-                          error={!receptionMap[lineId]?.motifEcart?.trim()}
-                        />
-                      ) : (
-                        <Text size="xs" c="dimmed">
-                          R.A.S.
-                        </Text>
-                      )}
-                    </Table.Td>
-                  </Table.Tr>
-                );
-              })}
-            </Table.Tbody>
-          </Table>
-        </Paper>
-
-        {/* Shortage or damage alert */}
-        {totalEcart < 0 && (
-          <Alert
-            color="red"
-            icon={<AlertTriangle size={18} />}
-            title={`Écart global constaté : ${Math.abs(totalEcart)} pièce(s) manquante(s)`}
-            radius="md"
-          >
-            Une écriture de type <strong>Perte de Transport</strong> sera automatiquement consignée
-            dans le grand livre de stock pour tracer la responsabilité du transporteur.
-          </Alert>
-        )}
-
-        {/* Global notes / observations */}
-        <Textarea
-          label="Observations contradictoires du réceptionnaire"
-          placeholder="Remarques éventuelles sur l'état de l'emballage, le scellé, l'horaire de livraison..."
-          minRows={2}
-          value={motifGlobal}
-          onChange={(e) => setMotifGlobal(e.currentTarget.value)}
-        />
-
-        <Divider />
-
-        {/* Footer actions */}
-        <Group justify="space-between">
-          <Group gap="xs">
-            <Text size="xs" c="dimmed">
-              Expédié : <strong>{totalExpedie}</strong> | Reçu :{" "}
-              <strong className={totalEcart < 0 ? "text-red-600" : "text-teal-600"}>
+        {/* Reconciliation Strip */}
+        <div className="shrink-0 border-b border-[var(--border)] bg-[var(--surface-soft)]/50 px-5 py-3.5">
+          <div className="grid grid-cols-3 gap-2">
+            <div className="rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 py-2">
+              <div className="text-[10px] font-medium uppercase tracking-[0.04em] text-[var(--muted)]">
+                Expédié
+              </div>
+              <div className="tabular-nums-lining text-[18px] font-semibold text-[var(--foreground)]">
+                {totalExpedie}
+              </div>
+            </div>
+            <div className="rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 py-2">
+              <div className="text-[10px] font-medium uppercase tracking-[0.04em] text-[var(--muted)]">
+                Reçu
+              </div>
+              <div className="tabular-nums-lining text-[18px] font-semibold text-[var(--accent)]">
                 {totalRecu}
-              </strong>
-            </Text>
-          </Group>
+              </div>
+            </div>
+            <div className="rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 py-2">
+              <div className="text-[10px] font-medium uppercase tracking-[0.04em] text-[var(--muted)]">
+                Écart
+              </div>
+              <div
+                className={cn(
+                  "tabular-nums-lining text-[18px] font-semibold",
+                  totalEcart < 0
+                    ? "text-rose-600"
+                    : totalEcart > 0
+                    ? "text-sky-600"
+                    : "text-emerald-600"
+                )}
+              >
+                {totalEcart > 0 ? `+${totalEcart}` : totalEcart}
+              </div>
+            </div>
+          </div>
 
-          <Group gap="sm">
-            <Button variant="default" onClick={onClose} disabled={isPending}>
+          <div className="mt-2.5 flex items-center gap-3">
+            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[var(--border)]">
+              <div
+                className={cn(
+                  "h-full rounded-full transition-all duration-300",
+                  totalEcart < 0 ? "bg-amber-500" : "bg-emerald-500"
+                )}
+                style={{ width: `${ratioPct}%` }}
+              />
+            </div>
+            <span className="tabular-nums-lining text-[11px] font-semibold text-[var(--muted)]">
+              {ratioPct}%
+            </span>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={handleFill100Percent}
+              className="h-7 px-2.5 text-[11px]"
+            >
+              <Check className="h-3 w-3 text-emerald-600" />
+              100% conforme
+            </Button>
+          </div>
+        </div>
+
+        {/* Scrollable Articles List */}
+        <div className="flex-1 space-y-3 overflow-y-auto px-5 py-4">
+          {feedback ? (
+            <div
+              className={cn(
+                "flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium",
+                feedback.type === "error"
+                  ? "border-rose-500/25 bg-rose-500/10 text-rose-700"
+                  : "border-emerald-500/25 bg-emerald-500/10 text-emerald-700"
+              )}
+            >
+              {feedback.type === "error" ? (
+                <AlertTriangle className="h-4 w-4 shrink-0" />
+              ) : (
+                <CheckCircle2 className="h-4 w-4 shrink-0" />
+              )}
+              <span>{feedback.message}</span>
+            </div>
+          ) : null}
+
+          <div className="divide-y divide-[var(--border)]/70 overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--card)]">
+            {lines.map((line) => {
+              const lineId = line.id!;
+              const qteExp = Number(line.quantite_expediee);
+              const qteRec = receptionMap[lineId]?.quantiteRecue ?? qteExp;
+              const ecart = qteRec - qteExp;
+              const isShortage = ecart < 0;
+              const unit = line.unite || "u";
+
+              return (
+                <div key={lineId} className="space-y-2 px-3.5 py-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[12.5px] font-medium text-[var(--foreground)]">
+                        {line.designation}
+                      </div>
+                      <div className="mt-0.5 flex items-center gap-2 text-[11px] text-[var(--muted)]">
+                        <span className="tabular-nums-lining">
+                          Expédié : {qteExp} {unit}
+                        </span>
+                        {ecart === 0 ? (
+                          <StatusPill tone="success" label="Conforme" />
+                        ) : isShortage ? (
+                          <StatusPill tone="danger" label={`${ecart} ${unit}`} />
+                        ) : (
+                          <StatusPill tone="info" label={`+${ecart} ${unit}`} />
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-1.5">
+                      <div className="inline-flex items-center rounded-lg border border-[var(--border)] bg-[var(--surface-soft)] p-0.5">
+                        <button
+                          type="button"
+                          onClick={() => handleQuantityChange(lineId, qteRec - 1)}
+                          className="flex h-7 w-7 items-center justify-center rounded-md hover:bg-[var(--card)]"
+                        >
+                          <Minus className="h-3 w-3" />
+                        </button>
+                        <input
+                          type="number"
+                          min="0"
+                          value={qteRec}
+                          onChange={(e) =>
+                            handleQuantityChange(
+                              lineId,
+                              parseFloat(e.target.value) || 0
+                            )
+                          }
+                          className={cn(
+                            "tabular-nums-lining h-7 w-12 bg-transparent text-center text-xs font-semibold focus:outline-none",
+                            isShortage && "text-rose-600"
+                          )}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleQuantityChange(lineId, qteRec + 1)}
+                          className="flex h-7 w-7 items-center justify-center rounded-md hover:bg-[var(--card)]"
+                        >
+                          <Plus className="h-3 w-3" />
+                        </button>
+                      </div>
+
+                      {ecart !== 0 ? (
+                        <button
+                          type="button"
+                          onClick={() => handleQuantityChange(lineId, qteExp)}
+                          className="h-7 rounded-md border border-[var(--border)] px-2 text-[10.5px] font-medium text-[var(--muted)] hover:border-[var(--accent)]/40 hover:text-[var(--accent)]"
+                        >
+                          Exact
+                        </button>
+                      ) : null}
+                    </div>
+                  </div>
+
+                  {/* Full-width shortage motif row */}
+                  {isShortage ? (
+                    <div className="rounded-lg border border-rose-500/20 bg-rose-500/[0.04] p-2.5">
+                      <label className="mb-1 block text-[11px] font-medium text-rose-700">
+                        Motif de l&apos;écart ({ecart} {unit}) *
+                      </label>
+                      <Select
+                        value={receptionMap[lineId]?.motifEcart || ""}
+                        onValueChange={(val) => handleMotifChange(lineId, val)}
+                      >
+                        <SelectTrigger className="h-8 w-full bg-[var(--card)] text-xs">
+                          <SelectValue placeholder="Sélectionner un motif..." />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {MOTIFS_ECART_COMMUNS.map((m) => (
+                            <SelectItem key={m.value} value={m.value}>
+                              {m.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  ) : null}
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="grid gap-1.5">
+            <label className="text-xs font-medium text-[var(--foreground)]">
+              Observations du réceptionnaire
+            </label>
+            <Textarea
+              rows={2}
+              placeholder="État de l'emballage, scellé, horaire de livraison..."
+              value={motifGlobal}
+              onChange={(e) => setMotifGlobal(e.target.value)}
+            />
+          </div>
+        </div>
+
+        {/* Sticky Footer */}
+        <div className="shrink-0 border-t border-[var(--border)] bg-[var(--surface-soft)]/70 px-5 py-3.5">
+          <div className="flex items-center justify-between gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={onClose}
+              disabled={isPending}
+            >
               Annuler
             </Button>
             <Button
-              color="teal"
-              leftSection={<CheckCircle2 size={16} />}
+              type="button"
+              variant="primary"
               onClick={handleSubmit}
-              loading={isPending}
+              disabled={isPending}
             >
-              Valider la Réception Physique
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              {isPending ? "Validation..." : "Valider la réception"}
             </Button>
-          </Group>
-        </Group>
-      </Stack>
-    </Modal>
+          </div>
+        </div>
+      </SheetContent>
+    </Sheet>
   );
 }

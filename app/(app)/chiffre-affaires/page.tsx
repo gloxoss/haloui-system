@@ -1,10 +1,8 @@
-import Link from "next/link";
-
 import { CaisseTabsView } from "@/components/caisse/caisse-tabs-view";
+import { KpiTile } from "@/components/app-ui/kpi-tile";
 import { PageHeading } from "@/components/page-heading";
 import { RevenueMonthNavigator } from "@/components/revenue/revenue-month-navigator";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { getActiveCompanyId } from "@/lib/company";
 import {
   getCashDaySummary,
   getRevenueGrid,
@@ -14,11 +12,9 @@ import {
   listBranches,
   listSortiesCaisse,
 } from "@/lib/data";
-import { getActiveCompanyId } from "@/lib/company";
 import { requireFeature } from "@/lib/features";
 import { getServerDictionary, getServerLocale } from "@/lib/i18n/server";
 import { formatCurrency, monthKey, todayIso } from "@/lib/utils";
-import { Badge, Group, SimpleGrid, Text } from "@mantine/core";
 
 export default async function ChiffreAffairesPage({
   searchParams,
@@ -32,6 +28,7 @@ export default async function ChiffreAffairesPage({
 }) {
   await requireFeature("chiffre_affaires");
   const locale = await getServerLocale();
+  const isAr = locale === "ar";
   const dict = getServerDictionary(locale);
 
   const params = await searchParams;
@@ -48,85 +45,76 @@ export default async function ChiffreAffairesPage({
   const systemSalesToday = getSystemSalesForDate(date, activeCompanyId);
   const systemSaleTotal = systemSalesToday[selectedBranchId] || 0;
 
-  // Month sorties sum
   const totalMonthSorties = sorties.reduce((sum, s) => sum + Number(s.montant), 0);
   const netMonthCaisse = stats.monthTotal - totalMonthSorties;
   const salesDocuments = getSystemSalesDocumentsForMonth(month, activeCompanyId);
 
   return (
-    <div className="grid gap-4">
-      <PageHeading
-        eyebrow={locale === "ar" ? "الصندوق" : "Caisse"}
-        title={dict.caisse.title}
-        description={dict.caisse.subtitle}
-      />
+    <div className="flex flex-col gap-4">
+      <div className="motion-enter">
+        <PageHeading title={dict.caisse.title} />
+      </div>
 
       {/* Month Navigator Toolbar with Granular Sales Sync */}
-      <RevenueMonthNavigator
-        currentMonth={month}
-        totalSystemMonth={stats.systemMonthTotal}
-        salesDocuments={salesDocuments}
-        branches={branches}
-      />
+      <div className="motion-enter" style={{ ["--stagger-delay" as string]: "45ms" }}>
+        <RevenueMonthNavigator
+          currentMonth={month}
+          totalSystemMonth={stats.systemMonthTotal}
+          salesDocuments={salesDocuments}
+          branches={branches}
+        />
+      </div>
 
-      {/* Financial KPIs - Simple, Clean 3 Cards */}
-      <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="md">
-        <Card className="p-4">
-          <Text size="xs" fw={700} c="dimmed" tt="uppercase" style={{ letterSpacing: "0.05em" }}>
-            {dict.caisse.totalRecettes}
-          </Text>
-          <Text size="xl" fw={900} className="mt-1" c="blue">
-            {formatCurrency(stats.monthTotal)}
-          </Text>
-        </Card>
-
-        <Card className="p-4">
-          <Text size="xs" fw={700} c="dimmed" tt="uppercase" style={{ letterSpacing: "0.05em" }}>
-            {dict.caisse.sortiesCaisse}
-          </Text>
-          <Text size="xl" fw={900} className="mt-1" c="red">
-            - {formatCurrency(totalMonthSorties)}
-          </Text>
-        </Card>
-
-        <Card className="p-4">
-          <Text size="xs" fw={700} c="dimmed" tt="uppercase" style={{ letterSpacing: "0.05em" }}>
-            {dict.caisse.soldeNet}
-          </Text>
-          <Text
-            size="xl"
-            fw={900}
-            className="mt-1"
-            style={{
-              color: netMonthCaisse >= 0 ? "#059669" : "#dc2626",
-            }}
-          >
-            {formatCurrency(netMonthCaisse)}
-          </Text>
-        </Card>
-      </SimpleGrid>
+      {/* Dynamic 3-KPI Summary Strip */}
+      <div
+        className="motion-enter grid grid-cols-1 gap-3.5 sm:grid-cols-3"
+        style={{ ["--stagger-delay" as string]: "90ms" }}
+      >
+        <KpiTile
+          variant="featured"
+          label={dict.caisse.soldeNet}
+          value={formatCurrency(netMonthCaisse)}
+          meta={
+            netMonthCaisse < 0
+              ? isAr ? "عجز شهري" : "Solde déficitaire"
+              : isAr ? "الصافي بعد المصاريف" : "Recettes nettes décaissées"
+          }
+        />
+        <KpiTile
+          label={dict.caisse.totalRecettes}
+          value={formatCurrency(stats.monthTotal)}
+          meta={`${branches.length} ${isAr ? "محلات" : branches.length > 1 ? "magasins" : "magasin"}`}
+        />
+        <KpiTile
+          label={dict.caisse.sortiesCaisse}
+          value={totalMonthSorties > 0 ? `- ${formatCurrency(totalMonthSorties)}` : formatCurrency(0)}
+          meta={`${sorties.length} ${isAr ? "مصروف" : sorties.length > 1 ? "dépenses" : "dépense"}`}
+        />
+      </div>
 
       {/* Main Tabbed Workflow */}
-      <CaisseTabsView
-        month={month}
-        branches={grid.branches}
-        table={grid.table}
-        sorties={sorties}
-        daySummary={daySummary}
-        systemSaleTotal={systemSaleTotal}
-        initialTab={params.tab || "cloture"}
-        initialBranchId={selectedBranchId}
-        initialDate={date}
-        chartsDaily={stats.daily}
-        chartsMonthlyByBranch={stats.monthlyByBranch}
-        pivot={stats.pivot}
-        paymentMethods={stats.paymentMethods}
-        sortiesTotal={stats.sortiesTotal}
-        netCaisse={stats.netCaisse}
-        bestDay={stats.bestDay}
-        avgDaily={stats.avgDaily}
-        bestBranch={stats.bestBranch}
-      />
+      <div className="motion-enter" style={{ ["--stagger-delay" as string]: "135ms" }}>
+        <CaisseTabsView
+          month={month}
+          branches={grid.branches}
+          table={grid.table}
+          sorties={sorties}
+          daySummary={daySummary}
+          systemSaleTotal={systemSaleTotal}
+          initialTab={params.tab || "cloture"}
+          initialBranchId={selectedBranchId}
+          initialDate={date}
+          chartsDaily={stats.daily}
+          chartsMonthlyByBranch={stats.monthlyByBranch}
+          pivot={stats.pivot}
+          paymentMethods={stats.paymentMethods}
+          sortiesTotal={stats.sortiesTotal}
+          netCaisse={stats.netCaisse}
+          bestDay={stats.bestDay}
+          avgDaily={stats.avgDaily}
+          bestBranch={stats.bestBranch}
+        />
+      </div>
     </div>
   );
 }

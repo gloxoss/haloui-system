@@ -4660,7 +4660,7 @@ export function saveExchangeRate(
   const db = getDb();
   const code = input.code.trim().toUpperCase();
   const nom = input.nom.trim();
-  const nomAr = input.nom_ar?.trim() || nom;
+  const nomAr = input.nom_ar?.trim() || "";
   const symbole = input.symbole?.trim() || code;
   const taux = Number(input.taux) > 0 ? Number(input.taux) : 1.0;
   const tauxAchat = Number(input.taux_achat) > 0 ? Number(input.taux_achat) : Math.round(taux * 0.99 * 10000) / 10000;
@@ -4678,7 +4678,7 @@ export function saveExchangeRate(
     )
     ON CONFLICT(company_id, code) DO UPDATE SET
       nom = excluded.nom,
-      nom_ar = excluded.nom_ar,
+      nom_ar = COALESCE(NULLIF(excluded.nom_ar, ''), exchange_rates.nom_ar),
       symbole = excluded.symbole,
       taux = excluded.taux,
       taux_achat = excluded.taux_achat,

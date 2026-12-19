@@ -342,9 +342,11 @@ function migrateDatabase(db: Database.Database) {
     `);
   }
 
+  ensureColumnExists(db, "documents", "company_id", "INTEGER DEFAULT 1");
   const documentsTableInfo = db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='documents'").get() as { sql?: string } | undefined;
   if (documentsTableInfo?.sql && documentsTableInfo.sql.includes("UNIQUE (type, numero)")) {
     db.exec(`
+      DROP TABLE IF EXISTS documents_new;
       CREATE TABLE documents_new (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         company_id INTEGER DEFAULT 1,
@@ -1867,8 +1869,11 @@ function seedInventairesAndLotsIfEmpty(db: Database.Database, actorId: number) {
     )
   `);
 
+  const findProd = db.prepare("SELECT id FROM produits WHERE company_id = ? AND ref = ? LIMIT 1");
   for (const p of additionalProducts) {
-    insertProd.run({ ...p, actorId });
+    if (!findProd.get(p.company_id, p.ref)) {
+      insertProd.run({ ...p, actorId });
+    }
   }
 
   // Branch IDs

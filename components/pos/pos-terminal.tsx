@@ -1,76 +1,47 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import * as React from "react";
+import Link from "next/link";
 import {
-  ActionIcon,
-  Badge,
-  Button,
-  Card,
-  Divider,
-  Group,
-  Modal,
-  NumberInput,
-  Paper,
-  ScrollArea,
-  SegmentedControl,
-  Select,
-  SimpleGrid,
-  Stack,
-  Table,
-  Tabs,
-  Text,
-  TextInput,
-  ThemeIcon,
-  Title,
-  Tooltip,
-  Menu,
-} from "@mantine/core";
-import {
-  AlertCircle,
-  Award,
+  ArrowLeft,
+  ArrowLeftRight,
   Banknote,
   Barcode,
   Check,
   CheckCircle2,
-  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Clock,
-  Coins,
+  Coffee,
   CreditCard,
   Delete,
-  DollarSign,
   Droplets,
-  FileSpreadsheet,
   FileText,
   Fuel,
   Gift,
+  Image as ImageIcon,
   Layers,
   Lock,
-  Maximize2,
-  Minimize2,
+  MessageSquare,
   Minus,
-  Package,
+  PauseCircle,
   Percent,
+  PieChart,
   Plus,
   Printer,
-  QrCode,
-  Receipt,
-  RefreshCw,
   RotateCcw,
   Scale,
   Search,
-  ShoppingCart,
-  SlidersHorizontal,
+  Settings,
+  ShoppingBag,
   Sparkles,
-  Split,
-  Store,
   Tag,
   Trash2,
-  Undo2,
   User,
-  UserCheck,
-  UserRound,
   Utensils,
-  Coffee,
+  Volume2,
+  VolumeX,
+  Wallet,
   Wifi,
   WifiOff,
   Wrench,
@@ -80,17 +51,24 @@ import {
 import {
   enregistrerTicketCaisseAction,
   synchroniserTicketsHorsLigneAction,
-  validerBonAchatAction,
 } from "@/app/actions";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   type CaisseModeReglement,
   type CaisseSessionRecord,
   type CaisseTicketRecord,
   type OfflineTicketRecord,
   type PaiementPartiel,
-  type RapportZData,
 } from "@/lib/types";
-import { formatNumber } from "@/lib/utils";
+import { cn, formatNumber } from "@/lib/utils";
 import { parseScaleBarcode } from "@/lib/scale-barcode";
 import {
   enqueueOfflineTicket,
@@ -100,8 +78,20 @@ import {
   removeOfflineTicket,
   saveOfflineCatalog,
 } from "@/lib/pos-offline";
+import {
+  isPosSoundEnabled,
+  playPosAddSound,
+  playPosRemoveSound,
+  playPosSuccessSound,
+  setPosSoundEnabled,
+} from "@/lib/pos-sound";
+import { Modal } from "@mantine/core";
 import { BalanceModal } from "./balance-modal";
 import { MouvementCaisseModal } from "./mouvement-caisse-modal";
+import {
+  PosSettlementDrawer,
+  type PosTenderMethod,
+} from "./pos-settlement-drawer";
 import { RetourModal } from "./retour-modal";
 import { SessionClotureModal } from "./session-cloture-modal";
 import { SessionOuvertureModal } from "./session-ouverture-modal";
@@ -123,69 +113,8 @@ export interface PosProductItem {
   image_url?: string;
 }
 
-// Génère un monogramme clair de 2 lettres pour les articles sans photo
-function getProductMonogram(designation: string, ref: string): string {
-  const clean = (designation || "").replace(/[^a-zA-Z0-9\s]/g, " ").trim();
-  const words = clean.split(/\s+/).filter(Boolean);
-  if (words.length >= 2) {
-    return (words[0][0] + words[1][0]).toUpperCase();
-  }
-  if (words.length === 1 && words[0].length >= 2) {
-    return words[0].slice(0, 2).toUpperCase();
-  }
-  return (ref || "PR").slice(0, 2).toUpperCase();
-}
-
-// Thème visuel subtil selon la catégorie pour cartes sans photo
-function getCategoryVisualTheme(cat: string): {
-  gradient: string;
-  badgeBg: string;
-  badgeText: string;
-} {
-  const c = (cat || "").toLowerCase();
-  if (c.includes("boisson") || c.includes("alimentaire") || c.includes("frais")) {
-    return {
-      gradient: "from-emerald-50 via-teal-50 to-emerald-100/70",
-      badgeBg: "bg-emerald-50 text-emerald-800 border-emerald-200",
-      badgeText: "text-emerald-700",
-    };
-  }
-  if (c.includes("café") || c.includes("epicerie") || c.includes("épicerie")) {
-    return {
-      gradient: "from-amber-50 via-yellow-50 to-orange-100/70",
-      badgeBg: "bg-amber-50 text-amber-800 border-amber-200",
-      badgeText: "text-amber-700",
-    };
-  }
-  if (c.includes("carburant") || c.includes("fuel")) {
-    return {
-      gradient: "from-sky-50 via-cyan-50 to-blue-100/70",
-      badgeBg: "bg-sky-50 text-sky-800 border-sky-200",
-      badgeText: "text-sky-700",
-    };
-  }
-  if (c.includes("lubrifiant") || c.includes("huile") || c.includes("vidange")) {
-    return {
-      gradient: "from-blue-50 via-indigo-50 to-blue-100/70",
-      badgeBg: "bg-blue-50 text-blue-800 border-blue-200",
-      badgeText: "text-blue-700",
-    };
-  }
-  if (c.includes("auto") || c.includes("batterie") || c.includes("pièce") || c.includes("piece")) {
-    return {
-      gradient: "from-purple-50 via-violet-50 to-pink-100/70",
-      badgeBg: "bg-purple-50 text-purple-800 border-purple-200",
-      badgeText: "text-purple-700",
-    };
-  }
-  return {
-    gradient: "from-slate-50 via-gray-50 to-indigo-50/70",
-    badgeBg: "bg-slate-100 text-slate-800 border-slate-200",
-    badgeText: "text-slate-700",
-  };
-}
-
-interface CartItem {
+interface CartLine {
+  key: string;
   produitId?: number;
   ref: string;
   designation: string;
@@ -194,16 +123,132 @@ interface CartItem {
   quantite: number;
   tvaRate: number;
   remisePourcent: number;
+  note?: string;
+  comped?: boolean;
 }
+
+type ServiceMode = "comptoir" | "emporter" | "livraison";
 
 interface HeldTicket {
   id: string;
   label: string;
+  serviceMode: ServiceMode;
   clientId: number | null;
   clientNom: string;
-  commercialId?: number | null;
-  items: CartItem[];
-  remiseGlobale: number;
+  commercialId: number | null;
+  items: CartLine[];
+  remisePercent: number;
+  createdAt: string;
+}
+
+type PosGridCols = 4 | 5 | 6 | 8 | 10;
+
+interface PosLayoutConfig {
+  gridCols: PosGridCols;
+  tileSize: "compact" | "standard" | "large";
+  categoryRows: 1 | 2 | 3;
+  categorySize: "md" | "lg" | "xl";
+  showPhotos: boolean;
+  showItemIds: boolean;
+  showNumpad: boolean;
+  ticketSide: "right" | "left";
+  ticketWidth: number;
+  categorySectionHeight: number;
+  numpadHeight: number;
+}
+
+const DEFAULT_CONFIG: PosLayoutConfig = {
+  gridCols: 6,
+  tileSize: "standard",
+  categoryRows: 1,
+  categorySize: "md",
+  showPhotos: false,
+  showItemIds: true,
+  showNumpad: true,
+  ticketSide: "right",
+  ticketWidth: 420,
+  categorySectionHeight: 68,
+  numpadHeight: 224,
+};
+
+const CONFIG_STORAGE_KEY = "haloui_pos_playground_config_v1";
+
+function loadPosConfig(): PosLayoutConfig {
+  if (typeof window === "undefined") return DEFAULT_CONFIG;
+  try {
+    const raw = window.localStorage.getItem(CONFIG_STORAGE_KEY);
+    if (!raw) return DEFAULT_CONFIG;
+    return { ...DEFAULT_CONFIG, ...JSON.parse(raw) };
+  } catch {
+    return DEFAULT_CONFIG;
+  }
+}
+
+const GRID_COL_CLASSES: Record<PosGridCols, string> = {
+  4: "grid-cols-2 sm:grid-cols-3 md:grid-cols-4",
+  5: "grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5",
+  6: "grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6",
+  8: "grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8",
+  10: "grid-cols-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-8 xl:grid-cols-10",
+};
+
+const TILE_HEIGHT_CLASSES: Record<PosLayoutConfig["tileSize"], string> = {
+  compact: "min-h-[72px] p-2",
+  standard: "min-h-[92px] p-2.5",
+  large: "min-h-[116px] p-3",
+};
+
+const CATEGORY_SIZE_CLASSES: Record<PosLayoutConfig["categorySize"], string> = {
+  md: "h-10 text-xs",
+  lg: "h-12 text-[13px]",
+  xl: "h-14 text-sm",
+};
+
+const QUICK_NOTE_PRESETS = [
+  "Emballage cadeau",
+  "Sans ticket prix",
+  "À livrer",
+  "Client fidèle",
+  "Urgent",
+  "Vérifié",
+];
+
+function getCategoryIcon(cat: string) {
+  const c = (cat || "").toLowerCase();
+  if (cat === "all") return Layers;
+  if (c.includes("carb") || c.includes("fuel") || c.includes("gazole") || c.includes("essence"))
+    return Fuel;
+  if (c.includes("lubrif") || c.includes("huile") || c.includes("vidange")) return Droplets;
+  if (c.includes("batt") || c.includes("élec")) return Zap;
+  if (c.includes("boiss") || c.includes("alim") || c.includes("snack") || c.includes("épic"))
+    return Utensils;
+  if (c.includes("café") || c.includes("thé")) return Coffee;
+  if (c.includes("auto") || c.includes("pièce") || c.includes("outil")) return Wrench;
+  if (c.includes("serv") || c.includes("lavage")) return Sparkles;
+  return Tag;
+}
+
+function getServiceLabel(mode: ServiceMode): string {
+  if (mode === "comptoir") return "Comptoir";
+  if (mode === "emporter") return "À emporter";
+  return "Livraison";
+}
+
+function makeEmptyTicket(index: number, mode: ServiceMode = "comptoir"): HeldTicket {
+  return {
+    id: `ticket-${Date.now()}-${index}`,
+    label: `Ticket #${index}`,
+    serviceMode: mode,
+    clientId: null,
+    clientNom: "Client Comptoir",
+    commercialId: null,
+    items: [],
+    remisePercent: 0,
+    createdAt: new Date().toLocaleTimeString("fr-FR", {
+      hour: "2-digit",
+      minute: "2-digit",
+    }),
+  };
 }
 
 interface PosTerminalProps {
@@ -232,2324 +277,2380 @@ export function PosTerminal({
   branches,
   products,
   clients,
-  commerciaux,
+  commerciaux = [],
   companyName,
   currentUserId,
   currentUserName,
 }: PosTerminalProps) {
-  // --- SESSION DE CAISSE ---
-  const [activeSession, setActiveSession] = useState<CaisseSessionRecord | null>(initialSession);
-  const [isOuvertureModalOpen, setIsOuvertureModalOpen] = useState(!initialSession);
-  const [isClotureModalOpen, setIsClotureModalOpen] = useState(false);
-  const [isMouvementModalOpen, setIsMouvementModalOpen] = useState(false);
+  void currentUserId;
 
-  // --- BRANCH ACTIVE ---
-  const [selectedBranchId, setSelectedBranchId] = useState<number>(
+  // --- SESSION & BRANCH ---
+  const [activeSession, setActiveSession] = useStateOrDefault(initialSession);
+  const [selectedBranchId, setSelectedBranchId] = React.useState<number>(
     initialSession?.branch_id || branches[0]?.id || 1
   );
+  const activeBranchName =
+    branches.find((b) => b.id === selectedBranchId)?.name || companyName;
 
-  // --- PLEIN ÉCRAN ---
-  const [isFullscreen, setIsFullscreen] = useState(false);
+  // --- CLOCK & TOAST ---
+  const [now, setNow] = React.useState<Date>(() => new Date());
+  const [toastMsg, setToastMsg] = React.useState<{
+    text: string;
+    tone: "info" | "success" | "warning" | "error";
+  } | null>(null);
+  const toastTimerRef = React.useRef<number | null>(null);
 
-  // --- HORLOGE TEMPS RÉEL ---
-  const [currentTime, setCurrentTime] = useState("");
-  useEffect(() => {
-    const updateTime = () => {
-      const now = new Date();
-      setCurrentTime(
-        now.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", second: "2-digit" })
-      );
-    };
-    updateTime();
-    const interval = setInterval(updateTime, 1000);
-    return () => clearInterval(interval);
+  const toast = React.useCallback(
+    (
+      text: string,
+      tone: "info" | "success" | "warning" | "error" = "info"
+    ) => {
+      setToastMsg({ text, tone });
+      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+      toastTimerRef.current = window.setTimeout(() => {
+        setToastMsg(null);
+      }, 2600);
+    },
+    []
+  );
+
+  React.useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 30_000);
+    return () => window.clearInterval(timer);
   }, []);
 
-  // --- TICKETS MULTIPLES (EN ATTENTE) ---
-  const [tickets, setTickets] = useState<HeldTicket[]>([
-    {
-      id: "ticket-1",
-      label: "Ticket 1 (Comptoir)",
-      clientId: null,
-      clientNom: "Client Comptoir",
-      commercialId: null,
-      items: [],
-      remiseGlobale: 0,
-    },
-  ]);
-  const [activeTicketId, setActiveTicketId] = useState<string>("ticket-1");
+  // --- LAYOUT CONFIG (Saved in localStorage) ---
+  const [config, setConfig] = React.useState<PosLayoutConfig>(DEFAULT_CONFIG);
+  const [soundOn, setSoundOn] = React.useState<boolean>(true);
+  const [mobileView, setMobileView] = React.useState<"menu" | "cart">("menu");
 
-  const currentTicket = useMemo(() => {
-    return tickets.find((t) => t.id === activeTicketId) || tickets[0];
-  }, [tickets, activeTicketId]);
+  React.useEffect(() => {
+    setConfig(loadPosConfig());
+    setSoundOn(isPosSoundEnabled());
+  }, []);
 
-  // --- SÉLECTION LIGNE DU PANIER (POUR NUMPAD) ---
-  const [selectedLineIndex, setSelectedLineIndex] = useState<number | null>(null);
-  const [numpadTarget, setNumpadTarget] = useState<"qty" | "discount" | "tender">("qty");
-  const [numpadBuffer, setNumpadBuffer] = useState<string>("");
-
-  // --- RECHERCHE ET DOUCHETTE CODE-BARRES ---
-  const [searchQuery, setSearchQuery] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState<string>("all");
-  const [barcodeScanSuccess, setBarcodeScanSuccess] = useState(false);
-  const searchInputRef = useRef<HTMLInputElement>(null);
-
-  // --- MODALE DE PAIEMENT & ENCAISSEMENT ---
-  const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
-  const [paymentMode, setPaymentMode] = useState<CaisseModeReglement>("especes");
-  const [tenderAmount, setTenderAmount] = useState<number | string>("");
-  const [isSubmittingTicket, setIsSubmittingTicket] = useState(false);
-  const [lastCompletedTicket, setLastCompletedTicket] = useState<CaisseTicketRecord | null>(null);
-  const [showSuccessModal, setShowSuccessModal] = useState(false);
-
-  // --- MULTI-PAIEMENTS (RÈGLEMENTS MIXTES) ---
-  const [splitPayments, setSplitPayments] = useState<PaiementPartiel[]>([]);
-  const [splitModeDraft, setSplitModeDraft] = useState<"especes" | "carte" | "bon_achat" | "cheque" | "virement">("carte");
-  const [splitMontantDraft, setSplitMontantDraft] = useState<number | string>("");
-  const [splitRefDraft, setSplitRefDraft] = useState<string>("");
-  const [bonAchatReference, setBonAchatReference] = useState<string>("");
-
-  // --- BALANCE CONNECTÉE & PRODUITS AU POIDS ---
-  const [isBalanceModalOpen, setIsBalanceModalOpen] = useState<boolean>(false);
-  const [balanceTargetProduct, setBalanceTargetProduct] = useState<PosProductItem | null>(null);
-  const [scaleBarcodeScanNotice, setScaleBarcodeScanNotice] = useState<string>("");
-
-  // --- GESTION DES RETOURS & BONS D'ACHAT ---
-  const [isRetourModalOpen, setIsRetourModalOpen] = useState(false);
-  const [bonAchatCheckStatus, setBonAchatCheckStatus] = useState<{
-    loading: boolean;
-    checkedCode?: string;
-    valid?: boolean;
-    message?: string;
-    montantRestant?: number;
-    clientNom?: string;
-  }>({ loading: false });
-
-  // --- MODE HORS-LIGNE (OFFLINE FIRST PWA) ---
-  const [isOnline, setIsOnline] = useState<boolean>(true);
-  const [queuedOfflineCount, setQueuedOfflineCount] = useState<number>(0);
-  const [isSyncingOffline, setIsSyncingOffline] = useState<boolean>(false);
-  const [syncNotice, setSyncNotice] = useState<string>("");
-
-  // Initialisation Réseau, Service Worker et Cache Catalogue Hors-Ligne
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-
-    setIsOnline(navigator.onLine);
-
-    const handleOnline = () => {
-      setIsOnline(true);
-      // Synchronisation automatique en tâche de fond dès le retour d'Internet
-      handleSyncOfflineTickets();
-    };
-    const handleOffline = () => {
-      setIsOnline(false);
-    };
-
-    window.addEventListener("online", handleOnline);
-    window.addEventListener("offline", handleOffline);
-
-    // Enregistrement PWA Service Worker
-    registerPosServiceWorker();
-
-    // Mise en cache locale IndexedDB du catalogue pour recherche et pesée hors-ligne
-    if (products && products.length > 0) {
-      saveOfflineCatalog(products);
-    }
-
-    // Calcul initial des tickets en attente de synchronisation
-    getOfflineQueueCount().then((count) => setQueuedOfflineCount(count));
-
-    return () => {
-      window.removeEventListener("online", handleOnline);
-      window.removeEventListener("offline", handleOffline);
-    };
-  }, [products]);
-
-  // Extraire les catégories uniques
-  const categories = useMemo(() => {
-    const set = new Set<string>();
-    products.forEach((p) => {
-      if (p.categorie) set.add(p.categorie);
+  const updateConfig = <K extends keyof PosLayoutConfig>(
+    key: K,
+    value: PosLayoutConfig[K]
+  ) => {
+    setConfig((prev) => {
+      const next = { ...prev, [key]: value };
+      try {
+        window.localStorage.setItem(CONFIG_STORAGE_KEY, JSON.stringify(next));
+      } catch {}
+      return next;
     });
-    return Array.from(set).sort();
-  }, [products]);
-
-  // Compter les articles par catégorie pour affichage dynamique
-  const categoryCounts = useMemo(() => {
-    const counts: Record<string, number> = {};
-    products.forEach((p) => {
-      const cat = p.categorie || "Général";
-      counts[cat] = (counts[cat] || 0) + 1;
-    });
-    return counts;
-  }, [products]);
-
-  // Icône et couleur visuelle thématique par catégorie de produit
-  const getCategoryIcon = (categoryName: string) => {
-    const c = (categoryName || "").toLowerCase();
-    if (c.includes("alim") || c.includes("boiss") || c.includes("nourr") || c.includes("épic") || c.includes("snack")) {
-      return <Utensils size={13} className="text-amber-400" />;
-    }
-    if (c.includes("café") || c.includes("thé") || c.includes("pause")) {
-      return <Coffee size={13} className="text-amber-300" />;
-    }
-    if (c.includes("carb") || c.includes("essence") || c.includes("gazole") || c.includes("fioul") || c.includes("énergie")) {
-      return <Fuel size={13} className="text-emerald-400" />;
-    }
-    if (c.includes("lubrif") || c.includes("huile") || c.includes("liquide") || c.includes("graiss")) {
-      return <Droplets size={13} className="text-sky-400" />;
-    }
-    if (c.includes("batt") || c.includes("élec")) {
-      return <Zap size={13} className="text-yellow-400" />;
-    }
-    if (c.includes("équip") || c.includes("outil") || c.includes("pièce") || c.includes("méc")) {
-      return <Wrench size={13} className="text-blue-400" />;
-    }
-    if (c.includes("serv") || c.includes("lavage") || c.includes("entretien")) {
-      return <Sparkles size={13} className="text-purple-400" />;
-    }
-    return <Tag size={13} className="text-indigo-400" />;
   };
 
-  // Filtrer les produits
-  const filteredProducts = useMemo(() => {
+  const resetConfig = () => {
+    setConfig(DEFAULT_CONFIG);
+    try {
+      window.localStorage.setItem(
+        CONFIG_STORAGE_KEY,
+        JSON.stringify(DEFAULT_CONFIG)
+      );
+    } catch {}
+    toast("Disposition réinitialisée", "info");
+  };
+
+  // --- RESIZE HANDLES ---
+  const startResize = (
+    kind: "ticketWidth" | "categoryHeight" | "numpadHeight",
+    e: React.PointerEvent
+  ) => {
+    e.preventDefault();
+    const startX = e.clientX;
+    const startY = e.clientY;
+    const startVal =
+      kind === "ticketWidth"
+        ? config.ticketWidth
+        : kind === "categoryHeight"
+        ? config.categorySectionHeight
+        : config.numpadHeight;
+    const prevUserSelect = document.body.style.userSelect;
+    document.body.style.userSelect = "none";
+
+    const onMove = (ev: PointerEvent) => {
+      if (kind === "ticketWidth") {
+        const dx = ev.clientX - startX;
+        const raw = config.ticketSide === "left" ? startVal + dx : startVal - dx;
+        updateConfig("ticketWidth", Math.round(Math.max(320, Math.min(620, raw))));
+      } else if (kind === "categoryHeight") {
+        const dy = ev.clientY - startY;
+        updateConfig(
+          "categorySectionHeight",
+          Math.round(Math.max(56, Math.min(180, startVal - dy)))
+        );
+      } else {
+        const dy = ev.clientY - startY;
+        updateConfig(
+          "numpadHeight",
+          Math.round(Math.max(175, Math.min(340, startVal - dy)))
+        );
+      }
+    };
+
+    const onUp = () => {
+      document.body.style.userSelect = prevUserSelect;
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+    };
+
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+  };
+
+  // --- OFFLINE / PWA ---
+  const [isOnline, setIsOnline] = React.useState<boolean>(true);
+  const [queuedOfflineCount, setQueuedOfflineCount] = React.useState<number>(0);
+  const [isSyncingOffline, setIsSyncingOffline] = React.useState<boolean>(false);
+
+  const handleSyncOfflineTickets = React.useCallback(async () => {
+    if (isSyncingOffline || !navigator.onLine) return;
+    setIsSyncingOffline(true);
+    try {
+      const queued = await getQueuedOfflineTickets();
+      if (queued.length === 0) {
+        setQueuedOfflineCount(0);
+        return;
+      }
+      const res = await synchroniserTicketsHorsLigneAction(queued, selectedBranchId);
+      if (res?.success) {
+        for (const t of queued) {
+          await removeOfflineTicket(t.offlineId);
+        }
+        setQueuedOfflineCount(0);
+        toast(`${queued.length} ticket(s) hors-ligne synchronisé(s)`, "success");
+      }
+    } catch {
+      // keep queued for next retry
+    } finally {
+      setIsSyncingOffline(false);
+    }
+  }, [isSyncingOffline, selectedBranchId, toast]);
+
+  React.useEffect(() => {
+    if (typeof window === "undefined") return;
+    setIsOnline(navigator.onLine);
+    const onOnline = () => {
+      setIsOnline(true);
+      void handleSyncOfflineTickets();
+    };
+    const onOffline = () => setIsOnline(false);
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
+    registerPosServiceWorker();
+    if (products.length > 0) saveOfflineCatalog(products);
+    getOfflineQueueCount().then(setQueuedOfflineCount).catch(() => {});
+    return () => {
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
+    };
+  }, [products, handleSyncOfflineTickets]);
+
+  // --- MULTI-TICKETS (HELD ORDERS / EN COURS) ---
+  const [ticketCounter, setTicketCounter] = React.useState<number>(2);
+  const [tickets, setTickets] = React.useState<HeldTicket[]>(() => [
+    makeEmptyTicket(1, "comptoir"),
+  ]);
+  const [activeTicketId, setActiveTicketId] = React.useState<string>(
+    () => tickets[0].id
+  );
+  const [lastPaidItems, setLastPaidItems] = React.useState<CartLine[]>([]);
+
+  const currentTicket = React.useMemo(
+    () => tickets.find((t) => t.id === activeTicketId) || tickets[0],
+    [tickets, activeTicketId]
+  );
+
+  const updateCurrentTicket = React.useCallback(
+    (updater: (t: HeldTicket) => HeldTicket) => {
+      setTickets((prev) =>
+        prev.map((t) => (t.id === currentTicket.id ? updater(t) : t))
+      );
+    },
+    [currentTicket.id]
+  );
+
+  // --- CATALOG STATE ---
+  const [selectedCategory, setSelectedCategory] = React.useState<string>("all");
+  const [categoryPage, setCategoryPage] = React.useState<number>(0);
+  const [searchQuery, setSearchQuery] = React.useState<string>("");
+  const [barcodeFlash, setBarcodeFlash] = React.useState<boolean>(false);
+  const searchInputRef = React.useRef<HTMLInputElement>(null);
+
+  // --- CART / NUMPAD / MODES ---
+  const [selectedLineKey, setSelectedLineKey] = React.useState<string | null>(null);
+  const [numpadBuffer, setNumpadBuffer] = React.useState<string>("");
+  const [negativeMode, setNegativeMode] = React.useState<boolean>(false);
+
+  // --- MODALS ---
+  const [ouvertureOpen, setOuvertureOpen] = React.useState<boolean>(!initialSession);
+  const [clotureOpen, setClotureOpen] = React.useState<boolean>(false);
+  const [mouvementOpen, setMouvementOpen] = React.useState<boolean>(false);
+  const [retourOpen, setRetourOpen] = React.useState<boolean>(false);
+  const [balanceOpen, setBalanceOpen] = React.useState<boolean>(false);
+  const [balanceProduct, setBalanceProduct] =
+    React.useState<PosProductItem | null>(null);
+  const [settlementOpen, setSettlementOpen] = React.useState<boolean>(false);
+  const [settlementMethod, setSettlementMethod] =
+    React.useState<PosTenderMethod>("especes");
+  const [settlementInitialCash, setSettlementInitialCash] = React.useState<
+    number | null
+  >(null);
+  const [submitting, setSubmitting] = React.useState<boolean>(false);
+  const [runningOrdersOpen, setRunningOrdersOpen] = React.useState<boolean>(false);
+  const [functionsOpen, setFunctionsOpen] = React.useState<boolean>(false);
+  const [customizeOpen, setCustomizeOpen] = React.useState<boolean>(false);
+  const [discountOpen, setDiscountOpen] = React.useState<boolean>(false);
+  const [noteOpen, setNoteOpen] = React.useState<boolean>(false);
+  const [noteDraft, setNoteDraft] = React.useState<string>("");
+  const [lastCompletedTicket, setLastCompletedTicket] =
+    React.useState<CaisseTicketRecord | null>(null);
+  const [receiptOpen, setReceiptOpen] = React.useState<boolean>(false);
+
+  // --- DERIVED CATALOG ---
+  const categories = React.useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const p of products) {
+      const cat = p.categorie || "Général";
+      counts[cat] = (counts[cat] || 0) + 1;
+    }
+    return [
+      { id: "all", name: "Tous", count: products.length },
+      ...Object.keys(counts)
+        .sort()
+        .map((name) => ({ id: name, name, count: counts[name] })),
+    ];
+  }, [products]);
+
+  const categoryPageSize = 5 * config.categoryRows;
+  const maxCategoryPage = Math.max(
+    0,
+    Math.ceil(categories.length / categoryPageSize) - 1
+  );
+  const pagedCategories = React.useMemo(() => {
+    const start = categoryPage * categoryPageSize;
+    return categories.slice(start, start + categoryPageSize);
+  }, [categories, categoryPage, categoryPageSize]);
+
+  const filteredProducts = React.useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
     return products.filter((p) => {
-      const matchCat =
-        selectedCategory === "all" || !selectedCategory || p.categorie === selectedCategory;
-      const matchSearch =
-        !searchQuery.trim() ||
-        p.designation.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        p.ref.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (p.code_barre && p.code_barre.toLowerCase().includes(searchQuery.toLowerCase())) ||
-        ((p as any).code_plu && String((p as any).code_plu).includes(searchQuery.trim()));
-      return matchCat && matchSearch;
+      if (selectedCategory !== "all" && (p.categorie || "Général") !== selectedCategory) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        p.designation.toLowerCase().includes(q) ||
+        p.ref.toLowerCase().includes(q) ||
+        (p.code_barre && p.code_barre.toLowerCase().includes(q)) ||
+        String(p.id) === q ||
+        (p.code_plu && String(p.code_plu).includes(q))
+      );
     });
   }, [products, selectedCategory, searchQuery]);
 
-  // --- TOTAUX FINANCIERS DU TICKET EN COURS ---
-  const ticketTotals = useMemo(() => {
+  // --- CART CALCULATIONS ---
+  const cartQtyByProduct = React.useMemo(() => {
+    const map: Record<number, number> = {};
+    for (const l of currentTicket.items) {
+      if (l.produitId) map[l.produitId] = (map[l.produitId] || 0) + l.quantite;
+    }
+    return map;
+  }, [currentTicket.items]);
+
+  const totals = React.useMemo(() => {
     let ht = 0;
     let ttc = 0;
-    currentTicket.items.forEach((item) => {
-      const lineTotalTtc =
-        item.quantite * item.prixUnitaireTtc * (1 - (item.remisePourcent || 0) / 100);
-      const lineTotalHt =
-        item.quantite * item.prixUnitaireHt * (1 - (item.remisePourcent || 0) / 100);
-      ttc += lineTotalTtc;
-      ht += lineTotalHt;
-    });
-
-    const netTtc = Math.max(0, Math.round((ttc - currentTicket.remiseGlobale) * 100) / 100);
-    const netHt = Math.max(0, Math.round((ht - currentTicket.remiseGlobale) * 100) / 100);
-    const tva = Math.max(0, Math.round((netTtc - netHt) * 100) / 100);
-
+    let count = 0;
+    for (const l of currentTicket.items) {
+      count += l.quantite;
+      if (l.comped) continue;
+      const factor = 1 - (l.remisePourcent || 0) / 100;
+      ht += l.quantite * l.prixUnitaireHt * factor;
+      ttc += l.quantite * l.prixUnitaireTtc * factor;
+    }
+    const remiseAmount = Number(
+      ((ttc * currentTicket.remisePercent) / 100).toFixed(2)
+    );
+    const remiseHt = Number(
+      ((ht * currentTicket.remisePercent) / 100).toFixed(2)
+    );
+    const netTtc = Math.max(0, Number((ttc - remiseAmount).toFixed(2)));
+    const netHt = Math.max(0, Number((ht - remiseHt).toFixed(2)));
+    const tva = Math.max(0, Number((netTtc - netHt).toFixed(2)));
     return {
-      brutTtc: Math.round(ttc * 100) / 100,
+      brutTtc: Number(ttc.toFixed(2)),
+      remiseAmount,
       totalHt: netHt,
       totalTva: tva,
       totalTtc: netTtc,
-      totalItems: currentTicket.items.reduce((sum, item) => sum + item.quantite, 0),
+      totalItems: Number(count.toFixed(3)),
     };
   }, [currentTicket]);
 
-  // Calcul du rendu de monnaie en mode Espèces (modale)
-  const changeDue = useMemo(() => {
-    const tender = Number(tenderAmount) || 0;
-    return Math.max(0, Math.round((tender - ticketTotals.totalTtc) * 100) / 100);
-  }, [tenderAmount, ticketTotals.totalTtc]);
+  const heldWithItemsCount = tickets.filter((t) => t.items.length > 0).length;
 
-  // --- ACTIONS RAPIDES D'ENCAISSEMENT ESPÈCES DIRECT & LIVE TIROIR ---
-  const [quickCashTender, setQuickCashTender] = useState<number | "exact" | null>(null);
-  const [sessionCashAccumulated, setSessionCashAccumulated] = useState<number>(0);
+  // --- ADD / MODIFY CART ---
+  const addProductToCart = React.useCallback(
+    (prod: PosProductItem, qtyOverride?: number) => {
+      const typedQty = numpadBuffer
+        ? Math.max(0.001, parseFloat(numpadBuffer) || 1)
+        : 1;
+      const qty = qtyOverride ?? typedQty;
+      if (qtyOverride === undefined && numpadBuffer) setNumpadBuffer("");
 
-  // Fond initial & Espèces en caisse en temps réel
-  const fondInitial = activeSession?.fond_caisse_ouverture || 0;
-  const liveDrawerCash = useMemo(() => {
-    return (
-      fondInitial +
-      (activeSession?.total_especes || 0) +
-      (activeSession?.total_entrees || 0) -
-      (activeSession?.total_sorties || 0) +
-      sessionCashAccumulated
-    );
-  }, [activeSession, fondInitial, sessionCashAccumulated]);
-
-  // Rendu de monnaie instantané pour l'action rapide en espèces sur le panneau principal
-  const quickChangeDue = useMemo(() => {
-    if (quickCashTender === null) return null;
-    if (quickCashTender === "exact") return 0;
-    return Math.max(0, Math.round((quickCashTender - ticketTotals.totalTtc) * 100) / 100);
-  }, [quickCashTender, ticketTotals.totalTtc]);
-
-  // Calculs du Multi-Paiements
-  const totalSplitRegle = useMemo(() => {
-    return Math.round(splitPayments.reduce((sum, p) => sum + (Number(p.montant) || 0), 0) * 100) / 100;
-  }, [splitPayments]);
-
-  const remainingSplitDue = useMemo(() => {
-    return Math.max(0, Math.round((ticketTotals.totalTtc - totalSplitRegle) * 100) / 100);
-  }, [ticketTotals.totalTtc, totalSplitRegle]);
-
-  // --- GESTION DU PLEIN ÉCRAN ---
-  const toggleFullscreen = () => {
-    if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen().then(() => setIsFullscreen(true));
-    } else {
-      document.exitFullscreen().then(() => setIsFullscreen(false));
-    }
-  };
-
-  // --- AJOUT D'ARTICLE AU TICKET EN COURS ---
-  const handleAddProduct = (prod: PosProductItem, customQty?: number) => {
-    setTickets((prev) =>
-      prev.map((t) => {
-        if (t.id !== activeTicketId) return t;
-
-        const existingIdx = t.items.findIndex((item) => item.produitId === prod.id);
-        if (existingIdx >= 0) {
-          // Incrémenter la quantité
-          const updatedItems = [...t.items];
-          const newQty =
-            customQty !== undefined
-              ? Math.round((updatedItems[existingIdx].quantite + customQty) * 1000) / 1000
-              : updatedItems[existingIdx].quantite + 1;
-
-          updatedItems[existingIdx] = {
-            ...updatedItems[existingIdx],
-            quantite: newQty,
+      const key = `${prod.id}`;
+      updateCurrentTicket((t) => {
+        const idx = t.items.findIndex((i) => i.key === key && !i.comped && !i.note);
+        if (idx >= 0) {
+          const next = [...t.items];
+          next[idx] = {
+            ...next[idx],
+            quantite: Math.round((next[idx].quantite + qty) * 1000) / 1000,
           };
-          return { ...t, items: updatedItems };
-        } else {
-          // Nouvelle ligne
-          const qty = customQty !== undefined ? customQty : 1;
-          const newItem: CartItem = {
-            produitId: prod.id,
-            ref: prod.ref,
-            designation: prod.designation,
-            prixUnitaireHt: prod.prix_ht,
-            prixUnitaireTtc: prod.prix_ttc,
-            quantite: qty,
-            tvaRate: prod.tva_rate || 20,
-            remisePourcent: 0,
-          };
-          return { ...t, items: [...t.items, newItem] };
+          return { ...t, items: next };
         }
-      })
-    );
+        return {
+          ...t,
+          items: [
+            ...t.items,
+            {
+              key: `${key}-${Date.now()}`,
+              produitId: prod.id,
+              ref: prod.ref,
+              designation: prod.designation,
+              prixUnitaireHt: prod.prix_ht,
+              prixUnitaireTtc: prod.prix_ttc,
+              quantite: qty,
+              tvaRate: prod.tva_rate || 20,
+              remisePourcent: 0,
+            },
+          ],
+        };
+      });
+      setSelectedLineKey(key);
+      if (soundOn) playPosAddSound();
+    },
+    [numpadBuffer, updateCurrentTicket, soundOn]
+  );
+
+  const handleTileClick = (prod: PosProductItem) => {
+    if (negativeMode) {
+      updateCurrentTicket((t) => {
+        const idx = [...t.items]
+          .reverse()
+          .findIndex((l) => l.produitId === prod.id);
+        if (idx === -1) {
+          toast(`${prod.designation} absent du ticket`, "warning");
+          return t;
+        }
+        const realIdx = t.items.length - 1 - idx;
+        const target = t.items[realIdx];
+        if (target.quantite <= 1) {
+          return { ...t, items: t.items.filter((_, i) => i !== realIdx) };
+        }
+        const copy = [...t.items];
+        copy[realIdx] = { ...target, quantite: target.quantite - 1 };
+        return { ...t, items: copy };
+      });
+      if (soundOn) playPosRemoveSound();
+      return;
+    }
+
+    const isWeightItem =
+      prod.vendu_au_poids === 1 ||
+      ["kg", "g", "kilo", "vrac"].includes((prod.unite || "").toLowerCase());
+    if (isWeightItem && !numpadBuffer) {
+      setBalanceProduct(prod);
+      setBalanceOpen(true);
+      return;
+    }
+
+    addProductToCart(prod);
   };
 
-  // --- TRAITEMENT CENTRALISÉ DU SCAN CODE-BARRES / BALANCE ---
-  const processScannedCode = (rawCode: string) => {
-    const code = rawCode.trim();
-    if (!code) return;
+  // --- BARCODE / SCALE SCANNER ---
+  const processScannedCode = React.useCallback(
+    (rawCode: string) => {
+      const code = rawCode.trim();
+      if (!code) return;
 
-    // 1. Détection prioritaire code-barres balance EAN-13 GS1 (poids/prix variable 20-29)
-    const scaleRes = parseScaleBarcode(code, products);
-    if (scaleRes.isValidScaleBarcode && scaleRes.matchedProductId) {
-      const prod = products.find((p) => p.id === scaleRes.matchedProductId);
-      if (prod) {
-        const qty = scaleRes.calculatedQuantity || 1;
-        handleAddProduct(prod, qty);
-        setBarcodeScanSuccess(true);
-        setScaleBarcodeScanNotice(
-          scaleRes.type === "weight"
-            ? `⚖️ Balance : ${prod.designation} (${qty.toFixed(3)} kg)`
-            : `⚖️ Balance : ${prod.designation} (${formatNumber(scaleRes.priceDh || 0)} DH)`
-        );
-        setTimeout(() => {
-          setBarcodeScanSuccess(false);
-          setScaleBarcodeScanNotice("");
-        }, 2500);
-        if (searchInputRef.current) searchInputRef.current.value = "";
+      const scaleRes = parseScaleBarcode(code, products);
+      if (scaleRes.isValidScaleBarcode && scaleRes.matchedProductId) {
+        const prod = products.find((p) => p.id === scaleRes.matchedProductId);
+        if (prod) {
+          const qty = scaleRes.calculatedQuantity || 1;
+          addProductToCart(prod, qty);
+          setBarcodeFlash(true);
+          toast(`Balance · ${prod.designation} (${qty.toFixed(3)} kg)`, "success");
+          window.setTimeout(() => setBarcodeFlash(false), 1200);
+          setSearchQuery("");
+          return;
+        }
+      }
+
+      const matched = products.find(
+        (p) =>
+          (p.code_barre && p.code_barre.toLowerCase() === code.toLowerCase()) ||
+          p.ref.toLowerCase() === code.toLowerCase() ||
+          String(p.id) === code
+      );
+      if (matched) {
+        addProductToCart(matched, 1);
+        setBarcodeFlash(true);
+        toast(`Ajouté · ${matched.designation}`, "success");
+        window.setTimeout(() => setBarcodeFlash(false), 800);
         setSearchQuery("");
-        return;
       }
-    }
+    },
+    [products, addProductToCart, toast]
+  );
 
-    // 2. Recherche standard par code-barres exact ou référence
-    const matchedProd = products.find(
-      (p) =>
-        (p.code_barre && p.code_barre.toLowerCase() === code.toLowerCase()) ||
-        p.ref.toLowerCase() === code.toLowerCase()
-    );
-
-    if (matchedProd) {
-      handleAddProduct(matchedProd);
-      setBarcodeScanSuccess(true);
-      setTimeout(() => setBarcodeScanSuccess(false), 800);
-      if (searchInputRef.current) searchInputRef.current.value = "";
-      setSearchQuery("");
-    }
-  };
-
-  // --- ÉCOUTEUR GLOBAL DE SCANNER CODE-BARRES & RACCOURCIS CLAVIER ---
-  useEffect(() => {
-    let barcodeBuffer = "";
-    let lastKeyTime = Date.now();
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      // Raccourci F4 pour ouvrir la balance de pesage
-      if (e.key === "F4") {
-        e.preventDefault();
-        setBalanceTargetProduct(null);
-        setIsBalanceModalOpen(true);
-        return;
-      }
-
-      // Raccourci F8 pour règlement rapide en Espèces
-      if (e.key === "F8") {
-        e.preventDefault();
-        if (currentTicket.items.length > 0) {
-          handleOpenPayment("especes");
-        }
-        return;
-      }
-
-      // Raccourci F9 pour règlement rapide par Carte TPE
-      if (e.key === "F9") {
-        e.preventDefault();
-        if (currentTicket.items.length > 0) {
-          handleOpenPayment("carte");
-        }
-        return;
-      }
-
-      // Raccourci F2 pour créer un nouveau ticket
+  // Global keyboard shortcuts + scanner listener
+  React.useEffect(() => {
+    let buffer = "";
+    let lastTime = Date.now();
+    const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "F2") {
         e.preventDefault();
-        handleNewTicketTab();
+        handleHoldNewTicket();
         return;
       }
-
-      // Ne pas intercepter si l'utilisateur est dans un modal
+      if (e.key === "F4") {
+        e.preventDefault();
+        setBalanceProduct(null);
+        setBalanceOpen(true);
+        return;
+      }
+      if (e.key === "F8" && currentTicket.items.length > 0) {
+        e.preventDefault();
+        openSettlement("especes");
+        return;
+      }
+      if (e.key === "F9" && currentTicket.items.length > 0) {
+        e.preventDefault();
+        openSettlement("carte");
+        return;
+      }
       if (
-        isPaymentModalOpen ||
-        isOuvertureModalOpen ||
-        isClotureModalOpen ||
-        isMouvementModalOpen ||
-        isBalanceModalOpen
+        settlementOpen ||
+        ouvertureOpen ||
+        clotureOpen ||
+        mouvementOpen ||
+        retourOpen ||
+        balanceOpen ||
+        noteOpen ||
+        customizeOpen
       ) {
         return;
       }
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA") return;
 
-      const currentTime = Date.now();
-      if (currentTime - lastKeyTime > 150) {
-        barcodeBuffer = "";
-      }
-      lastKeyTime = currentTime;
-
-      if (e.key === "Enter") {
-        if (barcodeBuffer.trim().length >= 3) {
-          e.preventDefault();
-          const scannedCode = barcodeBuffer.trim();
-          barcodeBuffer = "";
-          processScannedCode(scannedCode);
-        }
+      const nowMs = Date.now();
+      if (nowMs - lastTime > 150) buffer = "";
+      lastTime = nowMs;
+      if (e.key === "Enter" && buffer.trim().length >= 2) {
+        e.preventDefault();
+        const code = buffer.trim();
+        buffer = "";
+        processScannedCode(code);
       } else if (e.key.length === 1) {
-        barcodeBuffer += e.key;
+        buffer += e.key;
       }
     };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  });
 
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [
-    products,
-    currentTicket.items.length,
-    isPaymentModalOpen,
-    isOuvertureModalOpen,
-    isClotureModalOpen,
-    isMouvementModalOpen,
-    isBalanceModalOpen,
-  ]);
-
-  // --- MODIFICATION D'UNE LIGNE DU PANIER ---
-  const handleUpdateItemQty = (idx: number, delta: number) => {
-    setTickets((prev) =>
-      prev.map((t) => {
-        if (t.id !== activeTicketId) return t;
-        const updated = [...t.items];
-        const newQty = Math.max(1, updated[idx].quantite + delta);
-        updated[idx] = { ...updated[idx], quantite: newQty };
-        return { ...t, items: updated };
-      })
+  // --- HELD TICKETS ---
+  const handleHoldNewTicket = () => {
+    const next = makeEmptyTicket(ticketCounter, currentTicket.serviceMode);
+    setTicketCounter((c) => c + 1);
+    setTickets((prev) => [...prev, next]);
+    setActiveTicketId(next.id);
+    setSelectedLineKey(null);
+    setNumpadBuffer("");
+    toast(
+      currentTicket.items.length > 0
+        ? `${currentTicket.label} mis en attente`
+        : `${next.label} ouvert`,
+      "info"
     );
   };
 
-  const handleRemoveItem = (idx: number) => {
-    setTickets((prev) =>
-      prev.map((t) => {
-        if (t.id !== activeTicketId) return t;
-        return { ...t, items: t.items.filter((_, i) => i !== idx) };
-      })
-    );
-    if (selectedLineIndex === idx) setSelectedLineIndex(null);
-  };
-
-  const handleClearCart = () => {
-    setTickets((prev) =>
-      prev.map((t) => {
-        if (t.id !== activeTicketId) return t;
-        return { ...t, items: [], remiseGlobale: 0 };
-      })
-    );
-    setSelectedLineIndex(null);
-  };
-
-  // --- TICKETS MULTIPLES ---
-  const handleNewTicketTab = () => {
-    const nextNum = tickets.length + 1;
-    const newId = `ticket-${Date.now()}`;
-    const newT: HeldTicket = {
-      id: newId,
-      label: `Ticket #${nextNum}`,
-      clientId: null,
-      clientNom: "Client Comptoir",
-      commercialId: null,
-      items: [],
-      remiseGlobale: 0,
-    };
-    setTickets((prev) => [...prev, newT]);
-    setActiveTicketId(newId);
-  };
-
-  const handleCloseTicketTab = (tId: string, e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (tickets.length <= 1) {
-      handleClearCart();
-      return;
-    }
-    const remaining = tickets.filter((t) => t.id !== tId);
-    setTickets(remaining);
-    if (activeTicketId === tId) {
-      setActiveTicketId(remaining[0].id);
-    }
-  };
-
-  // --- NUMPAD TACTILE INTERACTIF ---
-  const handleNumpadPress = (char: string) => {
-    if (selectedLineIndex === null && numpadTarget !== "tender") return;
-
-    if (char === "OK") {
-      setSelectedLineIndex(null);
+  // --- NUMPAD ---
+  const handleNumpadKey = (k: string) => {
+    if (k === "CL") {
       setNumpadBuffer("");
       return;
     }
-
-    if (char === "+1" && selectedLineIndex !== null) {
-      handleUpdateItemQty(selectedLineIndex, 1);
+    if (k === "BKSP") {
+      setNumpadBuffer((prev) => prev.slice(0, -1));
       return;
     }
-
-    if (char === "+5" && selectedLineIndex !== null) {
-      handleUpdateItemQty(selectedLineIndex, 5);
-      return;
-    }
-
-    if (char === "C") {
-      setNumpadBuffer("");
-      if (numpadTarget === "tender") setTenderAmount("");
-      return;
-    }
-
-    const nextVal = numpadBuffer + char;
-    setNumpadBuffer(nextVal);
-    const parsedNum = parseFloat(nextVal) || 0;
-
-    if (numpadTarget === "qty" && selectedLineIndex !== null) {
-      setTickets((prev) =>
-        prev.map((t) => {
-          if (t.id !== activeTicketId) return t;
-          const updated = [...t.items];
-          if (updated[selectedLineIndex]) {
-            updated[selectedLineIndex] = { ...updated[selectedLineIndex], quantite: Math.max(1, parsedNum) };
-          }
-          return { ...t, items: updated };
-        })
+    if (k === "ENTER") {
+      const val = numpadBuffer.trim();
+      if (!val) return;
+      const byIdOrRef = products.find(
+        (p) =>
+          String(p.id) === val ||
+          p.ref.toLowerCase() === val.toLowerCase() ||
+          (p.code_barre && p.code_barre === val)
       );
-    } else if (numpadTarget === "discount" && selectedLineIndex !== null) {
-      setTickets((prev) =>
-        prev.map((t) => {
-          if (t.id !== activeTicketId) return t;
-          const updated = [...t.items];
-          if (updated[selectedLineIndex]) {
-            updated[selectedLineIndex] = {
-              ...updated[selectedLineIndex],
-              remisePourcent: Math.min(100, Math.max(0, parsedNum)),
-            };
-          }
-          return { ...t, items: updated };
-        })
-      );
-    } else if (numpadTarget === "tender") {
-      setTenderAmount(parsedNum);
+      if (byIdOrRef) {
+        setNumpadBuffer("");
+        handleTileClick(byIdOrRef);
+        return;
+      }
+      // Otherwise apply as qty to selected line
+      const qtyNum = parseFloat(val);
+      if (selectedLineKey && !Number.isNaN(qtyNum) && qtyNum > 0) {
+        updateCurrentTicket((t) => ({
+          ...t,
+          items: t.items.map((l) =>
+            l.key === selectedLineKey ? { ...l, quantite: qtyNum } : l
+          ),
+        }));
+        setNumpadBuffer("");
+        toast(`Quantité mise à jour : ${qtyNum}`, "info");
+        return;
+      }
+      toast("Article #ID introuvable", "warning");
+      return;
     }
+    setNumpadBuffer((prev) => (prev.length >= 8 ? prev : prev + k));
   };
 
-  // --- RACCOURCIS RAPIDES DE MONNAIE (BILLETS MAROCAINS) ---
-  const handleQuickTenderPreset = (val: number | "exact") => {
-    if (val === "exact") {
-      setTenderAmount(ticketTotals.totalTtc);
-    } else {
-      setTenderAmount(val);
-    }
-  };
-
-  // Sélection rapide de coupures directement sur le panneau du ticket
-  const handleSelectQuickCash = (denom: number | "exact") => {
-    if (currentTicket.items.length === 0) return;
-    setQuickCashTender(denom);
-    if (denom === "exact") {
-      setTenderAmount(ticketTotals.totalTtc);
-    } else {
-      setTenderAmount(denom);
-    }
-  };
-
-  // --- BALANCE CONNECTÉE & PESÉE AU COMPTOIR ---
-  const handleOpenBalanceModal = (prod?: PosProductItem) => {
-    setBalanceTargetProduct(prod || null);
-    setIsBalanceModalOpen(true);
-  };
-
-  const handleAddWeighedItem = (prod: PosProductItem, weightKg: number) => {
-    handleAddProduct(prod, weightKg);
-    setBarcodeScanSuccess(true);
-    setScaleBarcodeScanNotice(`⚖️ Pesée ajoutée : ${prod.designation} (${weightKg.toFixed(3)} kg)`);
-    setTimeout(() => {
-      setBarcodeScanSuccess(false);
-      setScaleBarcodeScanNotice("");
-    }, 2500);
-  };
-
-  // --- GESTION DU MULTI-PAIEMENTS ---
-  const handleAddSplitPayment = () => {
-    const amt = Number(splitMontantDraft) || 0;
-    if (amt <= 0) return;
-
-    const newP: PaiementPartiel = {
-      mode: splitModeDraft,
-      montant: amt,
-      reference: splitRefDraft.trim() || undefined,
-    };
-
-    setSplitPayments((prev) => [...prev, newP]);
-    setSplitRefDraft("");
-    const newRemaining = Math.max(0, Math.round((remainingSplitDue - amt) * 100) / 100);
-    setSplitMontantDraft(newRemaining > 0 ? newRemaining : "");
-  };
-
-  const handleRemoveSplitPayment = (idx: number) => {
-    setSplitPayments((prev) => prev.filter((_, i) => i !== idx));
-  };
-
-  // --- OUVRIR LA MODALE D'ENCAISSEMENT ---
-  const handleOpenPayment = (mode: CaisseModeReglement) => {
-    if (currentTicket.items.length === 0) return;
-    setPaymentMode(mode);
-    setTenderAmount(ticketTotals.totalTtc);
-    setBonAchatReference("");
-    setSplitPayments([]);
-    setSplitMontantDraft(ticketTotals.totalTtc);
-    setSplitRefDraft("");
-    setIsPaymentModalOpen(true);
-  };
-
-  // --- ENREGISTREMENT ET VALIDATION FINALE DU TICKET ---
-  const handleFinalizeTicket = async () => {
+  // --- SETTLEMENT ---
+  const openSettlement = (method: PosTenderMethod) => {
     if (!activeSession) {
-      setIsOuvertureModalOpen(true);
+      setOuvertureOpen(true);
+      toast("Ouvrez d'abord une session de caisse", "warning");
       return;
     }
+    if (currentTicket.items.length === 0) {
+      toast("Le ticket est vide", "warning");
+      return;
+    }
+    const typed = numpadBuffer ? parseFloat(numpadBuffer) : null;
+    if (
+      method === "especes" &&
+      typed &&
+      typed >= totals.totalTtc &&
+      totals.totalTtc > 0
+    ) {
+      setNumpadBuffer("");
+      void submitTicket({
+        modeReglement: "especes",
+        montantPaye: typed,
+      });
+      return;
+    }
+    setSettlementMethod(method);
+    setSettlementInitialCash(typed && typed > 0 ? typed : null);
+    setNumpadBuffer("");
+    setSettlementOpen(true);
+  };
 
-    setIsSubmittingTicket(true);
+  const submitTicket = async (payload: {
+    modeReglement: CaisseModeReglement;
+    montantPaye: number;
+    paiementsPartiels?: PaiementPartiel[];
+    bonAchatReference?: string;
+  }) => {
+    if (!activeSession || currentTicket.items.length === 0) return;
+    setSubmitting(true);
+
+    const lignes = currentTicket.items.map((l) => ({
+      produitId: l.produitId,
+      ref: l.ref,
+      designation: l.comped ? `[OFFERT] ${l.designation}` : l.designation,
+      prixUnitaireHt: l.comped ? 0 : l.prixUnitaireHt,
+      prixUnitaireTtc: l.comped ? 0 : l.prixUnitaireTtc,
+      quantite: l.quantite,
+      tvaRate: l.tvaRate,
+      remisePourcent: l.remisePourcent,
+    }));
+
+    const ticketNotes = [
+      `Mode: ${getServiceLabel(currentTicket.serviceMode)}`,
+      currentTicket.items
+        .filter((l) => l.note)
+        .map((l) => `${l.designation}: ${l.note}`)
+        .join(" | "),
+    ]
+      .filter(Boolean)
+      .join(" · ");
+
     try {
-      let finalMontantPaye = Number(tenderAmount) || ticketTotals.totalTtc;
-      let finalPaiementsPartiels: PaiementPartiel[] | undefined = undefined;
-
-      if (paymentMode === "mixte") {
-        if (splitPayments.length === 0) {
-          alert("Veuillez ajouter au moins un règlement dans la ventilation mixte.");
-          setIsSubmittingTicket(false);
-          return;
-        }
-        if (remainingSplitDue > 0.05) {
-          alert(`Le montant réglé (${formatNumber(totalSplitRegle)} DH) ne couvre pas le total dû (${formatNumber(ticketTotals.totalTtc)} DH).`);
-          setIsSubmittingTicket(false);
-          return;
-        }
-        finalPaiementsPartiels = splitPayments;
-        finalMontantPaye = totalSplitRegle;
-      } else if (paymentMode === "bon_achat") {
-        finalPaiementsPartiels = [
-          {
-            mode: "bon_achat",
-            montant: ticketTotals.totalTtc,
-            reference: bonAchatReference.trim() || undefined,
-          },
-        ];
-        finalMontantPaye = ticketTotals.totalTtc;
-      }
-
-      // 1. TRAITEMENT DU MODE HORS-LIGNE (OFFLINE FIRST PWA)
-      if (!isOnline) {
-        const offlineId = `offline_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-        const localNumero = `TK-OFFLINE-${Date.now().toString().slice(-6)}`;
-
+      if (!navigator.onLine) {
         const offlineTicket: OfflineTicketRecord = {
-          offlineId,
+          offlineId: `OFF-${Date.now()}`,
           timestamp: Date.now(),
           sessionId: activeSession.id,
           branchId: selectedBranchId,
           clientId: currentTicket.clientId,
           clientNom: currentTicket.clientNom,
-          lignes: currentTicket.items.map((i) => ({
-            produitId: i.produitId,
-            ref: i.ref,
-            designation: i.designation,
-            prixUnitaireHt: i.prixUnitaireHt,
-            prixUnitaireTtc: i.prixUnitaireTtc,
-            quantite: i.quantite,
-            tvaRate: i.tvaRate,
-            remisePourcent: i.remisePourcent,
-          })),
-          remiseGlobale: currentTicket.remiseGlobale,
-          modeReglement: paymentMode,
-          montantPaye: finalMontantPaye,
-          paiementsPartiels: finalPaiementsPartiels,
-          totalTtc: ticketTotals.totalTtc,
+          lignes,
+          remiseGlobale: totals.remiseAmount,
+          modeReglement: payload.modeReglement,
+          montantPaye: payload.montantPaye,
+          paiementsPartiels: payload.paiementsPartiels,
+          totalTtc: totals.totalTtc,
           synced: false,
         };
-
         await enqueueOfflineTicket(offlineTicket);
-        const newCount = await getOfflineQueueCount();
-        setQueuedOfflineCount(newCount);
-
-        const syntheticTicket: CaisseTicketRecord = {
-          id: -Date.now(),
-          company_id: 1,
-          branch_id: selectedBranchId,
-          session_id: activeSession.id,
-          numero_ticket: localNumero,
-          client_id: currentTicket.clientId,
-          client_nom: currentTicket.clientNom,
-          statut: "valide",
-          mode_reglement: paymentMode,
-          total_ht: ticketTotals.totalHt,
-          total_tva: ticketTotals.totalTva,
-          total_ttc: ticketTotals.totalTtc,
-          remise_globale: currentTicket.remiseGlobale,
-          montant_paye: finalMontantPaye,
-          montant_rendu: changeDue,
-          created_at: new Date().toISOString(),
-          lignes: currentTicket.items.map((i, idx) => ({
-            id: idx + 1,
-            ticket_id: -1,
-            produit_id: i.produitId || null,
-            ref: i.ref,
-            designation: i.designation,
-            prix_unitaire_ht: i.prixUnitaireHt,
-            prix_unitaire_ttc: i.prixUnitaireTtc,
-            quantite: i.quantite,
-            tva_rate: i.tvaRate,
-            remise_pourcent: i.remisePourcent,
-            total_ht: i.quantite * i.prixUnitaireHt,
-            total_ttc: i.quantite * i.prixUnitaireTtc,
-          })),
-        };
-
-        setLastCompletedTicket(syntheticTicket);
-        setIsPaymentModalOpen(false);
-        setShowSuccessModal(true);
-        handleClearCart();
-
-        setActiveSession((prev) =>
-          prev
-            ? {
-                ...prev,
-                total_ventes_ttc: prev.total_ventes_ttc + ticketTotals.totalTtc,
-                nb_tickets: prev.nb_tickets + 1,
-              }
-            : null
-        );
+        setQueuedOfflineCount((c) => c + 1);
+        setLastPaidItems(currentTicket.items);
+        setSettlementOpen(false);
+        updateCurrentTicket((t) => ({ ...t, items: [], remisePercent: 0 }));
+        setNegativeMode(false);
+        if (soundOn) playPosSuccessSound();
+        toast("Hors-ligne : ticket enregistré localement", "warning");
         return;
       }
 
-      // 2. ENREGISTREMENT SERVEUR STANDARD EN LIGNE
       const res = await enregistrerTicketCaisseAction({
         sessionId: activeSession.id,
         branchId: selectedBranchId,
         clientId: currentTicket.clientId,
         clientNom: currentTicket.clientNom,
-        commercialId: currentTicket.commercialId || null,
-        lignes: currentTicket.items.map((i) => ({
-          produitId: i.produitId,
-          ref: i.ref,
-          designation: i.designation,
-          prixUnitaireHt: i.prixUnitaireHt,
-          prixUnitaireTtc: i.prixUnitaireTtc,
-          quantite: i.quantite,
-          tvaRate: i.tvaRate,
-          remisePourcent: i.remisePourcent,
-        })),
-        remiseGlobale: currentTicket.remiseGlobale,
-        modeReglement: paymentMode,
-        montantPaye: finalMontantPaye,
-        paiementsPartiels: finalPaiementsPartiels,
-        detailsReglementJson: finalPaiementsPartiels ? JSON.stringify(finalPaiementsPartiels) : undefined,
+        commercialId: currentTicket.commercialId,
+        lignes,
+        remiseGlobale: totals.remiseAmount,
+        modeReglement: payload.modeReglement,
+        montantPaye: payload.montantPaye,
+        paiementsPartiels: payload.paiementsPartiels,
+        detailsReglementJson: payload.bonAchatReference
+          ? JSON.stringify({ bon_achat_ref: payload.bonAchatReference })
+          : undefined,
+        notes: ticketNotes,
       });
 
-      if (res.success && res.ticket) {
-        setLastCompletedTicket(res.ticket);
-        setIsPaymentModalOpen(false);
-        setShowSuccessModal(true);
-
-        // Vider le panier du ticket courant
-        handleClearCart();
-
-        // Mettre à jour l'état local de la session
-        if (paymentMode === "especes") {
-          setSessionCashAccumulated((prev) => prev + res.ticket.total_ttc);
-        }
-        setQuickCashTender(null);
-
-        setActiveSession((prev) =>
-          prev
-            ? {
-                ...prev,
-                total_ventes_ttc: prev.total_ventes_ttc + res.ticket.total_ttc,
-                total_especes: paymentMode === "especes" ? prev.total_especes + res.ticket.total_ttc : prev.total_especes,
-                nb_tickets: prev.nb_tickets + 1,
-              }
-            : null
-        );
-      } else {
-        alert(res.error || "Échec de l'enregistrement du ticket.");
-      }
-    } catch (err) {
-      alert(err instanceof Error ? err.message : String(err));
-    } finally {
-      setIsSubmittingTicket(false);
-    }
-  };
-
-  // Vérification de validité et solde d'un bon d'achat
-  const handleCheckBonAchat = async (code: string) => {
-    if (!code.trim()) return;
-    setBonAchatCheckStatus({ loading: true, checkedCode: code.trim() });
-    try {
-      const res = await validerBonAchatAction(code.trim());
-      if (res.success && res.valide && res.bon) {
-        setBonAchatCheckStatus({
-          loading: false,
-          checkedCode: code.trim(),
-          valid: true,
-          montantRestant: res.bon.montant_restant,
-          clientNom: res.bon.client_nom,
-        });
-      } else {
-        setBonAchatCheckStatus({
-          loading: false,
-          checkedCode: code.trim(),
-          valid: false,
-          message: res.message || "Bon d'achat invalide, expiré ou introuvable.",
-        });
-      }
-    } catch {
-      setBonAchatCheckStatus({
-        loading: false,
-        checkedCode: code.trim(),
-        valid: false,
-        message: "Erreur lors de la vérification du bon d'achat.",
-      });
-    }
-  };
-
-  // Synchronisation manuelle ou automatique des tickets hors-ligne
-  const handleSyncOfflineTickets = async () => {
-    if (isSyncingOffline) return;
-    setIsSyncingOffline(true);
-    setSyncNotice("");
-    try {
-      const queued = await getQueuedOfflineTickets();
-      if (!queued || queued.length === 0) {
-        setQueuedOfflineCount(0);
-        setIsSyncingOffline(false);
+      if (!res?.success || !res.ticket) {
+        toast(res?.error || "Erreur lors de l'encaissement", "error");
         return;
       }
 
-      const res = await synchroniserTicketsHorsLigneAction(queued, selectedBranchId);
-      if (res.success && res.successes) {
-        for (const s of res.successes) {
-          await removeOfflineTicket(s.offlineId);
-        }
-        const remainingCount = await getOfflineQueueCount();
-        setQueuedOfflineCount(remainingCount);
+      setLastPaidItems(currentTicket.items);
+      setLastCompletedTicket(res.ticket);
+      setSettlementOpen(false);
+      setReceiptOpen(true);
+      setNegativeMode(false);
+      setSelectedLineKey(null);
 
-        setSyncNotice(
-          `✅ Synchronisation réussie : ${res.successes.length} ticket(s) synchronisé(s) avec le serveur central !`
-        );
-        setTimeout(() => setSyncNotice(""), 7000);
-      } else if (res.error) {
-        setSyncNotice(`⚠️ Erreur synchronisation : ${res.error}`);
-        setTimeout(() => setSyncNotice(""), 7000);
-      }
-    } catch (err) {
-      console.error("Erreur sync offline:", err);
+      // Update live session KPIs locally
+      setActiveSession((prev) =>
+        prev
+          ? {
+              ...prev,
+              nb_tickets: (prev.nb_tickets || 0) + 1,
+              total_ventes_ttc:
+                Number(prev.total_ventes_ttc || 0) + Number(res.ticket!.total_ttc || 0),
+              total_especes:
+                payload.modeReglement === "especes"
+                  ? Number(prev.total_especes || 0) + Number(res.ticket!.total_ttc || 0)
+                  : prev.total_especes,
+            }
+          : prev
+      );
+
+      // Clear active ticket or switch cleanly
+      updateCurrentTicket((t) => ({ ...t, items: [], remisePercent: 0 }));
+      if (soundOn) playPosSuccessSound();
+      toast(`Encaissé · ${res.ticket.numero_ticket}`, "success");
+    } catch {
+      toast("Erreur réseau lors de la validation", "error");
     } finally {
-      setIsSyncingOffline(false);
+      setSubmitting(false);
     }
   };
 
-  // Raccourci pour imprimer le ticket thermique
-  const handlePrintTicket = (ticketId: number) => {
-    if (ticketId > 0) {
-      window.open(`/print/pos/ticket/${ticketId}`, "_blank");
-    } else {
-      window.print();
+  const handleRepeatLast = () => {
+    if (lastPaidItems.length === 0) {
+      toast("Aucun ticket précédent à répéter", "warning");
+      return;
     }
+    updateCurrentTicket((t) => ({
+      ...t,
+      items: lastPaidItems.map((l, idx) => ({
+        ...l,
+        key: `repeat-${Date.now()}-${idx}`,
+      })),
+    }));
+    if (soundOn) playPosAddSound();
+    toast(`${lastPaidItems.length} article(s) restaurés`, "success");
   };
+
+  const isCompactTile = config.gridCols >= 8;
 
   return (
-    <div
-      className={`flex flex-col select-none overflow-hidden bg-slate-100/80 text-slate-800 ${
-        isFullscreen
-          ? "fixed inset-0 z-[9999] h-screen w-screen bg-slate-100"
-          : "h-[calc(100dvh-var(--app-shell-header-offset,70px)-3rem)] min-h-[620px] w-full max-w-full rounded-2xl border border-slate-200/90 shadow-xl"
-      }`}
-    >
-      {/* 1. BARRE SUPÉRIEURE : STATUT SESSION, TICKETS & ACTIONS */}
-      <header className="h-14 bg-white/95 backdrop-blur-md border-b border-slate-200/90 px-3 sm:px-4 flex items-center justify-between shrink-0 gap-2 z-10 shadow-xs">
-        {/* GAUCHE : Logo Caisse + Session & Dépôt */}
-        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-          <div className="flex items-center gap-2 shrink-0">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-600 to-indigo-800 flex items-center justify-center text-white shadow-sm shadow-indigo-600/30">
-              <Store className="w-4 h-4" />
-            </div>
-            <div className="hidden sm:flex flex-col">
-              <span className="font-black text-xs sm:text-sm tracking-wide text-slate-900 uppercase leading-none">
-                Haloui Caisse
-              </span>
-              <span className="text-[10px] text-indigo-600 font-semibold leading-tight">
-                Point de Vente Tactile
-              </span>
-            </div>
+    <div className="flex h-screen w-screen flex-col overflow-hidden bg-[var(--background)] text-[var(--foreground)] select-none">
+      {/* Live Toast */}
+      {toastMsg ? (
+        <div
+          className={cn(
+            "pointer-events-none fixed left-1/2 bottom-6 z-[1200] -translate-x-1/2 rounded-full border px-4 py-1.5 text-xs font-semibold shadow-lg transition-all",
+            toastMsg.tone === "success"
+              ? "border-emerald-500/30 bg-emerald-600 text-white"
+              : toastMsg.tone === "warning"
+              ? "border-amber-500/30 bg-amber-500 text-white"
+              : toastMsg.tone === "error"
+              ? "border-rose-500/30 bg-rose-600 text-white"
+              : "border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]"
+          )}
+        >
+          {toastMsg.text}
+        </div>
+      ) : null}
+
+      {/* 1. Dedicated Fullscreen POS Top Bar */}
+      <header className="flex h-14 shrink-0 items-center justify-between gap-2 overflow-x-auto border-b border-[var(--border)] bg-[var(--card)] px-3 sm:px-4">
+        {/* Brand & Clock */}
+        <div className="flex min-w-0 shrink-0 items-center gap-2.5">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--accent)] text-[var(--accent-foreground)] shadow-sm">
+            <ShoppingBag className="h-4.5 w-4.5" />
           </div>
-
-          <div className="h-6 w-px bg-slate-200 hidden sm:block" />
-
-          {/* Statut de la Session & Fond de caisse initial & Live Tiroir */}
-          {activeSession ? (
-            <div className="flex items-center gap-1.5 sm:gap-2">
-              {/* Numéro de session avec témoin actif */}
-              <div className="flex items-center gap-1.5 bg-emerald-50 px-2.5 py-1 rounded-xl border border-emerald-200/90 text-emerald-800 shadow-2xs">
-                <span className="relative flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-                </span>
-                <span className="text-xs font-bold text-emerald-900 font-mono">
+          <div className="min-w-0 leading-tight">
+            <div className="flex items-center gap-1.5">
+              <span className="max-w-[140px] truncate text-[13px] font-semibold tracking-tight sm:max-w-[190px]">
+                {activeBranchName}
+              </span>
+              {activeSession ? (
+                <button
+                  type="button"
+                  onClick={() => setClotureOpen(true)}
+                  className="hidden items-center gap-1 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-[10.5px] font-medium text-emerald-700 hover:bg-emerald-500/15 sm:inline-flex"
+                  title="Ouvrir le rapport X / Clôture Z"
+                >
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                   {activeSession.numero_session}
-                </span>
-              </div>
-
-              {/* Fond de caisse initial - Très visible */}
-              <div
-                className="flex items-center gap-1.5 bg-slate-100 px-2.5 py-1 rounded-xl border border-slate-200 text-slate-700 shadow-2xs"
-                title="Fond de caisse initial déclaré à l'ouverture"
-              >
-                <Store size={13} className="text-slate-500" />
-                <span className="text-[11px] font-semibold text-slate-600 hidden md:inline">Fond initial :</span>
-                <span className="text-xs font-black font-mono text-slate-900">
-                  {formatNumber(fondInitial)} DH
-                </span>
-              </div>
-
-              {/* Espèces en tiroir en direct */}
-              <div
-                className="hidden lg:flex items-center gap-1.5 bg-teal-50 px-2.5 py-1 rounded-xl border border-teal-200 text-teal-900 shadow-2xs"
-                title="Solde théorique d'espèces actuellement en tiroir (Fond + Ventes Espèces - Sorties)"
-              >
-                <Banknote size={13} className="text-teal-600" />
-                <span className="text-[11px] font-semibold text-teal-700">Tiroir :</span>
-                <span className="text-xs font-black font-mono text-teal-900">
-                  {formatNumber(liveDrawerCash)} DH
-                </span>
-              </div>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setOuvertureOpen(true)}
+                  className="hidden items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10.5px] font-medium text-amber-700 sm:inline-flex"
+                >
+                  Session fermée
+                </button>
+              )}
             </div>
-          ) : (
-            <Button
-              size="compact-xs"
-              color="teal"
-              radius="lg"
-              leftSection={<Store size={13} />}
-              onClick={() => setIsOuvertureModalOpen(true)}
-            >
-              Ouvrir Caisse
-            </Button>
-          )}
-
-          {/* Dépôt / Magasin */}
-          <span className="text-xs text-slate-500 font-medium hidden 2xl:inline truncate max-w-[140px]">
-            📍 {branches.find((b) => b.id === selectedBranchId)?.name}
-          </span>
+            <p className="hidden tabular-nums-lining text-[10.5px] text-[var(--muted)] lg:block">
+              {now.toLocaleDateString("fr-FR", {
+                weekday: "short",
+                day: "2-digit",
+                month: "short",
+              })}{" "}
+              ·{" "}
+              {now.toLocaleTimeString("fr-FR", {
+                hour: "2-digit",
+                minute: "2-digit",
+              })}{" "}
+              · {currentUserName}
+            </p>
+          </div>
         </div>
 
-        {/* CENTRE : Onglets Tickets Multiples */}
-        <div className="flex items-center gap-1.5 overflow-x-auto py-1 max-w-[40%] sm:max-w-[45%] no-scrollbar">
-          {tickets.map((t) => {
-            const isActive = t.id === activeTicketId;
-            return (
-              <div
-                key={t.id}
-                onClick={() => {
-                  setActiveTicketId(t.id);
-                  setQuickCashTender(null);
-                }}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer transition shrink-0 ${
-                  isActive
-                    ? "bg-indigo-600 text-white shadow-sm shadow-indigo-600/30"
-                    : "bg-slate-100 text-slate-700 hover:bg-slate-200/80 hover:text-slate-900 border border-slate-200"
-                }`}
+        {/* Center Service Mode Controls */}
+        <div className="flex shrink-0 items-center gap-2">
+          <div className="clinicos-segmented hidden sm:inline-flex">
+            {(
+              [
+                ["comptoir", "Comptoir"],
+                ["emporter", "À emporter"],
+                ["livraison", "Livraison"],
+              ] as const
+            ).map(([mode, label]) => (
+              <button
+                key={mode}
+                type="button"
+                data-active={currentTicket.serviceMode === mode}
+                onClick={() =>
+                  updateCurrentTicket((t) => ({ ...t, serviceMode: mode }))
+                }
+                className="clinicos-segmented-tab whitespace-nowrap px-3"
               >
-                <span>{t.label}</span>
-                {t.items.length > 0 && (
-                  <span
-                    className={`text-[10px] font-black px-1.5 py-0.2 rounded-full ${
-                      isActive ? "bg-indigo-800 text-white" : "bg-white text-slate-700 border border-slate-200"
-                    }`}
-                  >
-                    {t.items.length}
-                  </span>
-                )}
-                {tickets.length > 1 && (
-                  <button
-                    type="button"
-                    onClick={(e) => handleCloseTicketTab(t.id, e)}
-                    className="hover:text-red-500 opacity-60 hover:opacity-100 ml-0.5"
-                    title="Fermer ce ticket"
-                  >
-                    <X size={12} />
-                  </button>
-                )}
-              </div>
-            );
-          })}
-          <ActionIcon
-            size="sm"
-            variant="light"
-            color="indigo"
-            radius="lg"
-            onClick={handleNewTicketTab}
-            title="Nouveau Ticket en attente (F2)"
-            className="shrink-0"
-          >
-            <Plus size={14} />
-          </ActionIcon>
-        </div>
-
-        {/* DROITE : Statut Réseau, Horloge, Actions Caisse & Plein Écran */}
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          {/* Indicateur Réseau & Sync Offline */}
-          {!isOnline ? (
-            <Badge
-              size="sm"
-              color="orange"
-              variant="filled"
-              leftSection={<WifiOff size={12} />}
-              className="cursor-default animate-pulse"
-              title="Mode autonome hors-ligne"
-            >
-              Hors-Ligne {queuedOfflineCount > 0 ? `(${queuedOfflineCount})` : ""}
-            </Badge>
-          ) : queuedOfflineCount > 0 ? (
-            <Button
-              size="compact-xs"
-              color="orange"
-              variant="light"
-              loading={isSyncingOffline}
-              leftSection={<RefreshCw size={12} className={isSyncingOffline ? "animate-spin" : ""} />}
-              onClick={handleSyncOfflineTickets}
-              title="Synchroniser les tickets enregistrés hors-ligne"
-            >
-              Sync ({queuedOfflineCount})
-            </Button>
-          ) : (
-            <div className="hidden sm:flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-              <span>En Ligne</span>
-            </div>
-          )}
-
-          {/* Horloge */}
-          <div className="hidden xl:flex items-center gap-1 text-xs text-slate-600 font-mono bg-slate-100 px-2 py-0.5 rounded-lg border border-slate-200">
-            <Clock size={13} className="text-indigo-600" />
-            <span>{currentTime}</span>
+                {label}
+              </button>
+            ))}
           </div>
 
-          {/* Menu Déroulant Gestion & Opérations de Caisse */}
-          {activeSession && (
-            <Menu shadow="xl" width={220} position="bottom-end" radius="md">
-              <Menu.Target>
-                <Button
-                  size="compact-xs"
-                  variant="light"
-                  color="indigo"
-                  radius="md"
-                  leftSection={<SlidersHorizontal size={13} />}
-                  rightSection={<ChevronDown size={11} />}
-                  className="font-bold"
-                >
-                  Opérations
-                </Button>
-              </Menu.Target>
-              <Menu.Dropdown className="bg-white border border-slate-200 text-slate-800 shadow-xl">
-                <Menu.Label className="text-slate-400 font-bold text-[10px] uppercase tracking-wider">
-                  Gestion de Caisse
-                </Menu.Label>
-                <Menu.Item
-                  leftSection={<RotateCcw size={14} className="text-amber-500" />}
-                  onClick={() => setIsRetourModalOpen(true)}
-                  className="hover:bg-slate-100 text-xs text-slate-700 font-medium"
-                >
-                  Retours & Avoirs
-                </Menu.Item>
-                <Menu.Item
-                  leftSection={<DollarSign size={14} className="text-sky-600" />}
-                  onClick={() => setIsMouvementModalOpen(true)}
-                  className="hover:bg-slate-100 text-xs text-slate-700 font-medium"
-                >
-                  Mouvement de Fond
-                </Menu.Item>
-                <Menu.Item
-                  leftSection={<FileText size={14} className="text-teal-600" />}
-                  onClick={() => setIsClotureModalOpen(true)}
-                  className="hover:bg-slate-100 text-xs text-slate-700 font-medium"
-                >
-                  Rapport X (Consultation)
-                </Menu.Item>
-                <Menu.Divider className="border-slate-200" />
-                <Menu.Item
-                  color="red"
-                  leftSection={<Lock size={14} />}
-                  onClick={() => setIsClotureModalOpen(true)}
-                  className="hover:bg-red-50 text-xs font-bold text-red-600"
-                >
-                  Clôture Z (Fin de Service)
-                </Menu.Item>
-              </Menu.Dropdown>
-            </Menu>
-          )}
+          {branches.length > 1 ? (
+            <div className="hidden w-40 xl:block">
+              <Select
+                value={String(selectedBranchId)}
+                onValueChange={(val) => setSelectedBranchId(Number(val))}
+              >
+                <SelectTrigger className="h-9 text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {branches.map((b) => (
+                    <SelectItem key={b.id} value={String(b.id)}>
+                      {b.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          ) : null}
 
-          {/* Plein Écran */}
-          <ActionIcon
-            size="sm"
-            variant="subtle"
-            color="gray"
-            onClick={toggleFullscreen}
-            title={isFullscreen ? "Quitter Plein Écran" : "Plein Écran"}
-            radius="md"
+          <button
+            type="button"
+            onClick={() => setMouvementOpen(true)}
+            title="Entrée / Sortie de caisse"
+            className="motion-press hidden h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 text-xs font-medium text-[var(--foreground)] hover:border-[var(--accent)]/40 md:inline-flex"
           >
-            {isFullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
-          </ActionIcon>
+            <ArrowLeftRight className="h-3.5 w-3.5 text-[var(--accent)]" />
+            <span>Tiroir</span>
+          </button>
+        </div>
+
+        {/* Right: Density (4/5/6/8/10), Customizer, Photos, Sound, Network, Exit */}
+        <div className="flex shrink-0 items-center gap-1.5">
+          <div
+            className="clinicos-segmented hidden lg:inline-flex"
+            title="Articles par ligne"
+          >
+            {([4, 5, 6, 8, 10] as const).map((cols) => (
+              <button
+                key={cols}
+                type="button"
+                data-active={config.gridCols === cols}
+                onClick={() => updateConfig("gridCols", cols)}
+                className="clinicos-segmented-tab min-w-[28px] px-1.5 tabular-nums-lining"
+              >
+                {cols}
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setCustomizeOpen(true)}
+            title="Personnaliser le terminal"
+            className="motion-press inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:border-[var(--accent)]/40"
+          >
+            <Settings className="h-4 w-4" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => updateConfig("showPhotos", !config.showPhotos)}
+            title="Afficher / masquer photos"
+            className={cn(
+              "motion-press hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg border sm:inline-flex",
+              config.showPhotos
+                ? "border-[var(--accent)] bg-[var(--accent)]/10 text-[var(--accent)]"
+                : "border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:border-[var(--accent)]/40"
+            )}
+          >
+            <ImageIcon className="h-4 w-4" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              const next = !soundOn;
+              setSoundOn(next);
+              setPosSoundEnabled(next);
+            }}
+            title={soundOn ? "Couper le son" : "Activer le son"}
+            className="motion-press inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:border-[var(--accent)]/40"
+          >
+            {soundOn ? (
+              <Volume2 className="h-4 w-4" />
+            ) : (
+              <VolumeX className="h-4 w-4 text-[var(--muted)]" />
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              if (queuedOfflineCount > 0 && isOnline) void handleSyncOfflineTickets();
+            }}
+            title={
+              isOnline
+                ? queuedOfflineCount > 0
+                  ? `${queuedOfflineCount} ticket(s) à synchroniser`
+                  : "En ligne"
+                : "Mode hors-ligne actif"
+            }
+            className={cn(
+              "hidden h-9 items-center gap-1 rounded-lg border px-2 text-[11px] font-medium md:inline-flex",
+              isOnline
+                ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-700"
+                : "border-rose-500/30 bg-rose-500/10 text-rose-700"
+            )}
+          >
+            {isOnline ? (
+              <Wifi className="h-3.5 w-3.5" />
+            ) : (
+              <WifiOff className="h-3.5 w-3.5" />
+            )}
+            {queuedOfflineCount > 0 ? (
+              <span className="tabular-nums-lining">{queuedOfflineCount}</span>
+            ) : null}
+          </button>
+
+          <Link
+            href="/dashboard"
+            className="motion-press inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 text-xs font-medium text-[var(--foreground)] hover:border-[var(--accent)]/40"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">ERP</span>
+          </Link>
         </div>
       </header>
 
-      {/* 1.1 Bannières Statut Réseau & Sync */}
-      {syncNotice && (
-        <div className="bg-emerald-600/90 text-white px-4 py-1.5 text-xs font-semibold flex items-center justify-between shrink-0 shadow-md">
-          <span>{syncNotice}</span>
-          <button
-            onClick={() => setSyncNotice("")}
-            className="text-white/80 hover:text-white font-bold ml-2 text-sm"
-          >
-            ✕
-          </button>
-        </div>
-      )}
-      {!isOnline && (
-        <div className="bg-amber-600/95 text-white px-4 py-1 text-xs font-semibold flex items-center justify-center gap-2 shrink-0 border-b border-amber-500">
-          <WifiOff size={13} />
-          <span>
-            <strong>Mode Hors-Ligne Actif (PWA) :</strong> La caisse continue d&apos;encaisser normalement. Les tickets sont stockés localement et seront synchronisés dès le retour du réseau.
-          </span>
-          {queuedOfflineCount > 0 && (
-            <Badge size="xs" color="dark" variant="filled">
-              {queuedOfflineCount} ticket(s) en attente
-            </Badge>
+      {/* 2. Main Fullscreen Split Terminal */}
+      <div
+        className={cn(
+          "flex min-h-0 flex-1 overflow-hidden",
+          config.ticketSide === "left" && "lg:flex-row-reverse"
+        )}
+      >
+        {/* CATALOG PANE */}
+        <section
+          className={cn(
+            "min-w-0 flex-1 flex-col",
+            mobileView === "cart" ? "hidden lg:flex" : "flex"
           )}
-        </div>
-      )}
-
-      {/* 2. CORPS PRINCIPAL DIVISÉ : GAUCHE (CATALOGUE & SCANNER) / DROITE (PANIER & ENCAISSEMENT) */}
-      <div className="flex-1 grid grid-cols-12 overflow-hidden">
-        {/* === SECTION GAUCHE : CATALOGUE PRODUITS & SCANNER === */}
-        <div className="col-span-12 lg:col-span-7 xl:col-span-7 2xl:col-span-8 bg-slate-50/70 border-r border-slate-200/90 flex flex-col overflow-hidden">
-          {/* Barre de Recherche & Douchette Code-barres & Balance */}
-          <div className="p-3 bg-white border-b border-slate-200/90 shrink-0 space-y-2">
-            <div className="flex items-center gap-2">
-              <div className="relative flex-1">
-                <TextInput
-                  ref={searchInputRef}
-                  placeholder="Scanner un code-barres (douchette) ou chercher réf/nom..."
-                  leftSection={<Search size={18} className="text-slate-400" />}
-                  rightSection={
-                    barcodeScanSuccess ? (
-                      <Badge color="teal" size="xs" variant="filled">
-                        Scanné !
-                      </Badge>
-                    ) : (
-                      <div className="flex items-center gap-1 text-slate-400 mr-1" title="Lecteur code-barres actif">
-                        <Barcode size={20} className="text-indigo-500" />
-                      </div>
-                    )
+        >
+          {/* Search & Scan Strip */}
+          <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--card)]/90 px-3.5 py-2">
+            <div className="relative max-w-md flex-1">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--muted)]" />
+              <input
+                ref={searchInputRef}
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && searchQuery.trim()) {
+                    e.preventDefault();
+                    processScannedCode(searchQuery);
                   }
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.currentTarget.value)}
-                  size="md"
-                  radius="xl"
-                  styles={{
-                    input: {
-                      backgroundColor: "#ffffff",
-                      borderColor: barcodeScanSuccess ? "#10b981" : "#cbd5e1",
-                      color: "#0f172a",
-                      fontSize: "0.92rem",
-                    },
-                  }}
-                />
-              </div>
-
-              {/* Raccourci Pesée / Balance Connectée (F4) */}
-              <Button
-                variant="light"
-                color="teal"
-                size="md"
-                radius="xl"
-                leftSection={<Scale size={18} />}
-                onClick={() => handleOpenBalanceModal()}
-                title="Peser un article / Connecter la Balance (F4)"
-                className="border border-teal-200 bg-teal-50 text-teal-800 font-bold hover:bg-teal-100 shrink-0"
-              >
-                Peser <span className="hidden xl:inline text-[10px] ml-1 opacity-75 font-mono">(F4)</span>
-              </Button>
-            </div>
-
-            {/* Notification de Scan Balance Variable */}
-            {scaleBarcodeScanNotice && (
-              <div className="p-2 bg-emerald-50 border border-emerald-300 rounded-xl flex items-center gap-2 text-xs text-emerald-800 shadow-2xs animate-pulse">
-                <Scale size={16} className="text-emerald-600 shrink-0" />
-                <span className="font-semibold">{scaleBarcodeScanNotice}</span>
-              </div>
-            )}
-
-            {/* Filtres Catégories Rapides avec Défilement Fluide et Sans Troncature */}
-            <div className="flex items-center gap-2 overflow-x-auto py-1 px-0.5 no-scrollbar scroll-smooth">
-              <button
-                type="button"
-                onClick={() => setSelectedCategory("all")}
-                className={`shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                  selectedCategory === "all"
-                    ? "bg-indigo-600 text-white shadow-sm shadow-indigo-600/30"
-                    : "bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900 border border-slate-200 shadow-2xs"
-                }`}
-              >
-                <Tag size={13} className={selectedCategory === "all" ? "text-white" : "text-indigo-500"} />
-                <span>Tous</span>
-                <span
-                  className={`text-[10px] px-1.5 py-0.2 rounded-full font-semibold font-mono ${
-                    selectedCategory === "all" ? "bg-indigo-800 text-white" : "bg-slate-100 text-slate-600"
-                  }`}
+                }}
+                placeholder="Rechercher nom, référence, code-barres ou #ID..."
+                className={cn(
+                  "h-9 w-full rounded-lg border bg-[var(--surface-soft)] pl-9 pr-8 text-xs text-[var(--foreground)] placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus:bg-[var(--card)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/15",
+                  barcodeFlash ? "border-emerald-500 ring-2 ring-emerald-500/20" : "border-[var(--border)]"
+                )}
+              />
+              {searchQuery ? (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  aria-label="Effacer recherche"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--muted)] hover:text-[var(--foreground)]"
                 >
-                  {products.length}
-                </span>
-              </button>
-              {categories.map((c) => {
-                const isSelected = selectedCategory === c;
-                const count = categoryCounts[c] || 0;
-                return (
-                  <button
-                    key={c}
-                    type="button"
-                    onClick={() => setSelectedCategory(c)}
-                    className={`shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
-                      isSelected
-                        ? "bg-indigo-600 text-white shadow-sm shadow-indigo-600/30"
-                        : "bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900 border border-slate-200 shadow-2xs"
-                    }`}
-                  >
-                    {getCategoryIcon(c)}
-                    <span>{c}</span>
-                    <span
-                      className={`text-[10px] px-1.5 py-0.2 rounded-full font-semibold font-mono ${
-                        isSelected ? "bg-indigo-800 text-white" : "bg-slate-100 text-slate-600"
-                      }`}
-                    >
-                      {count}
-                    </span>
-                  </button>
-                );
-              })}
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              ) : (
+                <Barcode className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--muted)]/60" />
+              )}
             </div>
+            <span className="hidden text-[11.5px] text-[var(--muted)] md:inline">
+              <strong className="tabular-nums-lining font-semibold text-[var(--foreground)]">
+                {filteredProducts.length}
+              </strong>{" "}
+              articles · F2 Attente · F4 Balance · F8 Espèces
+            </span>
           </div>
 
-          {/* Grille Tactile des Produits avec Miniatures Photos & Fallbacks */}
+          {/* Product Matrix */}
           <div className="flex-1 overflow-y-auto p-3">
             {filteredProducts.length === 0 ? (
-              <div className="h-full flex flex-col items-center justify-center text-slate-400 py-16">
-                <Search size={36} className="opacity-40 mb-2" />
-                <p className="text-sm font-semibold text-slate-700">Aucun produit trouvé</p>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Modifiez votre recherche ou sélectionnez une autre catégorie.
-                </p>
-                {(searchQuery || selectedCategory !== "all") && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSearchQuery("");
-                      setSelectedCategory("all");
-                    }}
-                    className="mt-3 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-indigo-700 border border-slate-300 transition"
-                  >
-                    Réinitialiser les filtres
-                  </button>
-                )}
+              <div className="flex h-full flex-col items-center justify-center text-center text-xs text-[var(--muted)]">
+                <Search className="mb-2 h-7 w-7 opacity-40" />
+                Aucun article trouvé pour « {searchQuery} ».
               </div>
             ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-2.5">
-                {filteredProducts.map((prod) => {
-                  const inCart = currentTicket.items.find((i) => i.produitId === prod.id);
-                  const isWeighed = prod.vendu_au_poids === 1 || prod.unite === "kg" || prod.unite === "g";
-                  const catTheme = getCategoryVisualTheme(prod.categorie || "");
+              <div className={cn("grid gap-2", GRID_COL_CLASSES[config.gridCols])}>
+                {filteredProducts.map((item) => {
+                  const inCartQty = cartQtyByProduct[item.id] || 0;
+                  const outOfStock = item.stock_actuel <= 0;
+                  const showPhoto =
+                    config.showPhotos && !isCompactTile && Boolean(item.image_url);
 
                   return (
-                    <div
-                      key={prod.id}
-                      onClick={() => {
-                        if (isWeighed) {
-                          handleOpenBalanceModal(prod);
-                        } else {
-                          handleAddProduct(prod);
+                    <article
+                      key={item.id}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => handleTileClick(item)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          handleTileClick(item);
                         }
                       }}
-                      className={`group relative rounded-2xl border transition-all duration-150 flex flex-col justify-between select-none cursor-pointer active:scale-[0.98] shadow-xs hover:shadow-md overflow-hidden ${
-                        inCart
-                          ? "bg-indigo-50/70 border-indigo-500 ring-2 ring-indigo-400/40 shadow-sm"
-                          : "bg-white border-slate-200/90 hover:border-indigo-400 hover:bg-slate-50/40"
-                      }`}
-                    >
-                      {/* Badge quantité dans le panier */}
-                      {inCart && (
-                        <div className="absolute top-2 right-2 bg-indigo-600 text-white text-[11px] font-black px-2 py-0.5 rounded-full flex items-center justify-center shadow-md z-20 font-mono">
-                          {inCart.quantite % 1 === 0 ? inCart.quantite : inCart.quantite.toFixed(2)} ×
-                        </div>
+                      className={cn(
+                        "haloui-card group relative flex min-w-0 cursor-pointer select-none flex-col justify-between overflow-hidden rounded-xl border transition-[border-color,background-color,transform] duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]",
+                        TILE_HEIGHT_CLASSES[config.tileSize],
+                        inCartQty > 0
+                          ? "border-[var(--accent)] bg-[var(--accent)]/[0.06]"
+                          : "hover:border-[var(--accent)]/45",
+                        outOfStock && inCartQty === 0 && "opacity-75"
                       )}
-
-                      {/* 1. VISUEL PRODUIT : Photo réelle ou Dégradé de Catégorie avec Monogramme */}
-                      <div className="relative w-full h-24 sm:h-28 overflow-hidden bg-slate-100 flex items-center justify-center border-b border-slate-100">
-                        {prod.image_url ? (
+                    >
+                      {showPhoto ? (
+                        <div className="relative mb-2 aspect-[4/3] w-full overflow-hidden rounded-lg bg-[var(--surface-soft)]">
                           <img
-                            src={prod.image_url}
-                            alt={prod.designation}
-                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
+                            src={item.image_url}
+                            alt={item.designation}
+                            loading="lazy"
+                            className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.03]"
                           />
-                        ) : (
-                          <div
-                            className={`w-full h-full bg-gradient-to-br ${catTheme.gradient} flex flex-col items-center justify-center p-2 relative`}
-                          >
-                            <div className="absolute top-2 left-2 p-1 rounded-md bg-white/80 shadow-2xs">
-                              {getCategoryIcon(prod.categorie || "")}
-                            </div>
-                            <span
-                              className={`text-2xl font-black font-mono tracking-wider ${catTheme.badgeText} opacity-80 group-hover:scale-110 transition-transform`}
-                            >
-                              {getProductMonogram(prod.designation, prod.ref)}
-                            </span>
-                          </div>
-                        )}
-
-                        {/* Badges flottants sur la photo (Ref + Stock/Poids) */}
-                        <div className="absolute bottom-1.5 left-1.5 right-1.5 flex items-center justify-between pointer-events-none">
-                          <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-md bg-white/95 text-slate-700 shadow-2xs border border-slate-200/60 truncate max-w-[85px]">
-                            {prod.ref}
-                          </span>
-
-                          {isWeighed ? (
-                            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-teal-600 text-white shadow-2xs flex items-center gap-0.5">
-                              <Scale size={10} /> Poids
-                            </span>
-                          ) : prod.stock_actuel !== undefined ? (
-                            <span
-                              className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full shadow-2xs ${
-                                prod.stock_actuel > 5
-                                  ? "bg-emerald-100 text-emerald-800 border border-emerald-300"
-                                  : prod.stock_actuel > 0
-                                  ? "bg-amber-100 text-amber-800 border border-amber-300"
-                                  : "bg-rose-100 text-rose-800 border border-rose-300"
-                              }`}
-                            >
-                              {prod.stock_actuel > 0 ? `Stk: ${prod.stock_actuel}` : "Épuisé"}
+                          {inCartQty > 0 ? (
+                            <span className="tabular-nums-lining absolute end-1.5 top-1.5 inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[var(--accent)] px-1.5 text-[10.5px] font-semibold text-[var(--accent-foreground)] shadow">
+                              {inCartQty}
                             </span>
                           ) : null}
                         </div>
-                      </div>
+                      ) : null}
 
-                      {/* 2. INFOS DU PRODUIT */}
-                      <div className="p-2.5 flex flex-col justify-between flex-1">
-                        <h3 className="font-bold text-xs sm:text-sm text-slate-800 group-hover:text-indigo-600 line-clamp-2 leading-snug">
-                          {prod.designation}
+                      <div className="flex items-start justify-between gap-1">
+                        <h3
+                          className={cn(
+                            "line-clamp-2 font-medium leading-snug text-[var(--foreground)]",
+                            isCompactTile ? "text-[11px]" : "text-[12.5px]"
+                          )}
+                        >
+                          {item.designation}
                         </h3>
-
-                        {/* Prix TTC & Devise */}
-                        <div className="flex items-baseline justify-between mt-2 pt-1.5 border-t border-slate-100">
-                          <span className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">
-                            {isWeighed ? "DH/KG" : "TTC"}
+                        {!showPhoto && inCartQty > 0 ? (
+                          <span className="tabular-nums-lining shrink-0 rounded-full bg-[var(--accent)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--accent-foreground)]">
+                            {inCartQty}
                           </span>
-                          <div className="text-right">
-                            <span className="font-extrabold text-sm sm:text-base text-emerald-600 font-mono tracking-tight">
-                              {formatNumber(prod.prix_ttc)}
-                            </span>
-                            <span className="text-[11px] font-bold text-slate-500 ml-1">
-                              DH{isWeighed ? "/kg" : ""}
-                            </span>
-                          </div>
-                        </div>
+                        ) : null}
                       </div>
-                    </div>
+
+                      <div className="mt-2 flex items-end justify-between gap-1">
+                        <span
+                          className={cn(
+                            "tabular-nums-lining font-semibold text-[var(--accent)]",
+                            isCompactTile ? "text-[11px]" : "text-xs"
+                          )}
+                        >
+                          {formatNumber(item.prix_ttc)} DH
+                        </span>
+                        {config.showItemIds ? (
+                          <span className="tabular-nums-lining rounded bg-[var(--surface-soft)] px-1 py-0.5 text-[9.5px] font-medium text-[var(--muted)]">
+                            #{item.id}
+                          </span>
+                        ) : null}
+                      </div>
+                    </article>
                   );
                 })}
               </div>
             )}
           </div>
-        </div>
 
-        {/* === SECTION DROITE : PANIER TICKET & FAST CHECKOUT === */}
-        <div className="col-span-12 lg:col-span-5 xl:col-span-5 2xl:col-span-4 bg-white flex flex-col overflow-hidden border-l border-slate-200/90 shadow-sm">
-          {/* Sélecteur Client & Vendeur & Bouton Vider */}
-          <div className="p-3 bg-slate-50/80 border-b border-slate-200/90 flex flex-col gap-2 shrink-0">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex-1">
-                <Select
-                  placeholder="Sélectionner Client"
-                  leftSection={<UserRound size={14} className="text-slate-400" />}
-                  data={[
-                    { value: "0", label: "Client Comptoir (Standard)" },
-                    ...clients.map((c) => ({
-                      value: String(c.id),
-                      label: `${c.name} ${c.fidelite_palier ? `[${c.fidelite_palier}]` : ""}`,
-                    })),
-                  ]}
-                  value={currentTicket.clientId ? String(currentTicket.clientId) : "0"}
-                  onChange={(val) => {
-                    const cId = val && val !== "0" ? Number(val) : null;
-                    const c = clients.find((client) => client.id === cId);
-                    const cNom = c?.name || "Client Comptoir";
-                    setTickets((prev) =>
-                      prev.map((t) =>
-                        t.id === activeTicketId ? { ...t, clientId: cId, clientNom: cNom } : t
-                      )
-                    );
-                  }}
-                  size="xs"
-                  radius="md"
-                  styles={{
-                    input: { backgroundColor: "#ffffff", borderColor: "#cbd5e1", color: "#0f172a" },
-                  }}
-                />
-              </div>
-
-              {commerciaux && commerciaux.length > 0 && (
-                <div className="w-32">
-                  <Select
-                    placeholder="Vendeur"
-                    clearable
-                    data={commerciaux.map((com) => ({
-                      value: String(com.id),
-                      label: com.name.split(" ")[0] + (com.code ? ` (${com.code})` : ""),
-                    }))}
-                    value={currentTicket.commercialId ? String(currentTicket.commercialId) : null}
-                    onChange={(val) => {
-                      const commId = val ? Number(val) : null;
-                      setTickets((prev) =>
-                        prev.map((t) =>
-                          t.id === activeTicketId ? { ...t, commercialId: commId } : t
-                        )
-                      );
-                    }}
-                    size="xs"
-                    radius="md"
-                    styles={{
-                      input: { backgroundColor: "#ffffff", borderColor: "#cbd5e1", color: "#0f172a" },
-                    }}
-                  />
-                </div>
-              )}
-
-              <Button
-                size="xs"
-                variant="subtle"
-                color="red"
-                radius="md"
-                leftSection={<Trash2 size={13} />}
-                onClick={handleClearCart}
-                disabled={currentTicket.items.length === 0}
-                title="Vider tout le ticket en cours"
-              >
-                Vider
-              </Button>
-            </div>
-
-            {/* Badge Fidélité Client si sélectionné */}
-            {currentTicket.clientId && (() => {
-              const selectedC = clients.find((c) => c.id === currentTicket.clientId);
-              if (!selectedC) return null;
-              const palier = selectedC.fidelite_palier || "Bronze";
-              const badgeColor =
-                palier === "VIP"
-                  ? "purple"
-                  : palier === "Gold"
-                  ? "yellow"
-                  : palier === "Silver"
-                  ? "gray"
-                  : "amber";
-
-              return (
-                <div className="flex items-center justify-between px-2.5 py-1.5 bg-white rounded-xl border border-slate-200 text-xs shadow-2xs">
-                  <div className="flex items-center gap-1.5">
-                    <Award size={14} className="text-amber-500" />
-                    <span className="text-slate-600 font-medium">Palier :</span>
-                    <Badge size="xs" variant="light" color={badgeColor}>
-                      {palier}
-                    </Badge>
-                  </div>
-                  <div className="text-slate-700 font-medium">
-                    Solde : <span className="text-emerald-600 font-bold font-mono">{selectedC.fidelite_points || 0}</span> pts
-                  </div>
-                </div>
-              );
-            })()}
+          {/* Horizontal Resize Handle for Categories */}
+          <div
+            role="separator"
+            aria-orientation="horizontal"
+            onPointerDown={(e) => startResize("categoryHeight", e)}
+            onDoubleClick={() =>
+              updateConfig("categorySectionHeight", DEFAULT_CONFIG.categorySectionHeight)
+            }
+            title="Glisser pour redimensionner les catégories (double-clic pour réinitialiser)"
+            className="group flex h-2 shrink-0 cursor-row-resize items-center justify-center border-t border-[var(--border)] bg-[var(--surface-soft)] transition hover:bg-[var(--accent)]/15"
+          >
+            <div className="h-1 w-12 rounded-full bg-[var(--border-strong)] transition group-hover:bg-[var(--accent)]" />
           </div>
 
-          {/* Lignes du Panier */}
-          <div className="flex-1 overflow-y-auto p-3 space-y-1.5 bg-slate-50/40">
-            {currentTicket.items.length === 0 ? (
-              <div className="h-full flex flex-col items-center justify-center text-slate-400 p-6 text-center">
-                <div className="w-16 h-16 rounded-2xl bg-white border border-slate-200 flex items-center justify-center text-slate-400 mb-4 shadow-xs">
-                  <ShoppingCart size={32} className="stroke-[1.5]" />
-                </div>
-                <p className="text-sm font-bold text-slate-700">Ticket en cours vide</p>
-                <p className="text-xs text-slate-500 max-w-[260px] mt-1 leading-relaxed">
-                  Scannez un code-barres avec la douchette ou touchez un article du catalogue pour l&apos;ajouter.
-                </p>
+          {/* Configurable Categories Grid + Paginator */}
+          <div
+            style={{ height: `${config.categorySectionHeight}px` }}
+            className="flex shrink-0 items-stretch gap-2 bg-[var(--card)] px-3 py-2"
+          >
+            <div className="grid flex-1 grid-cols-3 gap-1.5 sm:grid-cols-5">
+              {pagedCategories.map((cat) => {
+                const Icon = getCategoryIcon(cat.id);
+                const isActive = selectedCategory === cat.id;
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => setSelectedCategory(cat.id)}
+                    className={cn(
+                      "motion-press flex h-full items-center justify-between gap-1.5 whitespace-nowrap rounded-lg border px-2.5 font-medium transition-colors",
+                      CATEGORY_SIZE_CLASSES[config.categorySize],
+                      isActive
+                        ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-foreground)] shadow-sm"
+                        : "border-[var(--border)] bg-[var(--surface-soft)] text-[var(--foreground)] hover:border-[var(--accent)]/40"
+                    )}
+                  >
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      <Icon className="h-3.5 w-3.5 shrink-0 opacity-80" />
+                      <span className="truncate">{cat.name}</span>
+                    </span>
+                    <span
+                      className={cn(
+                        "tabular-nums-lining shrink-0 rounded-full px-1.5 py-0.5 text-[10px]",
+                        isActive ? "bg-white/20 text-white" : "bg-[var(--card)] text-[var(--muted)]"
+                      )}
+                    >
+                      {cat.count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
 
-                <div className="mt-6 flex flex-wrap justify-center gap-2 max-w-[320px]">
-                  <span className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[11px] text-slate-600 font-medium flex items-center gap-1.5 shadow-2xs">
-                    <Barcode size={13} className="text-indigo-600" /> Douchette active
-                  </span>
-                  <span className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[11px] text-slate-600 font-medium flex items-center gap-1.5 shadow-2xs">
-                    <Scale size={13} className="text-teal-600" /> F4 : Pesée
-                  </span>
-                  <span className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[11px] text-slate-600 font-medium flex items-center gap-1.5 shadow-2xs">
-                    <Banknote size={13} className="text-emerald-600" /> F8 : Espèces
-                  </span>
-                  <span className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[11px] text-slate-600 font-medium flex items-center gap-1.5 shadow-2xs">
-                    <CreditCard size={13} className="text-blue-600" /> F9 : Carte
-                  </span>
-                </div>
+            {categories.length > categoryPageSize ? (
+              <div className="flex shrink-0 flex-col gap-1">
+                <button
+                  type="button"
+                  disabled={categoryPage === 0}
+                  onClick={() => setCategoryPage((p) => Math.max(0, p - 1))}
+                  className="flex min-w-[36px] flex-1 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--surface-soft)] text-[var(--foreground)] disabled:opacity-30"
+                  aria-label="Catégories précédentes"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  disabled={categoryPage >= maxCategoryPage}
+                  onClick={() => setCategoryPage((p) => Math.min(maxCategoryPage, p + 1))}
+                  className="flex min-w-[36px] flex-1 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--surface-soft)] text-[var(--foreground)] disabled:opacity-30"
+                  aria-label="Catégories suivantes"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
+            ) : null}
+          </div>
+
+          {/* 1-Row Core Bar (Fonctions / Mode / Balance / En cours / Paiement) */}
+          <div className="grid shrink-0 grid-cols-2 gap-1.5 border-t border-[var(--border)] bg-[var(--surface-soft)] px-3 py-2 sm:grid-cols-5">
+            <button
+              type="button"
+              onClick={() => setFunctionsOpen(true)}
+              className={cn(
+                "motion-press flex h-12 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 text-xs font-semibold transition-colors",
+                negativeMode || currentTicket.remisePercent > 0
+                  ? "border-[var(--accent)] bg-[var(--accent)]/12 text-[var(--accent)]"
+                  : "border-[var(--accent)]/30 bg-[var(--accent)]/10 text-[var(--accent)] hover:bg-[var(--accent)]/15"
+              )}
+            >
+              <Settings className="h-4 w-4 shrink-0" />
+              <span>Fonctions</span>
+              {negativeMode || currentTicket.remisePercent > 0 ? (
+                <span className="rounded-full bg-[var(--accent)] px-1.5 py-0.5 text-[10px] text-[var(--accent-foreground)]">
+                  {(negativeMode ? 1 : 0) + (currentTicket.remisePercent > 0 ? 1 : 0)}
+                </span>
+              ) : null}
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                updateCurrentTicket((t) => ({
+                  ...t,
+                  serviceMode:
+                    t.serviceMode === "comptoir"
+                      ? "emporter"
+                      : t.serviceMode === "emporter"
+                      ? "livraison"
+                      : "comptoir",
+                }))
+              }
+              className="motion-press flex h-12 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 text-xs font-medium text-[var(--foreground)] hover:border-[var(--accent)]/40"
+            >
+              <ShoppingBag className="h-4 w-4 shrink-0 text-[var(--muted)]" />
+              <span>{getServiceLabel(currentTicket.serviceMode)}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setBalanceProduct(null);
+                setBalanceOpen(true);
+              }}
+              className="motion-press flex h-12 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 text-xs font-medium text-[var(--foreground)] hover:border-[var(--accent)]/40"
+            >
+              <Scale className="h-4 w-4 shrink-0 text-[var(--muted)]" />
+              <span>Balance</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setRunningOrdersOpen(true)}
+              className="motion-press flex h-12 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 text-xs font-medium text-[var(--foreground)] hover:border-[var(--accent)]/40"
+            >
+              <Clock className="h-4 w-4 shrink-0 text-[var(--accent)]" />
+              <span>En cours ({heldWithItemsCount})</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => openSettlement("especes")}
+              className="motion-press col-span-2 flex h-12 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-[var(--accent)] px-2.5 text-xs font-semibold text-[var(--accent-foreground)] shadow-sm hover:opacity-95 sm:col-span-1"
+            >
+              <Wallet className="h-4 w-4 shrink-0" />
+              <span>Paiement</span>
+            </button>
+          </div>
+
+          {/* Mobile Bottom Bar */}
+          <div className="flex shrink-0 items-center justify-between gap-3 border-t border-[var(--border)] bg-[var(--card)] px-4 py-2.5 lg:hidden">
+            <div className="leading-tight">
+              <span className="block text-[11px] text-[var(--muted)]">
+                {totals.totalItems} article(s)
+              </span>
+              <span className="tabular-nums-lining text-base font-semibold">
+                {formatNumber(totals.totalTtc)} MAD
+              </span>
+            </div>
+            <Button
+              type="button"
+              variant="primary"
+              onClick={() => setMobileView("cart")}
+            >
+              Voir ticket & Payer
+            </Button>
+          </div>
+        </section>
+
+        {/* Vertical Resize Handle */}
+        <div
+          role="separator"
+          aria-orientation="vertical"
+          onPointerDown={(e) => startResize("ticketWidth", e)}
+          onDoubleClick={() => updateConfig("ticketWidth", DEFAULT_CONFIG.ticketWidth)}
+          title="Glisser pour redimensionner le ticket (double-clic pour réinitialiser)"
+          className="group hidden w-2 shrink-0 cursor-col-resize items-center justify-center border-x border-[var(--border)] bg-[var(--surface-soft)] transition hover:bg-[var(--accent)]/15 lg:flex"
+        >
+          <div className="h-12 w-1 rounded-full bg-[var(--border-strong)] transition group-hover:bg-[var(--accent)]" />
+        </div>
+
+        {/* TICKET SIDEBAR + CALCULATOR */}
+        <aside
+          style={{ "--ticket-w": `${config.ticketWidth}px` } as React.CSSProperties}
+          className={cn(
+            "shrink-0 flex-col bg-[var(--card)]",
+            mobileView === "cart"
+              ? "flex w-full lg:w-[var(--ticket-w)]"
+              : "hidden lg:flex lg:w-[var(--ticket-w)]"
+          )}
+        >
+          {/* Ticket Context Header */}
+          <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[var(--border)] px-3 py-2">
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setMobileView("menu")}
+                className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--border)] px-2 text-xs font-medium lg:hidden"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                Catalogue
+              </button>
+              <span className="text-[11.5px] font-semibold uppercase tracking-wider text-[var(--foreground)]">
+                {currentTicket.label}
+              </span>
+              <span className="tabular-nums-lining inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[var(--accent)]/12 px-1.5 text-[11px] font-semibold text-[var(--accent)]">
+                {totals.totalItems}
+              </span>
+              {negativeMode ? (
+                <span className="rounded bg-rose-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-rose-600">
+                  NÉG
+                </span>
+              ) : null}
+              {currentTicket.remisePercent > 0 ? (
+                <span className="rounded bg-[var(--accent)]/10 px-1.5 py-0.5 text-[10px] font-semibold text-[var(--accent)]">
+                  -{currentTicket.remisePercent}%
+                </span>
+              ) : null}
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <div className="w-[140px]">
+                <Select
+                  value={currentTicket.clientId ? String(currentTicket.clientId) : "comptoir"}
+                  onValueChange={(val) => {
+                    if (val === "comptoir") {
+                      updateCurrentTicket((t) => ({
+                        ...t,
+                        clientId: null,
+                        clientNom: "Client Comptoir",
+                      }));
+                    } else {
+                      const c = clients.find((x) => String(x.id) === val);
+                      updateCurrentTicket((t) => ({
+                        ...t,
+                        clientId: c?.id || null,
+                        clientNom: c?.name || "Client Comptoir",
+                      }));
+                    }
+                  }}
+                >
+                  <SelectTrigger className="h-8 text-[11.5px]">
+                    <User className="mr-1 h-3 w-3 shrink-0 text-[var(--muted)]" />
+                    <SelectValue placeholder="Client" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="comptoir">Client Comptoir</SelectItem>
+                    {clients.map((c) => (
+                      <SelectItem key={c.id} value={String(c.id)}>
+                        {c.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              {currentTicket.items.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    updateCurrentTicket((t) => ({
+                      ...t,
+                      items: [],
+                      remisePercent: 0,
+                    }));
+                    setSelectedLineKey(null);
+                    setNegativeMode(false);
+                    if (soundOn) playPosRemoveSound();
+                  }}
+                  title="Vider le ticket"
+                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-rose-500 hover:bg-rose-500/10"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              ) : null}
+            </div>
+          </div>
+
+          {/* Column Headers */}
+          <div className="grid grid-cols-12 border-b border-[var(--border)] bg-[var(--surface-soft)] px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--muted)]">
+            <span className="col-span-6">Article</span>
+            <span className="col-span-3 text-center">Qté</span>
+            <span className="col-span-3 text-right">Total</span>
+          </div>
+
+          {/* Cart Lines */}
+          <div className="flex-1 divide-y divide-[var(--border)]/70 overflow-y-auto">
+            {currentTicket.items.length === 0 ? (
+              <div className="flex h-full flex-col items-center justify-center px-6 text-center text-xs text-[var(--muted)]">
+                <FileText className="mb-2 h-7 w-7 opacity-35" />
+                Touchez un article, scannez un code-barres ou saisissez un #ID sur le pavé numérique.
               </div>
             ) : (
-              currentTicket.items.map((item, idx) => {
-                const isSelected = selectedLineIndex === idx;
-                const lineTotal =
-                  item.quantite * item.prixUnitaireTtc * (1 - (item.remisePourcent || 0) / 100);
-
+              currentTicket.items.map((line) => {
+                const isSelected = selectedLineKey === line.key;
                 return (
                   <div
-                    key={`${item.ref}-${idx}`}
-                    onClick={() => {
-                      setSelectedLineIndex(idx);
-                      setNumpadBuffer("");
-                    }}
-                    className={`p-2.5 rounded-2xl border transition-all cursor-pointer select-none flex items-center justify-between gap-2 ${
+                    key={line.key}
+                    onClick={() => setSelectedLineKey(line.key)}
+                    className={cn(
+                      "cursor-pointer px-3 py-2 text-[12.5px] transition-colors",
                       isSelected
-                        ? "bg-indigo-50/70 border-indigo-400 ring-2 ring-indigo-400/50 shadow-xs"
-                        : "bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50/70 shadow-2xs"
-                    }`}
+                        ? "bg-[var(--accent)]/[0.07]"
+                        : "hover:bg-[var(--surface-soft)]/70"
+                    )}
                   >
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <span className="font-bold text-xs text-slate-900 truncate max-w-[70%]">
-                          {item.designation}
-                        </span>
-                        {item.remisePourcent > 0 && (
-                          <Badge size="xs" color="orange" variant="filled">
-                            -{item.remisePourcent}%
-                          </Badge>
-                        )}
-                      </div>
-                      <div className="text-[11px] text-slate-500 mt-0.5">
-                        <span className="font-mono font-semibold">{formatNumber(item.prixUnitaireTtc)} DH</span> ×{" "}
-                        <span className="font-bold text-slate-800 font-mono">
-                          {item.quantite % 1 === 0 ? item.quantite : item.quantite.toFixed(3)}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Steppers de quantité ergonomiques */}
-                    <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
-                      <button
-                        type="button"
-                        onClick={() => handleUpdateItemQty(idx, -1)}
-                        className="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 active:scale-95 flex items-center justify-center font-bold transition border border-slate-200"
-                        title="Diminuer quantité (-1)"
-                      >
-                        <Minus size={14} />
-                      </button>
-                      <span className="text-xs font-black px-1 min-w-7 text-center font-mono text-slate-900">
-                        {item.quantite % 1 === 0 ? item.quantite : item.quantite.toFixed(2)}
+                    <div className="flex items-center gap-1.5">
+                      <span className="min-w-0 flex-1 truncate font-medium text-[var(--foreground)]">
+                        {line.designation}
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => handleUpdateItemQty(idx, 1)}
-                        className="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 active:scale-95 flex items-center justify-center font-bold transition border border-slate-200"
-                        title="Augmenter quantité (+1)"
-                      >
-                        <Plus size={14} />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveItem(idx)}
-                        className="w-8 h-8 rounded-xl hover:bg-rose-50 text-slate-400 hover:text-rose-600 active:scale-95 flex items-center justify-center transition ml-1"
-                        title="Supprimer la ligne"
-                      >
-                        <Trash2 size={14} />
-                      </button>
-                    </div>
 
-                    {/* Total de la ligne */}
-                    <div className="text-right shrink-0 min-w-[70px]">
-                      <div className="font-black text-xs sm:text-sm text-slate-900 font-mono">
-                        {formatNumber(lineTotal)} <span className="text-[10px] text-slate-500 font-sans">DH</span>
+                      <div className="inline-flex shrink-0 items-center rounded-md border border-[var(--border)] bg-[var(--surface-soft)] p-0.5">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            updateCurrentTicket((t) => ({
+                              ...t,
+                              items: t.items
+                                .map((l) =>
+                                  l.key === line.key
+                                    ? { ...l, quantite: Math.max(0, l.quantite - 1) }
+                                    : l
+                                )
+                                .filter((l) => l.quantite > 0),
+                            }));
+                            if (soundOn) playPosRemoveSound();
+                          }}
+                          className="flex h-6 w-6 items-center justify-center rounded hover:bg-[var(--card)]"
+                        >
+                          <Minus className="h-3 w-3" />
+                        </button>
+                        <span className="tabular-nums-lining min-w-[24px] text-center text-[11.5px] font-semibold">
+                          {line.quantite}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            updateCurrentTicket((t) => ({
+                              ...t,
+                              items: t.items.map((l) =>
+                                l.key === line.key
+                                  ? { ...l, quantite: l.quantite + 1 }
+                                  : l
+                              ),
+                            }));
+                            if (soundOn) playPosAddSound();
+                          }}
+                          className="flex h-6 w-6 items-center justify-center rounded hover:bg-[var(--card)]"
+                        >
+                          <Plus className="h-3 w-3" />
+                        </button>
                       </div>
+
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSelectedLineKey(line.key);
+                          setNoteDraft(line.note || "");
+                          setNoteOpen(true);
+                        }}
+                        title="Note ligne"
+                        className={cn(
+                          "flex h-6 w-6 shrink-0 items-center justify-center rounded transition-colors",
+                          line.note
+                            ? "bg-[var(--accent)]/12 text-[var(--accent)]"
+                            : "text-[var(--muted)] hover:bg-[var(--surface-soft)]"
+                        )}
+                      >
+                        <MessageSquare className="h-3.5 w-3.5" />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          updateCurrentTicket((t) => ({
+                            ...t,
+                            items: t.items.filter((l) => l.key !== line.key),
+                          }));
+                          if (selectedLineKey === line.key) setSelectedLineKey(null);
+                          if (soundOn) playPosRemoveSound();
+                        }}
+                        title="Supprimer"
+                        className="flex h-6 w-6 shrink-0 items-center justify-center rounded text-[var(--muted)] hover:bg-rose-500/10 hover:text-rose-500"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+
+                      <span className="tabular-nums-lining min-w-[54px] shrink-0 text-right font-semibold">
+                        {line.comped
+                          ? "OFFERT"
+                          : formatNumber(
+                              line.quantite *
+                                line.prixUnitaireTtc *
+                                (1 - (line.remisePourcent || 0) / 100)
+                            )}
+                      </span>
                     </div>
+                    {line.note ? (
+                      <div className="mt-0.5 pl-1 text-[10.5px] text-[var(--accent)]">
+                        ↳ {line.note}
+                      </div>
+                    ) : null}
                   </div>
                 );
               })
             )}
           </div>
 
-          {/* Clavier Tactile Numpad pour modifications rapides */}
-          {selectedLineIndex !== null && currentTicket.items[selectedLineIndex] && (
-            <div className="p-3 bg-slate-50/90 border-t border-slate-200 shrink-0">
-              <div className="flex items-center justify-between mb-2">
-                <div className="flex items-center gap-1.5 min-w-0">
-                  <span className="text-[11px] font-bold text-indigo-600">Ajuster ligne :</span>
-                  <span className="text-xs font-bold text-slate-900 truncate max-w-[140px]">
-                    {currentTicket.items[selectedLineIndex].designation}
-                  </span>
-                </div>
-
-                <SegmentedControl
-                  size="xs"
-                  radius="md"
-                  value={numpadTarget}
-                  onChange={(v: any) => {
-                    setNumpadTarget(v);
-                    setNumpadBuffer("");
-                  }}
-                  data={[
-                    { label: "Quantité", value: "qty" },
-                    { label: "Remise %", value: "discount" },
-                  ]}
-                  color="indigo"
-                />
-              </div>
-
-              <div className="grid grid-cols-4 gap-1.5">
-                {["7", "8", "9", "+1", "4", "5", "6", "+5", "1", "2", "3", "C", "0", ".", "00", "OK"].map((k) => (
-                  <button
-                    key={k}
-                    type="button"
-                    onClick={() => handleNumpadPress(k)}
-                    className={`h-9 rounded-xl font-bold text-xs flex items-center justify-center transition active:scale-95 ${
-                      k === "OK"
-                        ? "bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs"
-                        : k === "C"
-                        ? "bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200"
-                        : k.startsWith("+")
-                        ? "bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold border border-indigo-200/60"
-                        : "bg-white hover:bg-slate-100 text-slate-800 border border-slate-200 shadow-2xs"
-                    }`}
-                  >
-                    {k}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Totaux Financiers du Ticket & Checkout */}
-          <div className="p-3.5 bg-slate-50/90 border-t border-slate-200/90 shrink-0 space-y-2.5">
-            <div className="space-y-1 text-xs text-slate-600">
-              <div className="flex justify-between items-center">
-                <span>Sous-total HT</span>
-                <span className="font-semibold text-slate-800 font-mono">{formatNumber(ticketTotals.totalHt)} DH</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span>TVA estimée</span>
-                <span className="font-semibold text-slate-800 font-mono">{formatNumber(ticketTotals.totalTva)} DH</span>
-              </div>
-              {currentTicket.remiseGlobale > 0 && (
-                <div className="flex justify-between items-center text-amber-600 font-semibold">
-                  <span>Remise globale</span>
-                  <span className="font-bold font-mono">- {formatNumber(currentTicket.remiseGlobale)} DH</span>
-                </div>
-              )}
-            </div>
-
-            {/* RACCOURCIS RAPIDES COUPURES ESPÈCES (EXACT, 20 DH, 50 DH, 100 DH, 200 DH) */}
-            <div className="pt-2 border-t border-slate-200/80">
-              <div className="flex items-center justify-between mb-1.5">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1">
-                  <Zap size={11} className="text-amber-500" />
-                  Coupures reçues
+          {/* Totals, Hold/Return/Print & 5 Direct Tenders */}
+          <div className="space-y-2 border-t border-[var(--border)] bg-[var(--surface-soft)]/70 p-2.5">
+            <div className="space-y-0.5 text-[11px] text-[var(--muted)]">
+              <div className="flex justify-between">
+                <span>HT</span>
+                <span className="tabular-nums-lining">
+                  {formatNumber(totals.totalHt)} MAD
                 </span>
-                {quickChangeDue !== null && (
-                  <span className="text-[11px] font-black font-mono text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
-                    Rendu : {formatNumber(quickChangeDue)} DH
-                  </span>
-                )}
               </div>
-              <div className="grid grid-cols-5 gap-1.5">
-                <button
-                  type="button"
-                  disabled={currentTicket.items.length === 0}
-                  onClick={() => handleSelectQuickCash("exact")}
-                  className={`py-1.5 px-1 rounded-xl text-xs font-black transition active:scale-95 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed ${
-                    quickCashTender === "exact"
-                      ? "bg-teal-600 text-white shadow-xs"
-                      : "bg-white hover:bg-slate-100 text-teal-700 border border-teal-200 shadow-2xs"
-                  }`}
-                  title="Règlement du montant exact"
-                >
-                  Exact
-                </button>
-                {[20, 50, 100, 200].map((denom) => (
-                  <button
-                    key={denom}
-                    type="button"
-                    disabled={currentTicket.items.length === 0}
-                    onClick={() => handleSelectQuickCash(denom)}
-                    className={`py-1.5 px-1 rounded-xl text-xs font-black font-mono transition active:scale-95 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed ${
-                      quickCashTender === denom
-                        ? "bg-emerald-600 text-white shadow-xs"
-                        : "bg-white hover:bg-slate-100 text-emerald-700 border border-emerald-200 shadow-2xs"
-                    }`}
-                    title={`Billet de ${denom} DH`}
-                  >
-                    {denom} DH
-                  </button>
-                ))}
+              {totals.remiseAmount > 0 ? (
+                <div className="flex justify-between text-emerald-600">
+                  <span>Remise ({currentTicket.remisePercent}%)</span>
+                  <span className="tabular-nums-lining">
+                    -{formatNumber(totals.remiseAmount)} MAD
+                  </span>
+                </div>
+              ) : null}
+              <div className="flex items-baseline justify-between pt-1 text-[var(--foreground)]">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)]">
+                  Total TTC
+                </span>
+                <span className="tabular-nums-lining text-lg font-bold tracking-tight">
+                  {formatNumber(totals.totalTtc)} MAD
+                </span>
               </div>
             </div>
 
-            {/* TOTAL À PAYER & BOUTONS D'ENCAISSEMENT DIRECT */}
-            <div className="p-3.5 rounded-2xl bg-gradient-to-br from-indigo-50/90 via-slate-50 to-white border border-indigo-200/80 shadow-sm flex items-center justify-between gap-3">
-              <div>
-                <span className="text-[10px] font-black text-indigo-700 uppercase tracking-wider block">
-                  NET À PAYER ({ticketTotals.totalItems} art.)
+            <div className="grid grid-cols-3 gap-1.5">
+              <button
+                type="button"
+                onClick={handleHoldNewTicket}
+                className="motion-press flex h-8 items-center justify-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--card)] text-[11.5px] font-medium text-[var(--foreground)] hover:border-[var(--accent)]/40"
+              >
+                <PauseCircle className="h-3.5 w-3.5 text-amber-600" />
+                <span>Attente</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setRetourOpen(true)}
+                className="motion-press flex h-8 items-center justify-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--card)] text-[11.5px] font-medium text-[var(--foreground)] hover:border-[var(--accent)]/40"
+              >
+                <RotateCcw className="h-3.5 w-3.5 text-[var(--muted)]" />
+                <span>Retour</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (lastCompletedTicket) {
+                    setReceiptOpen(true);
+                  } else {
+                    toast("Aucun ticket validé à réimprimer", "info");
+                  }
+                }}
+                className="motion-press flex h-8 items-center justify-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--card)] text-[11.5px] font-medium text-[var(--foreground)] hover:border-[var(--accent)]/40"
+              >
+                <Printer className="h-3.5 w-3.5 text-[var(--muted)]" />
+                <span>Ticket</span>
+              </button>
+            </div>
+
+            <div className="grid grid-cols-5 gap-1.5">
+              <button
+                type="button"
+                onClick={() => openSettlement("especes")}
+                className="motion-press flex h-[44px] flex-col items-center justify-center gap-0.5 rounded-lg bg-[var(--accent)] text-[var(--accent-foreground)] shadow-sm hover:opacity-95"
+              >
+                <Banknote className="h-4 w-4" />
+                <span className="text-[10.5px] font-semibold leading-none">
+                  Espèces
                 </span>
-                <div className="flex items-baseline gap-1">
-                  <span className="text-2xl sm:text-3xl font-black text-slate-900 font-mono tracking-tight">
-                    {formatNumber(ticketTotals.totalTtc)}
+              </button>
+              {(
+                [
+                  ["carte", "Carte", CreditCard],
+                  ["cheque", "Chèque", FileText],
+                  ["bon_achat", "Bon", Gift],
+                  ["virement", "Multi", PieChart],
+                ] as const
+              ).map(([method, label, Icon]) => (
+                <button
+                  key={method}
+                  type="button"
+                  onClick={() => openSettlement(method)}
+                  className="motion-press flex h-[44px] flex-col items-center justify-center gap-0.5 rounded-lg border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:border-[var(--accent)]/40"
+                >
+                  <Icon className="h-3.5 w-3.5 text-[var(--accent)]" />
+                  <span className="text-[10.5px] font-medium leading-none">
+                    {label}
                   </span>
-                  <span className="text-sm font-bold text-indigo-600">DH</span>
-                </div>
-              </div>
-
-              {/* Raccourci rapide Espèces / Carte / Mixte */}
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => handleOpenPayment("especes")}
-                  disabled={currentTicket.items.length === 0}
-                  className="flex items-center gap-1.5 px-3 sm:px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:hover:bg-emerald-600 text-white font-bold text-xs sm:text-sm shadow-md shadow-emerald-600/20 transition active:scale-95 cursor-pointer disabled:cursor-not-allowed"
-                  title="Encaisser en Espèces (F8)"
-                >
-                  <Banknote size={17} />
-                  <span>Espèces</span>
-                  <span className="hidden xl:inline text-[10px] opacity-80 font-mono">(F8)</span>
                 </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleOpenPayment("carte")}
-                  disabled={currentTicket.items.length === 0}
-                  className="flex items-center gap-1.5 px-3 sm:px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 disabled:hover:bg-indigo-600 text-white font-bold text-xs sm:text-sm shadow-md shadow-indigo-600/20 transition active:scale-95 cursor-pointer disabled:cursor-not-allowed"
-                  title="Encaisser par Carte TPE (F9)"
-                >
-                  <CreditCard size={17} />
-                  <span>Carte</span>
-                  <span className="hidden xl:inline text-[10px] opacity-80 font-mono">(F9)</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleOpenPayment("mixte")}
-                  disabled={currentTicket.items.length === 0}
-                  className="flex items-center justify-center p-2.5 rounded-xl bg-white hover:bg-slate-100 disabled:opacity-40 disabled:hover:bg-white text-slate-700 font-bold transition active:scale-95 cursor-pointer disabled:cursor-not-allowed border border-slate-200 shadow-2xs"
-                  title="Autres modes / Paiement fractionné"
-                >
-                  <Layers size={17} />
-                </button>
-              </div>
+              ))}
             </div>
           </div>
-        </div>
+
+          {/* Precision Calculator / Numpad */}
+          {config.showNumpad ? (
+            <>
+              <div
+                role="separator"
+                aria-orientation="horizontal"
+                onPointerDown={(e) => startResize("numpadHeight", e)}
+                onDoubleClick={() =>
+                  updateConfig("numpadHeight", DEFAULT_CONFIG.numpadHeight)
+                }
+                title="Glisser pour redimensionner le pavé numérique"
+                className="group flex h-2 shrink-0 cursor-row-resize items-center justify-center border-t border-[var(--border)] bg-[var(--surface-soft)] transition hover:bg-[var(--accent)]/15"
+              >
+                <div className="h-1 w-12 rounded-full bg-[var(--border-strong)] transition group-hover:bg-[var(--accent)]" />
+              </div>
+              <div
+                style={{ height: `${config.numpadHeight}px` }}
+                className="flex shrink-0 flex-col gap-1.5 bg-[var(--surface-soft)] p-2.5"
+              >
+                <div className="flex h-8 shrink-0 items-center justify-between rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--muted)]">
+                    Qté / #ID / Espèces
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <span className="tabular-nums-lining text-sm font-bold text-[var(--accent)]">
+                      {numpadBuffer || "0"}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleNumpadKey("BKSP")}
+                      aria-label="Effacer"
+                      className="flex h-6 w-6 items-center justify-center rounded text-[var(--muted)] hover:bg-[var(--surface-soft)]"
+                    >
+                      <Delete className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid min-h-0 flex-1 grid-cols-4 grid-rows-4 gap-1.5">
+                  {["7", "8", "9"].map((k) => (
+                    <button
+                      key={k}
+                      type="button"
+                      onClick={() => handleNumpadKey(k)}
+                      className="motion-press tabular-nums-lining h-full rounded-lg border border-[var(--border)] bg-[var(--card)] text-sm font-semibold text-[var(--foreground)] hover:border-[var(--accent)]/40"
+                    >
+                      {k}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => setDiscountOpen(true)}
+                    className="motion-press flex h-full items-center justify-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--card)] text-[11px] font-semibold text-[var(--foreground)] hover:border-[var(--accent)]/40"
+                  >
+                    <Percent className="h-3.5 w-3.5 text-[var(--accent)]" />
+                    <span>Remise</span>
+                  </button>
+
+                  {["4", "5", "6"].map((k) => (
+                    <button
+                      key={k}
+                      type="button"
+                      onClick={() => handleNumpadKey(k)}
+                      className="motion-press tabular-nums-lining h-full rounded-lg border border-[var(--border)] bg-[var(--card)] text-sm font-semibold text-[var(--foreground)] hover:border-[var(--accent)]/40"
+                    >
+                      {k}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => setMouvementOpen(true)}
+                    className="motion-press flex h-full items-center justify-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--card)] text-[11px] font-semibold text-[var(--foreground)] hover:border-[var(--accent)]/40"
+                  >
+                    <Lock className="h-3.5 w-3.5 text-[var(--muted)]" />
+                    <span>Caisse</span>
+                  </button>
+
+                  {["1", "2", "3"].map((k) => (
+                    <button
+                      key={k}
+                      type="button"
+                      onClick={() => handleNumpadKey(k)}
+                      className="motion-press tabular-nums-lining h-full rounded-lg border border-[var(--border)] bg-[var(--card)] text-sm font-semibold text-[var(--foreground)] hover:border-[var(--accent)]/40"
+                    >
+                      {k}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => handleNumpadKey("ENTER")}
+                    className="motion-press row-span-2 flex flex-col items-center justify-center gap-0.5 rounded-lg bg-[var(--accent)] text-xs font-bold text-[var(--accent-foreground)] shadow-sm hover:opacity-95"
+                  >
+                    <CheckCircle2 className="h-4.5 w-4.5" />
+                    <span>OK</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleNumpadKey("CL")}
+                    className="motion-press flex h-full items-center justify-center rounded-lg border border-rose-500/25 bg-rose-500/10 text-[11px] font-semibold text-rose-600"
+                  >
+                    CL
+                  </button>
+                  {["0", "."].map((k) => (
+                    <button
+                      key={k}
+                      type="button"
+                      onClick={() => handleNumpadKey(k)}
+                      className="motion-press tabular-nums-lining h-full rounded-lg border border-[var(--border)] bg-[var(--card)] text-sm font-semibold text-[var(--foreground)] hover:border-[var(--accent)]/40"
+                    >
+                      {k}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </>
+          ) : null}
+        </aside>
       </div>
 
-      {/* 3. MODALE D'ENCAISSEMENT & RENDU DE MONNAIE */}
+      {/* --- MODALS --- */}
+
+      {/* Multi-Tender Settlement Drawer */}
+      <PosSettlementDrawer
+        open={settlementOpen}
+        onClose={() => setSettlementOpen(false)}
+        total={totals.totalTtc}
+        currencySymbol="MAD"
+        initialMethod={settlementMethod}
+        initialCashAmount={settlementInitialCash}
+        submitting={submitting}
+        onConfirm={submitTicket}
+      />
+
+      {/* Held / Running Tickets (En cours) */}
       <Modal
-        opened={isPaymentModalOpen}
-        onClose={() => setIsPaymentModalOpen(false)}
-        title={
-          <Group gap="xs">
-            <ThemeIcon color="teal" size="lg" radius="md">
-              <Banknote size={20} />
-            </ThemeIcon>
-            <div>
-              <Text fw={800} size="sm">
-                Règlement & Encaissement Caisse
-              </Text>
-              <Text size="xs" c="dimmed">
-                Total à percevoir : <strong>{formatNumber(ticketTotals.totalTtc)} DH</strong>
-              </Text>
-            </div>
-          </Group>
-        }
+        opened={runningOrdersOpen}
+        onClose={() => setRunningOrdersOpen(false)}
+        title={`Tickets en attente (${tickets.length})`}
         size="md"
         radius="lg"
-        centered
       >
-        <Stack gap="md">
-          {/* Sélection Mode de Règlement */}
-          <div>
-            <Text size="xs" fw={700} mb={6}>
-              Mode de paiement :
-            </Text>
-            <SimpleGrid cols={3} spacing="xs">
-              {[
-                { id: "especes", label: "Espèces", icon: Banknote, color: "teal" },
-                { id: "carte", label: "Carte TPE", icon: CreditCard, color: "blue" },
-                { id: "bon_achat", label: "Bon d'Achat", icon: Tag, color: "grape" },
-                { id: "cheque", label: "Chèque", icon: Receipt, color: "orange" },
-                { id: "virement", label: "Virement", icon: FileSpreadsheet, color: "indigo" },
-                { id: "mixte", label: "Multi-Paiement", icon: Layers, color: "violet" },
-              ].map((m) => (
-                <Button
-                  key={m.id}
-                  size="sm"
-                  variant={paymentMode === m.id ? "filled" : "light"}
-                  color={m.color}
-                  onClick={() => {
-                    const newMode = m.id as CaisseModeReglement;
-                    setPaymentMode(newMode);
-                    if (newMode === "mixte") {
-                      setSplitMontantDraft(remainingSplitDue > 0 ? remainingSplitDue : ticketTotals.totalTtc);
-                    }
-                  }}
-                  leftSection={<m.icon size={16} />}
-                >
-                  {m.label}
-                </Button>
-              ))}
-            </SimpleGrid>
-          </div>
-
-          {/* CAS 1 : MULTI-PAIEMENT (RÈGLEMENT MIXTE) */}
-          {paymentMode === "mixte" ? (
-            <div className="space-y-3">
-              {/* Synthèse Reste Dû / Total Réglé */}
-              <div className="grid grid-cols-3 gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-center">
+        <div className="space-y-2">
+          {tickets.map((t) => {
+            const sum = t.items.reduce(
+              (acc, l) => acc + (l.comped ? 0 : l.quantite * l.prixUnitaireTtc),
+              0
+            );
+            const active = t.id === currentTicket.id;
+            return (
+              <div
+                key={t.id}
+                onClick={() => {
+                  setActiveTicketId(t.id);
+                  setRunningOrdersOpen(false);
+                }}
+                className={cn(
+                  "flex cursor-pointer items-center justify-between rounded-lg border px-3 py-2.5 text-xs transition-colors",
+                  active
+                    ? "border-[var(--accent)] bg-[var(--accent)]/[0.06]"
+                    : "border-[var(--border)] bg-[var(--card)] hover:border-[var(--accent)]/40"
+                )}
+              >
                 <div>
-                  <span className="text-[10px] text-slate-500 font-semibold uppercase block">Total Dû</span>
-                  <span className="text-sm font-black text-slate-900">{formatNumber(ticketTotals.totalTtc)} DH</span>
-                </div>
-                <div>
-                  <span className="text-[10px] text-slate-500 font-semibold uppercase block">Réglé</span>
-                  <span className="text-sm font-black text-emerald-600">{formatNumber(totalSplitRegle)} DH</span>
-                </div>
-                <div>
-                  <span className="text-[10px] text-slate-500 font-semibold uppercase block">Reste à Payer</span>
-                  <span className={`text-sm font-black ${remainingSplitDue > 0.05 ? "text-amber-600" : "text-emerald-600"}`}>
-                    {formatNumber(remainingSplitDue)} DH
-                  </span>
-                </div>
-              </div>
-
-              {/* Liste des Paiements Déjà Enregistrés */}
-              {splitPayments.length > 0 && (
-                <div className="border border-slate-200 rounded-lg overflow-hidden">
-                  <Table striped highlightOnHover verticalSpacing="xs">
-                    <Table.Thead>
-                      <Table.Tr className="bg-slate-50 text-[11px] text-slate-600">
-                        <Table.Th>Mode</Table.Th>
-                        <Table.Th>Montant</Table.Th>
-                        <Table.Th>Réf / Détail</Table.Th>
-                        <Table.Th style={{ width: 40 }}></Table.Th>
-                      </Table.Tr>
-                    </Table.Thead>
-                    <Table.Tbody>
-                      {splitPayments.map((p, pIdx) => (
-                        <Table.Tr key={pIdx} className="text-xs">
-                          <Table.Td>
-                            <Badge
-                              size="sm"
-                              variant="light"
-                              color={
-                                p.mode === "especes"
-                                  ? "teal"
-                                  : p.mode === "carte"
-                                  ? "blue"
-                                  : p.mode === "bon_achat"
-                                  ? "grape"
-                                  : p.mode === "cheque"
-                                  ? "orange"
-                                  : "indigo"
-                              }
-                            >
-                              {p.mode === "especes"
-                                ? "Espèces"
-                                : p.mode === "carte"
-                                ? "Carte TPE"
-                                : p.mode === "bon_achat"
-                                ? "Bon d'Achat"
-                                : p.mode === "cheque"
-                                ? "Chèque"
-                                : "Virement"}
-                            </Badge>
-                          </Table.Td>
-                          <Table.Td className="font-bold text-slate-900">
-                            {formatNumber(p.montant)} DH
-                          </Table.Td>
-                          <Table.Td className="text-slate-500 text-[11px]">
-                            {p.reference || "-"}
-                          </Table.Td>
-                          <Table.Td>
-                            <ActionIcon
-                              size="sm"
-                              color="red"
-                              variant="subtle"
-                              onClick={() => handleRemoveSplitPayment(pIdx)}
-                            >
-                              <Trash2 size={13} />
-                            </ActionIcon>
-                          </Table.Td>
-                        </Table.Tr>
-                      ))}
-                    </Table.Tbody>
-                  </Table>
-                </div>
-              )}
-
-              {/* Formulaire d'ajout d'une tranche de règlement */}
-              {remainingSplitDue > 0.01 && (
-                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
-                  <Text size="xs" fw={700} c="indigo.7">
-                    + Ajouter un mode de paiement partiel :
-                  </Text>
-                  <div className="grid grid-cols-2 gap-2">
-                    <Select
-                      label="Mode"
-                      size="xs"
-                      value={splitModeDraft}
-                      onChange={(v) => v && setSplitModeDraft(v as Exclude<CaisseModeReglement, "mixte">)}
-                      data={[
-                        { value: "especes", label: "💵 Espèces" },
-                        { value: "carte", label: "💳 Carte TPE" },
-                        { value: "bon_achat", label: "🏷️ Bon d'Achat" },
-                        { value: "cheque", label: "📝 Chèque" },
-                        { value: "virement", label: "🏦 Virement" },
-                      ]}
-                    />
-                    <NumberInput
-                      label="Montant (DH)"
-                      size="xs"
-                      value={splitMontantDraft}
-                      onChange={setSplitMontantDraft}
-                      min={0.1}
-                      max={ticketTotals.totalTtc}
-                    />
-                  </div>
-
-                  <div className="flex gap-2 items-end">
-                    <TextInput
-                      label="Réf / N° de bon / N° chèque (optionnel)"
-                      placeholder="Ex: BON-2026-X88, TPE-98234, CHQ-5542..."
-                      size="xs"
-                      value={splitRefDraft}
-                      onChange={(e) => setSplitRefDraft(e.currentTarget.value)}
-                      className="flex-1"
-                    />
-                    {splitModeDraft === "bon_achat" && (
-                      <Button
-                        size="xs"
-                        color="grape"
-                        variant="light"
-                        loading={bonAchatCheckStatus.loading}
-                        disabled={!splitRefDraft.trim()}
-                        onClick={async () => {
-                          await handleCheckBonAchat(splitRefDraft);
-                        }}
-                      >
-                        Vérifier
-                      </Button>
-                    )}
-                  </div>
-
-                  {splitModeDraft === "bon_achat" && bonAchatCheckStatus.valid === true && (
-                    <div className="p-2 bg-emerald-50 border border-emerald-200 rounded-lg flex items-center justify-between text-xs">
-                      <div>
-                        <span className="text-emerald-700 font-bold">Bon Valide : </span>
-                        <span className="text-slate-900 font-black">{formatNumber(bonAchatCheckStatus.montantRestant || 0)} DH disponible</span>
-                        {bonAchatCheckStatus.clientNom && <span className="text-slate-500 block text-[11px]">Client: {bonAchatCheckStatus.clientNom}</span>}
-                      </div>
-                      <Button
-                        size="compact-xs"
-                        color="teal"
-                        onClick={() => {
-                          const maxApp = Math.min(
-                            remainingSplitDue,
-                            bonAchatCheckStatus.montantRestant || remainingSplitDue
-                          );
-                          setSplitMontantDraft(maxApp);
-                        }}
-                      >
-                        Appliquer
-                      </Button>
-                    </div>
-                  )}
-
-                  {splitModeDraft === "bon_achat" && bonAchatCheckStatus.valid === false && (
-                    <Text size="xs" c="red" fw={600}>
-                      ⚠️ {bonAchatCheckStatus.message}
-                    </Text>
-                  )}
-
-                  <Button
-                    size="xs"
-                    fullWidth
-                    color="indigo"
-                    variant="light"
-                    leftSection={<Plus size={14} />}
-                    onClick={handleAddSplitPayment}
-                    disabled={!splitMontantDraft || Number(splitMontantDraft) <= 0}
-                  >
-                    Ajouter ce règlement ({formatNumber(Number(splitMontantDraft) || 0)} DH)
-                  </Button>
-                </div>
-              )}
-            </div>
-          ) : paymentMode === "especes" ? (
-            /* CAS 2 : PAIEMENT EN ESPÈCES AVEC RACCOURCIS COUPURES */
-            <div className="space-y-3">
-              <div>
-                <Text size="xs" fw={700} mb={6} c="dimmed">
-                  Raccourcis Coupures Reçues :
-                </Text>
-                <Group gap="xs">
-                  <Button
-                    size="xs"
-                    variant="outline"
-                    color="teal"
-                    onClick={() => handleQuickTenderPreset("exact")}
-                  >
-                    Montant Exact ({formatNumber(ticketTotals.totalTtc)} DH)
-                  </Button>
-                  {[20, 50, 100, 200, 500].map((b) => (
-                    <Button
-                      key={b}
-                      size="xs"
-                      variant={Number(tenderAmount) === b ? "filled" : "light"}
-                      color="teal"
-                      onClick={() => handleQuickTenderPreset(b)}
-                    >
-                      {b} DH
-                    </Button>
-                  ))}
-                </Group>
-              </div>
-
-              {/* Montant Reçu & Rendu de monnaie */}
-              <SimpleGrid cols={2} spacing="xs">
-                <NumberInput
-                  label="Montant Reçu / Donné"
-                  value={tenderAmount}
-                  onChange={setTenderAmount}
-                  min={0}
-                  size="md"
-                  radius="md"
-                  prefix="DH "
-                  styles={{ input: { fontSize: "1.2rem", fontWeight: 800 } }}
-                />
-
-                <Paper
-                  p="xs"
-                  radius="md"
-                  withBorder
-                  bg={changeDue > 0 ? "amber.0" : "gray.0"}
-                  className="flex flex-col justify-center"
-                >
-                  <Text size="xs" c="dimmed" fw={600}>
-                    Monnaie à Rendre :
-                  </Text>
-                  <Text
-                    size="xl"
-                    fw={900}
-                    c={changeDue > 0 ? "amber.9" : "dark.7"}
-                    className="leading-tight"
-                  >
-                    {formatNumber(changeDue)} <span className="text-xs">DH</span>
-                  </Text>
-                </Paper>
-              </SimpleGrid>
-            </div>
-          ) : paymentMode === "bon_achat" ? (
-            /* CAS 3 : PAIEMENT INTÉGRAL PAR BON D'ACHAT / CHÈQUE CADEAU */
-            <div className="space-y-3 p-3 bg-slate-50 rounded-xl border border-slate-200">
-              <div className="flex items-center gap-2 text-grape-600">
-                <Tag size={18} />
-                <Text size="xs" fw={700}>
-                  Règlement par Bon d&apos;Achat ou Titre Cadeau
-                </Text>
-              </div>
-              <div className="flex gap-2 items-end">
-                <TextInput
-                  label="Référence / Code du Bon d'Achat"
-                  placeholder="Ex: BON-2026-X88..."
-                  value={bonAchatReference}
-                  onChange={(e) => {
-                    setBonAchatReference(e.currentTarget.value);
-                    if (bonAchatCheckStatus.checkedCode !== e.currentTarget.value) {
-                      setBonAchatCheckStatus({ loading: false });
-                    }
-                  }}
-                  size="sm"
-                  radius="md"
-                  className="flex-1"
-                  required
-                />
-                <Button
-                  size="sm"
-                  color="grape"
-                  variant="light"
-                  onClick={() => handleCheckBonAchat(bonAchatReference)}
-                  loading={bonAchatCheckStatus.loading}
-                  disabled={!bonAchatReference.trim()}
-                >
-                  Vérifier
-                </Button>
-              </div>
-
-              {/* Résultat de la vérification */}
-              {bonAchatCheckStatus.valid === true && (
-                <div className="p-2.5 bg-emerald-50 border border-emerald-200 rounded-lg text-xs space-y-1">
-                  <div className="flex items-center justify-between">
-                    <span className="text-emerald-700 font-bold">✓ Bon d&apos;Achat Actif</span>
-                    <span className="text-slate-900 font-black text-sm">
-                      Solde : {formatNumber(bonAchatCheckStatus.montantRestant || 0)} DH
+                  <div className="flex items-center gap-2 font-semibold text-[var(--foreground)]">
+                    <span>{t.label}</span>
+                    <span className="rounded bg-[var(--surface-soft)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--muted)]">
+                      {getServiceLabel(t.serviceMode)}
                     </span>
                   </div>
-                  {bonAchatCheckStatus.clientNom && (
-                    <div className="text-slate-500 text-[11px]">Client : {bonAchatCheckStatus.clientNom}</div>
-                  )}
-                  {Number(bonAchatCheckStatus.montantRestant) < ticketTotals.totalTtc && (
-                    <div className="text-amber-600 font-semibold text-[11px] mt-1">
-                      ⚠️ Le solde de ce bon ({formatNumber(bonAchatCheckStatus.montantRestant || 0)} DH) ne couvre pas la totalité du ticket ({formatNumber(ticketTotals.totalTtc)} DH). Privilégiez le mode Multi-Paiement.
-                    </div>
-                  )}
+                  <p className="mt-0.5 text-[11px] text-[var(--muted)]">
+                    {t.clientNom} · {t.items.length} ligne(s) · {t.createdAt}
+                  </p>
                 </div>
-              )}
-
-              {bonAchatCheckStatus.valid === false && (
-                <div className="p-2 bg-red-50 border border-red-200 rounded-lg text-xs text-red-600 font-semibold">
-                  ⚠️ {bonAchatCheckStatus.message}
+                <div className="flex items-center gap-2">
+                  <span className="tabular-nums-lining font-semibold text-[var(--accent)]">
+                    {formatNumber(sum)} MAD
+                  </span>
+                  {tickets.length > 1 ? (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        const remaining = tickets.filter((x) => x.id !== t.id);
+                        setTickets(remaining);
+                        if (activeTicketId === t.id) {
+                          setActiveTicketId(remaining[0].id);
+                        }
+                      }}
+                      className="rounded p-1 text-[var(--muted)] hover:bg-rose-500/10 hover:text-rose-500"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  ) : null}
                 </div>
-              )}
-
-              <Text size="xs" c="dimmed">
-                Le montant total de <strong>{formatNumber(ticketTotals.totalTtc)} DH</strong> sera débité sur ce bon d&apos;achat.
-              </Text>
-            </div>
-          ) : (
-            /* CAS 4 : CARTE TPE / CHÈQUE / VIREMENT */
-            <div className="space-y-3 p-3 bg-slate-50 rounded-xl border border-slate-200">
-              <Text size="xs" c="dimmed">
-                Montant à percevoir via {paymentMode === "carte" ? "TPE Carte Bancaire" : paymentMode === "cheque" ? "Chèque Bancaire" : "Virement"} :
-              </Text>
-              <div className="text-xl font-black text-slate-900">
-                {formatNumber(ticketTotals.totalTtc)} DH
               </div>
-              <TextInput
-                label="Référence Transaction / Numéro (Optionnel)"
-                placeholder="Ex: Autorisation TPE, N° Chèque..."
-                value={splitRefDraft}
-                onChange={(e) => setSplitRefDraft(e.currentTarget.value)}
-                size="sm"
-                radius="md"
-              />
-            </div>
-          )}
-
+            );
+          })}
           <Button
-            fullWidth
-            size="lg"
-            radius="md"
-            color="teal"
-            leftSection={<CheckCircle2 size={20} />}
-            loading={isSubmittingTicket}
-            onClick={handleFinalizeTicket}
-            disabled={paymentMode === "mixte" && (remainingSplitDue > 0.05 || splitPayments.length === 0)}
-            mt="xs"
+            type="button"
+            variant="secondary"
+            className="w-full"
+            onClick={() => {
+              handleHoldNewTicket();
+              setRunningOrdersOpen(false);
+            }}
           >
-            {paymentMode === "mixte"
-              ? `Valider l'encaissement mixte (${formatNumber(totalSplitRegle)} DH)`
-              : !isOnline
-              ? `Encaisser Hors-Ligne (${formatNumber(ticketTotals.totalTtc)} DH)`
-              : `Valider l'encaissement (${formatNumber(ticketTotals.totalTtc)} DH)`}
+            <Plus className="h-3.5 w-3.5" />
+            Nouveau ticket
           </Button>
-        </Stack>
+        </div>
       </Modal>
 
-      {/* 4. MODALE DE SUCCÈS APRÈS VENTE AVEC BOUTON D'IMPRESSION DIRECT TICKET */}
+      {/* All-Click Fonctions Modal */}
       <Modal
-        opened={showSuccessModal}
-        onClose={() => setShowSuccessModal(false)}
-        title={
-          <Group gap="xs">
-            <ThemeIcon color="teal" size="md" radius="xl">
-              <Check size={16} />
-            </ThemeIcon>
-            <Text fw={700} size="sm">
-              Vente Validée avec Succès
-            </Text>
-          </Group>
-        }
-        size="sm"
+        opened={functionsOpen}
+        onClose={() => setFunctionsOpen(false)}
+        title="Fonctions POS"
+        size="md"
         radius="lg"
-        centered
       >
-        <Stack gap="md" align="center" ta="center">
-          <ThemeIcon color="teal" size={56} radius="xl" variant="light">
-            <Receipt size={32} />
-          </ThemeIcon>
-
-          <div>
-            <Title order={3} fw={900} c="dark.8">
-              Ticket N° {lastCompletedTicket?.numero_ticket}
-            </Title>
-            <Text size="sm" c="dimmed" mt={2}>
-              Total TTC : <strong>{formatNumber(lastCompletedTicket?.total_ttc || 0)} DH</strong>
-            </Text>
-            {lastCompletedTicket?.id && lastCompletedTicket.id < 0 && (
-              <Badge size="md" color="orange" variant="light" mt="xs">
-                💾 Encaissé Hors-Ligne (Stocké localement)
-              </Badge>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          <button
+            type="button"
+            onClick={() => {
+              setFunctionsOpen(false);
+              setNegativeMode((v) => !v);
+            }}
+            className={cn(
+              "flex h-16 flex-col items-center justify-center gap-1 rounded-lg border text-xs font-medium",
+              negativeMode
+                ? "border-rose-500 bg-rose-500/10 text-rose-600"
+                : "border-[var(--border)] bg-[var(--surface-soft)] hover:border-[var(--accent)]/40"
             )}
-            {lastCompletedTicket?.montant_rendu && lastCompletedTicket.montant_rendu > 0 ? (
-              <Badge size="lg" color="amber" variant="filled" mt="xs">
-                Monnaie rendue : {formatNumber(lastCompletedTicket.montant_rendu)} DH
-              </Badge>
-            ) : null}
+          >
+            <Minus className="h-4.5 w-4.5" />
+            <span>{negativeMode ? "Négatif (ON)" : "Mode Négatif"}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setFunctionsOpen(false);
+              setDiscountOpen(true);
+            }}
+            className="flex h-16 flex-col items-center justify-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface-soft)] text-xs font-medium hover:border-[var(--accent)]/40"
+          >
+            <Percent className="h-4.5 w-4.5 text-[var(--accent)]" />
+            <span>
+              {currentTicket.remisePercent > 0
+                ? `Remise (${currentTicket.remisePercent}%)`
+                : "Remise %"}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              const targetKey =
+                selectedLineKey ||
+                currentTicket.items[currentTicket.items.length - 1]?.key;
+              if (!targetKey) {
+                toast("Sélectionnez une ligne d'abord", "warning");
+                return;
+              }
+              updateCurrentTicket((t) => ({
+                ...t,
+                items: t.items.map((l) =>
+                  l.key === targetKey ? { ...l, comped: !l.comped } : l
+                ),
+              }));
+              setFunctionsOpen(false);
+            }}
+            className="flex h-16 flex-col items-center justify-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface-soft)] text-xs font-medium hover:border-[var(--accent)]/40"
+          >
+            <Gift className="h-4.5 w-4.5 text-[var(--accent)]" />
+            <span>Offert ligne</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setFunctionsOpen(false);
+              handleRepeatLast();
+            }}
+            className="flex h-16 flex-col items-center justify-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface-soft)] text-xs font-medium hover:border-[var(--accent)]/40"
+          >
+            <RotateCcw className="h-4.5 w-4.5 text-[var(--accent)]" />
+            <span>Répéter dernier</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setFunctionsOpen(false);
+              setBalanceProduct(null);
+              setBalanceOpen(true);
+            }}
+            className="flex h-16 flex-col items-center justify-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface-soft)] text-xs font-medium hover:border-[var(--accent)]/40"
+          >
+            <Scale className="h-4.5 w-4.5 text-[var(--accent)]" />
+            <span>Balance</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setFunctionsOpen(false);
+              setRetourOpen(true);
+            }}
+            className="flex h-16 flex-col items-center justify-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface-soft)] text-xs font-medium hover:border-[var(--accent)]/40"
+          >
+            <RotateCcw className="h-4.5 w-4.5 text-rose-500" />
+            <span>Retours / Avoir</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setFunctionsOpen(false);
+              setMouvementOpen(true);
+            }}
+            className="flex h-14 items-center justify-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface-soft)] text-xs font-medium hover:border-[var(--accent)]/40 sm:col-span-3"
+          >
+            <ArrowLeftRight className="h-4 w-4 text-[var(--accent)]" />
+            <span>Entrée / Sortie de caisse</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setFunctionsOpen(false);
+              if (activeSession) setClotureOpen(true);
+              else setOuvertureOpen(true);
+            }}
+            className="flex h-14 items-center justify-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 text-xs font-semibold text-amber-700 hover:bg-amber-500/15 sm:col-span-3"
+          >
+            <Lock className="h-4 w-4" />
+            <span>
+              {activeSession ? "Rapport X / Clôture Z" : "Ouvrir la session"}
+            </span>
+          </button>
+
+          {commerciaux.length > 0 ? (
+            <div className="sm:col-span-3">
+              <label className="mb-1 block text-[11px] font-medium text-[var(--muted)]">
+                Commercial attribué
+              </label>
+              <Select
+                value={
+                  currentTicket.commercialId
+                    ? String(currentTicket.commercialId)
+                    : "none"
+                }
+                onValueChange={(val) =>
+                  updateCurrentTicket((t) => ({
+                    ...t,
+                    commercialId: val === "none" ? null : Number(val),
+                  }))
+                }
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="Aucun" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">Aucun</SelectItem>
+                  {commerciaux.map((c) => (
+                    <SelectItem key={c.id} value={String(c.id)}>
+                      {c.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          ) : null}
+
+          <button
+            type="button"
+            onClick={() => {
+              setFunctionsOpen(false);
+              setCustomizeOpen(true);
+            }}
+            className="col-span-2 flex h-12 items-center justify-center gap-2 rounded-lg border border-[var(--accent)]/30 bg-[var(--accent)]/10 text-xs font-semibold text-[var(--accent)] hover:bg-[var(--accent)]/15 sm:col-span-3"
+          >
+            <Settings className="h-4 w-4" />
+            <span>Personnaliser l&apos;écran</span>
+          </button>
+        </div>
+      </Modal>
+
+      {/* Terminal Layout Customizer Modal */}
+      <Modal
+        opened={customizeOpen}
+        onClose={() => setCustomizeOpen(false)}
+        title="Personnaliser le terminal POS"
+        size="md"
+        radius="lg"
+      >
+        <div className="space-y-4 text-xs">
+          <div>
+            <span className="mb-1.5 block font-medium text-[var(--muted)]">
+              Articles par ligne
+            </span>
+            <div className="grid grid-cols-5 gap-1.5">
+              {([4, 5, 6, 8, 10] as const).map((cols) => (
+                <Button
+                  key={cols}
+                  type="button"
+                  variant={config.gridCols === cols ? "primary" : "secondary"}
+                  onClick={() => updateConfig("gridCols", cols)}
+                >
+                  {cols}
+                </Button>
+              ))}
+            </div>
           </div>
 
-          <Group grow w="100%">
+          <div>
+            <span className="mb-1.5 block font-medium text-[var(--muted)]">
+              Taille des cartes
+            </span>
+            <div className="grid grid-cols-3 gap-1.5">
+              {(["compact", "standard", "large"] as const).map((sz) => (
+                <Button
+                  key={sz}
+                  type="button"
+                  variant={config.tileSize === sz ? "primary" : "secondary"}
+                  onClick={() => updateConfig("tileSize", sz)}
+                >
+                  {sz === "compact"
+                    ? "Compact"
+                    : sz === "standard"
+                    ? "Standard"
+                    : "Grand"}
+                </Button>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <span className="mb-1.5 block font-medium text-[var(--muted)]">
+                Lignes catégories
+              </span>
+              <div className="grid grid-cols-3 gap-1.5">
+                {([1, 2, 3] as const).map((r) => (
+                  <Button
+                    key={r}
+                    type="button"
+                    variant={config.categoryRows === r ? "primary" : "secondary"}
+                    onClick={() => {
+                      setCategoryPage(0);
+                      updateConfig("categoryRows", r);
+                    }}
+                  >
+                    {r}
+                  </Button>
+                ))}
+              </div>
+            </div>
+            <div>
+              <span className="mb-1.5 block font-medium text-[var(--muted)]">
+                Position du ticket
+              </span>
+              <div className="grid grid-cols-2 gap-1.5">
+                <Button
+                  type="button"
+                  variant={config.ticketSide === "left" ? "primary" : "secondary"}
+                  onClick={() => updateConfig("ticketSide", "left")}
+                >
+                  Gauche
+                </Button>
+                <Button
+                  type="button"
+                  variant={config.ticketSide === "right" ? "primary" : "secondary"}
+                  onClick={() => updateConfig("ticketSide", "right")}
+                >
+                  Droite
+                </Button>
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-2.5 rounded-lg border border-[var(--border)] bg-[var(--surface-soft)] p-3">
+            <div>
+              <div className="mb-1 flex justify-between">
+                <span>Largeur du ticket</span>
+                <span className="tabular-nums-lining font-semibold text-[var(--accent)]">
+                  {config.ticketWidth}px
+                </span>
+              </div>
+              <input
+                type="range"
+                min={320}
+                max={620}
+                value={config.ticketWidth}
+                onChange={(e) =>
+                  updateConfig("ticketWidth", Number(e.target.value))
+                }
+                className="w-full accent-[var(--accent)]"
+              />
+            </div>
+            <div>
+              <div className="mb-1 flex justify-between">
+                <span>Hauteur barre catégories</span>
+                <span className="tabular-nums-lining font-semibold text-[var(--accent)]">
+                  {config.categorySectionHeight}px
+                </span>
+              </div>
+              <input
+                type="range"
+                min={56}
+                max={180}
+                value={config.categorySectionHeight}
+                onChange={(e) =>
+                  updateConfig("categorySectionHeight", Number(e.target.value))
+                }
+                className="w-full accent-[var(--accent)]"
+              />
+            </div>
+            <div>
+              <div className="mb-1 flex justify-between">
+                <span>Hauteur pavé numérique</span>
+                <span className="tabular-nums-lining font-semibold text-[var(--accent)]">
+                  {config.numpadHeight}px
+                </span>
+              </div>
+              <input
+                type="range"
+                min={175}
+                max={340}
+                value={config.numpadHeight}
+                onChange={(e) =>
+                  updateConfig("numpadHeight", Number(e.target.value))
+                }
+                className="w-full accent-[var(--accent)]"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-1.5">
             <Button
-              size="md"
-              radius="md"
-              color="indigo"
-              leftSection={<Printer size={18} />}
+              type="button"
+              variant={config.showPhotos ? "primary" : "secondary"}
+              onClick={() => updateConfig("showPhotos", !config.showPhotos)}
+            >
+              Photos: {config.showPhotos ? "ON" : "OFF"}
+            </Button>
+            <Button
+              type="button"
+              variant={config.showItemIds ? "primary" : "secondary"}
+              onClick={() => updateConfig("showItemIds", !config.showItemIds)}
+            >
+              Tags #ID: {config.showItemIds ? "ON" : "OFF"}
+            </Button>
+            <Button
+              type="button"
+              variant={config.showNumpad ? "primary" : "secondary"}
+              onClick={() => updateConfig("showNumpad", !config.showNumpad)}
+            >
+              Pavé num: {config.showNumpad ? "ON" : "OFF"}
+            </Button>
+            <Button
+              type="button"
+              variant={soundOn ? "primary" : "secondary"}
               onClick={() => {
-                if (lastCompletedTicket) handlePrintTicket(lastCompletedTicket.id);
+                const next = !soundOn;
+                setSoundOn(next);
+                setPosSoundEnabled(next);
               }}
             >
-              Imprimer Ticket (80mm)
+              Son: {soundOn ? "ON" : "OFF"}
+            </Button>
+          </div>
+
+          <div className="flex items-center justify-between border-t border-[var(--border)] pt-3">
+            <Button type="button" variant="secondary" onClick={resetConfig}>
+              Réinitialiser
             </Button>
             <Button
-              size="md"
-              radius="md"
-              variant="default"
-              onClick={() => setShowSuccessModal(false)}
+              type="button"
+              variant="primary"
+              onClick={() => setCustomizeOpen(false)}
             >
-              Nouveau Client
+              Terminé
             </Button>
-          </Group>
-        </Stack>
+          </div>
+        </div>
       </Modal>
 
-      {/* 5. MODALES D'OUVERTURE, DE CLÔTURE ET DE MOUVEMENTS */}
+      {/* Quick Discount Modal */}
+      <Modal
+        opened={discountOpen}
+        onClose={() => setDiscountOpen(false)}
+        title="Remise globale (%)"
+        size="sm"
+        radius="lg"
+      >
+        <div className="grid grid-cols-3 gap-2">
+          {[0, 5, 10, 15, 20, 50].map((pct) => (
+            <Button
+              key={pct}
+              type="button"
+              variant={
+                currentTicket.remisePercent === pct ? "primary" : "secondary"
+              }
+              onClick={() => {
+                updateCurrentTicket((t) => ({ ...t, remisePercent: pct }));
+                setDiscountOpen(false);
+                toast(pct === 0 ? "Remise annulée" : `Remise ${pct}% appliquée`, "info");
+              }}
+            >
+              {pct === 0 ? "Aucune" : `-${pct}%`}
+            </Button>
+          ))}
+        </div>
+      </Modal>
+
+      {/* Line Note Modal */}
+      <Modal
+        opened={noteOpen}
+        onClose={() => setNoteOpen(false)}
+        title="Note article"
+        size="sm"
+        radius="lg"
+      >
+        <div className="space-y-3">
+          <div className="flex flex-wrap gap-1.5">
+            {QUICK_NOTE_PRESETS.map((preset) => (
+              <button
+                key={preset}
+                type="button"
+                onClick={() =>
+                  setNoteDraft((prev) => (prev ? `${prev}, ${preset}` : preset))
+                }
+                className="rounded-md border border-[var(--border)] bg-[var(--surface-soft)] px-2.5 py-1 text-xs font-medium hover:border-[var(--accent)]"
+              >
+                {preset}
+              </button>
+            ))}
+          </div>
+          <Input
+            value={noteDraft}
+            onChange={(e) => setNoteDraft(e.target.value)}
+            placeholder="Saisir une note..."
+          />
+          <div className="flex justify-end gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setNoteOpen(false)}
+            >
+              Annuler
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              onClick={() => {
+                if (selectedLineKey) {
+                  updateCurrentTicket((t) => ({
+                    ...t,
+                    items: t.items.map((l) =>
+                      l.key === selectedLineKey ? { ...l, note: noteDraft } : l
+                    ),
+                  }));
+                }
+                setNoteOpen(false);
+              }}
+            >
+              Enregistrer
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Receipt Success Modal */}
+      <Modal
+        opened={receiptOpen}
+        onClose={() => setReceiptOpen(false)}
+        title="Ticket validé"
+        size="sm"
+        radius="lg"
+      >
+        {lastCompletedTicket ? (
+          <div className="space-y-4 text-center">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600">
+              <Check className="h-6 w-6" />
+            </div>
+            <div>
+              <p className="text-sm font-semibold text-[var(--foreground)]">
+                {lastCompletedTicket.numero_ticket}
+              </p>
+              <p className="tabular-nums-lining mt-1 text-2xl font-bold text-[var(--accent)]">
+                {formatNumber(lastCompletedTicket.total_ttc)} MAD
+              </p>
+              {lastCompletedTicket.montant_rendu > 0 ? (
+                <p className="mt-1 text-xs font-medium text-emerald-600">
+                  Rendu monnaie : {formatNumber(lastCompletedTicket.montant_rendu)} MAD
+                </p>
+              ) : null}
+            </div>
+            <div className="flex justify-center gap-2">
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => {
+                  window.open(
+                    `/pos/ticket/${lastCompletedTicket.id}`,
+                    "_blank",
+                    "width=420,height=640"
+                  );
+                }}
+              >
+                <Printer className="h-3.5 w-3.5" />
+                Imprimer
+              </Button>
+              <Button
+                type="button"
+                variant="primary"
+                onClick={() => setReceiptOpen(false)}
+              >
+                Nouveau ticket
+              </Button>
+            </div>
+          </div>
+        ) : null}
+      </Modal>
+
+      {/* Existing Haloui ERP Session / Balance / Retour / Mouvement Modals */}
       <SessionOuvertureModal
-        opened={isOuvertureModalOpen}
-        onClose={() => setIsOuvertureModalOpen(false)}
+        opened={ouvertureOpen}
+        onClose={() => setOuvertureOpen(false)}
         branchId={selectedBranchId}
-        branchName={branches.find((b) => b.id === selectedBranchId)?.name || "Point de Vente"}
-        onSessionOpened={(sess) => {
-          setActiveSession(sess);
-          setIsOuvertureModalOpen(false);
+        branchName={activeBranchName}
+        onSessionOpened={(session) => {
+          setActiveSession(session);
+          setOuvertureOpen(false);
+          toast(`Session ${session.numero_session} ouverte`, "success");
         }}
       />
 
-      {activeSession && (
+      {activeSession ? (
         <>
           <SessionClotureModal
-            opened={isClotureModalOpen}
-            onClose={() => setIsClotureModalOpen(false)}
+            opened={clotureOpen}
+            onClose={() => setClotureOpen(false)}
             session={activeSession}
-            onSessionClosed={(rapportZ) => {
+            onSessionClosed={() => {
               setActiveSession(null);
-              setIsClotureModalOpen(false);
+              setClotureOpen(false);
+              setOuvertureOpen(true);
+              toast("Session clôturée (Rapport Z généré)", "info");
             }}
           />
 
           <MouvementCaisseModal
-            opened={isMouvementModalOpen}
-            onClose={() => setIsMouvementModalOpen(false)}
+            opened={mouvementOpen}
+            onClose={() => setMouvementOpen(false)}
             sessionId={activeSession.id}
             branchId={selectedBranchId}
             onMouvementEnregistre={(mvt) => {
-              setActiveSession((prev) =>
-                prev
-                  ? {
-                      ...prev,
-                      total_sorties:
-                        mvt.type === "sortie" ? prev.total_sorties + mvt.montant : prev.total_sorties,
-                      total_entrees:
-                        mvt.type === "entree" ? prev.total_entrees + mvt.montant : prev.total_entrees,
-                    }
-                  : null
+              setMouvementOpen(false);
+              toast(
+                `${mvt.type === "entree" ? "Entrée" : "Sortie"} enregistrée (${formatNumber(mvt.montant)} MAD)`,
+                "success"
               );
             }}
           />
+
+          <RetourModal
+            opened={retourOpen}
+            onClose={() => setRetourOpen(false)}
+            sessionId={activeSession.id}
+            branchId={selectedBranchId}
+          />
         </>
-      )}
+      ) : null}
 
-      {/* 6. MODALE BALANCE CONNECTÉE / PESÉE TACTILE */}
       <BalanceModal
-        opened={isBalanceModalOpen}
-        onClose={() => {
-          setIsBalanceModalOpen(false);
-          setBalanceTargetProduct(null);
-        }}
+        opened={balanceOpen}
+        onClose={() => setBalanceOpen(false)}
         products={products}
-        preselectedProduct={balanceTargetProduct}
-        onAddWeighedItem={handleAddWeighedItem}
-      />
-
-      {/* 7. MODALE GESTION DES RETOURS & ÉMISSION D'AVOIRS / BONS D'ACHAT */}
-      <RetourModal
-        opened={isRetourModalOpen}
-        onClose={() => setIsRetourModalOpen(false)}
-        sessionId={activeSession?.id || 0}
-        branchId={selectedBranchId}
+        preselectedProduct={balanceProduct}
+        onAddWeighedItem={(product, weightKg) => {
+          addProductToCart(product, weightKg);
+          setBalanceOpen(false);
+          toast(`${product.designation} (${weightKg.toFixed(3)} kg) ajouté`, "success");
+        }}
       />
     </div>
   );
+}
+
+function useStateOrDefault<T>(initial: T) {
+  return React.useState<T>(initial);
 }

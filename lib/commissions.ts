@@ -8,12 +8,25 @@ import {
   type UserRecord,
 } from "@/lib/types";
 
+let commissionReglesNomColumnEnsured = false;
+
+function ensureCommissionReglesNomColumn(db: ReturnType<typeof getDb>) {
+  if (commissionReglesNomColumnEnsured) return;
+  const cols = db.prepare("PRAGMA table_info(commission_regles)").all() as Array<{ name: string }>;
+  if (!cols.some((c) => c.name === "nom")) {
+    db.prepare("ALTER TABLE commission_regles ADD COLUMN nom TEXT").run();
+  }
+  commissionReglesNomColumnEnsured = true;
+}
+
 export function getCommissionRegles(companyId: number): CommissionRegleRecord[] {
   const db = getDb();
+  ensureCommissionReglesNomColumn(db);
   const rows = db.prepare(`
     SELECT
       cr.id,
       cr.company_id,
+      cr.nom,
       cr.commercial_id as user_id,
       u.full_name as user_nom,
       cr.famille_produit as categorie_produit,
@@ -32,7 +45,7 @@ export function getCommissionRegles(companyId: number): CommissionRegleRecord[] 
   return rows.map((r) => ({
     id: r.id,
     company_id: r.company_id,
-    nom: r.user_nom ? `Règle ${r.user_nom}` : `Règle Générale ${r.base_calcul.toUpperCase()}`,
+    nom: (r.nom && String(r.nom).trim()) || (r.user_nom ? `Règle ${r.user_nom}` : `Règle Générale ${r.base_calcul.toUpperCase()}`),
     user_id: r.user_id,
     user_nom: r.user_nom,
     categorie_produit: r.categorie_produit,
@@ -52,19 +65,21 @@ export function creerCommissionRegle(data: {
   tauxPourcent: number;
 }): CommissionRegleRecord {
   const db = getDb();
+  ensureCommissionReglesNomColumn(db);
   const baseSql = data.baseCalcul === "marge_brute" ? "marge_brute" : "chiffre_affaires_ht";
   const commId = data.userId || 1;
 
   const res = db.prepare(`
     INSERT INTO commission_regles (
-      company_id, commercial_id, base_calcul, taux_pourcentage,
+      company_id, nom, commercial_id, base_calcul, taux_pourcentage,
       famille_produit, active
     ) VALUES (
-      ?, ?, ?, ?,
+      ?, ?, ?, ?, ?,
       ?, 1
     )
   `).run(
     data.companyId,
+    data.nom.trim(),
     commId,
     baseSql,
     data.tauxPourcent,
@@ -80,6 +95,7 @@ export function updateCommissionRegle(
   patch: Partial<CommissionRegleRecord>
 ): CommissionRegleRecord {
   const db = getDb();
+  ensureCommissionReglesNomColumn(db);
   const current = db.prepare("SELECT * FROM commission_regles WHERE id = ?").get(id) as any;
   if (!current) throw new Error("Règle de commission introuvable");
 
@@ -89,13 +105,15 @@ export function updateCommissionRegle(
 
   db.prepare(`
     UPDATE commission_regles
-    SET commercial_id = ?,
+    SET nom = ?,
+        commercial_id = ?,
         famille_produit = ?,
         base_calcul = ?,
         taux_pourcentage = ?,
         active = ?
     WHERE id = ?
   `).run(
+    patch.nom !== undefined ? patch.nom.trim() : current.nom,
     patch.user_id !== undefined ? (patch.user_id || 1) : current.commercial_id,
     patch.categorie_produit !== undefined ? patch.categorie_produit : current.famille_produit,
     baseSql,

@@ -1,13 +1,13 @@
 "use client";
 
 import * as React from "react";
-import { useTranslation, type SupportedLocale } from "@/lib/i18n";
-import { ActionIcon, Badge, Button, Group, Menu, Text, Tooltip } from "@mantine/core";
+import { Menu } from "@mantine/core";
 import { Check, Globe } from "lucide-react";
+
+import { useTranslation, type SupportedLocale } from "@/lib/i18n";
 
 export function LanguageSwitcher({
   variant = "button",
-  size = "sm",
 }: {
   variant?: "button" | "icon" | "menu-item";
   size?: "xs" | "sm" | "md";
@@ -19,83 +19,52 @@ export function LanguageSwitcher({
     if (newLocale === locale) return;
     startTransition(async () => {
       await setLocale(newLocale);
-      // Fast refresh to re-evaluate server components
       window.location.reload();
     });
   };
 
-  if (variant === "icon") {
-    return (
-      <Menu shadow="md" width={180} position={isRtl ? "bottom-start" : "bottom-end"} radius="md">
-        <Menu.Target>
-          <Tooltip label={locale === "ar" ? "اللغة (Français / الدارجة)" : "Changer de langue"}>
-            <ActionIcon
-              variant="default"
-              size={size === "xs" ? 28 : 34}
-              radius="md"
-              loading={isPending}
-              aria-label="Language"
-            >
-              <Globe size={18} />
-            </ActionIcon>
-          </Tooltip>
-        </Menu.Target>
-
-        <Menu.Dropdown>
-          <Menu.Label>{locale === "ar" ? "اختر اللغة" : "Choisir la langue"}</Menu.Label>
-          <Menu.Item
-            onClick={() => handleSelect("fr")}
-            leftSection={<span className="text-base">🇫🇷</span>}
-            rightSection={locale === "fr" ? <Check size={14} className="text-blue-600" /> : null}
-            style={{ fontWeight: locale === "fr" ? 700 : 500 }}
-          >
-            Français
-          </Menu.Item>
-          <Menu.Item
-            onClick={() => handleSelect("ar")}
-            leftSection={<span className="text-base">🇲🇦</span>}
-            rightSection={locale === "ar" ? <Check size={14} className="text-blue-600" /> : null}
-            style={{ fontWeight: locale === "ar" ? 700 : 500, fontFamily: "var(--font-arabic)" }}
-          >
-            الدارجة المغربية / العربية
-          </Menu.Item>
-        </Menu.Dropdown>
-      </Menu>
-    );
-  }
-
   return (
-    <Menu shadow="md" width={200} position={isRtl ? "bottom-start" : "bottom-end"} radius="md">
+    <Menu shadow="md" width={180} position={isRtl ? "bottom-start" : "bottom-end"} radius="md" offset={6}>
       <Menu.Target>
-        <Button
-          variant="default"
-          size={size}
-          radius="md"
-          loading={isPending}
-          leftSection={<Globe size={16} />}
-          style={{ fontWeight: 600 }}
+        <button
+          type="button"
+          disabled={isPending}
+          aria-label="Changer de langue"
+          className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 text-xs font-medium text-[var(--foreground)] transition-colors duration-150 hover:bg-[var(--surface-soft)] active:scale-[0.98] disabled:opacity-60"
         >
-          {locale === "ar" ? "🇲🇦 الدارجة المغربية" : "🇫🇷 Français"}
-        </Button>
+          <Globe size={14} strokeWidth={1.6} className="shrink-0 text-[var(--muted)]" />
+          {variant !== "icon" ? (
+            <span>{locale === "ar" ? "AR" : "FR"}</span>
+          ) : null}
+        </button>
       </Menu.Target>
 
-      <Menu.Dropdown>
-        <Menu.Label>{locale === "ar" ? "اختر اللغة" : "Choisir la langue"}</Menu.Label>
+      <Menu.Dropdown p={4}>
+        <Menu.Label>{locale === "ar" ? "اللغة" : "Langue"}</Menu.Label>
         <Menu.Item
           onClick={() => handleSelect("fr")}
-          leftSection={<span className="text-base">🇫🇷</span>}
-          rightSection={locale === "fr" ? <Check size={14} className="text-blue-600" /> : null}
-          style={{ fontWeight: locale === "fr" ? 700 : 500 }}
+          rightSection={locale === "fr" ? <Check size={14} strokeWidth={2} className="text-[var(--accent)]" /> : null}
+          style={{
+            borderRadius: 8,
+            fontWeight: locale === "fr" ? 600 : 400,
+            backgroundColor: locale === "fr" ? "var(--accent-soft)" : undefined,
+            color: locale === "fr" ? "var(--accent)" : undefined,
+          }}
         >
           Français
         </Menu.Item>
         <Menu.Item
           onClick={() => handleSelect("ar")}
-          leftSection={<span className="text-base">🇲🇦</span>}
-          rightSection={locale === "ar" ? <Check size={14} className="text-blue-600" /> : null}
-          style={{ fontWeight: locale === "ar" ? 700 : 500, fontFamily: "var(--font-arabic)" }}
+          rightSection={locale === "ar" ? <Check size={14} strokeWidth={2} className="text-[var(--accent)]" /> : null}
+          style={{
+            borderRadius: 8,
+            fontWeight: locale === "ar" ? 600 : 400,
+            fontFamily: "var(--font-arabic), sans-serif",
+            backgroundColor: locale === "ar" ? "var(--accent-soft)" : undefined,
+            color: locale === "ar" ? "var(--accent)" : undefined,
+          }}
         >
-          الدارجة المغربية / العربية
+          العربية / الدارجة
         </Menu.Item>
       </Menu.Dropdown>
     </Menu>

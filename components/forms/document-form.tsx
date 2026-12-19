@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { startTransition, useMemo, useState, useTransition } from "react";
-import { Building2, Check, Coins, Package, Plus, RefreshCw, Search, UserPlus } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Building2, Check, Coins, LayoutGrid, List, Package, Plus, RefreshCw, Search, UserPlus } from "lucide-react";
 
 import {
   convertDocumentAction,
@@ -138,6 +138,7 @@ export function DocumentForm({
   const [partyItems, setPartyItems] = useState<LookupItem[]>(partyOptions);
   const [lines, setLines] = useState<DocumentLineInput[]>(initialLines);
   const [productPickerOpen, setProductPickerOpen] = useState(false);
+  const [catalogView, setCatalogView] = useState<"grid" | "list">("grid");
   const [productSearch, setProductSearch] = useState("");
   const [productQuantities, setProductQuantities] = useState<Record<number, string>>({});
   const [catalogTargetLineIndex, setCatalogTargetLineIndex] = useState<number | null>(null);
@@ -151,7 +152,7 @@ export function DocumentForm({
     notes: "",
   });
   const [partyCreateError, setPartyCreateError] = useState("");
-  const [isCreatingParty, startPartyTransition] = useTransition();
+  const [isCreatingParty, setIsCreatingParty] = useState(false);
 
   const computed = computeDocumentTotals(
     lines.map((line) => ({
@@ -326,7 +327,7 @@ export function DocumentForm({
     });
   };
 
-  const submitQuickParty = () => {
+  const submitQuickParty = async () => {
     const trimmedName = partyDraft.name.trim();
     if (!trimmedName) {
       setPartyCreateError(`Ajoutez d'abord le nom du ${partyLabel.toLowerCase()}.`);
@@ -334,31 +335,35 @@ export function DocumentForm({
     }
 
     setPartyCreateError("");
+    setIsCreatingParty(true);
 
-    startPartyTransition(async () => {
-      try {
-        const created = await quickCreateEntityAction(partyType, {
-          name: trimmedName,
-          phone: partyDraft.phone.trim(),
-          address: partyDraft.address.trim(),
-          ice: partyDraft.ice.trim(),
-          email: partyDraft.email.trim(),
-          notes: partyDraft.notes.trim(),
-        });
+    try {
+      const created = await quickCreateEntityAction(partyType, {
+        name: trimmedName,
+        phone: partyDraft.phone.trim(),
+        address: partyDraft.address.trim(),
+        ice: partyDraft.ice.trim(),
+        email: partyDraft.email.trim(),
+        notes: partyDraft.notes.trim(),
+      });
 
-        startTransition(() => {
-          setPartyItems((current) => [...current, created]);
-          if (type === "bc") {
-            setFournisseurId(String(created.id));
-          } else {
-            setClientId(String(created.id));
-          }
-          closePartySheet();
-        });
-      } catch {
-        setPartyCreateError("Impossible d'enregistrer pour le moment. Reessayez.");
+      const createdId = String(created.id);
+      setPartyItems((current) =>
+        current.some((item) => String(item.id) === createdId)
+          ? current.map((item) => (String(item.id) === createdId ? created : item))
+          : [...current, created],
+      );
+      if (type === "bc") {
+        setFournisseurId(createdId);
+      } else {
+        setClientId(createdId);
       }
-    });
+      closePartySheet();
+    } catch {
+      setPartyCreateError("Impossible d'enregistrer pour le moment. Reessayez.");
+    } finally {
+      setIsCreatingParty(false);
+    }
   };
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -397,10 +402,12 @@ export function DocumentForm({
     <div className="grid gap-2">
       <Field label={partyLabel}>
         <Select
+          key={`party-select-${partyType}-${partyItems.length}`}
           name={isWizard ? undefined : type === "bc" ? "fournisseur_id" : "client_id"}
           value={type === "bc" ? (fournisseurId || "none") : (clientId || "none")}
           disabled={locked}
           onValueChange={(value) => {
+            if (!value) return;
             const val = value === "none" ? "" : value;
             if (type === "bc") {
               setFournisseurId(val);
@@ -425,91 +432,80 @@ export function DocumentForm({
       </Field>
 
       {!locked ? (
-        <div className="flex items-center justify-between gap-3 rounded-xl border bg-[var(--background-alt)] px-3 py-2.5 text-sm">
+        <div className="flex items-center justify-between gap-2 pt-0.5 text-xs">
           <span className="text-[var(--muted)]">{partyLabel} introuvable ?</span>
-          <Button type="button" variant="secondary" onClick={() => setPartySheetOpen(true)}>
-            Creer {type === "bc" ? "le fournisseur" : "le client"}
-          </Button>
+          <button
+            type="button"
+            onClick={() => setPartySheetOpen(true)}
+            className="haloui-action-link"
+          >
+            <UserPlus size={13} strokeWidth={1.7} />
+            <span>Créer {type === "bc" ? "un fournisseur" : "un client"}</span>
+          </button>
         </div>
       ) : null}
     </div>
   );
 
   const renderCurrencySection = () => (
-    <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface-soft)]/50 p-4 shadow-2xs">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--card)] text-[var(--accent)] shadow-2xs">
-            <Coins size={20} strokeWidth={2} />
-          </div>
-          <div>
-            <h4 className="text-sm font-extrabold text-[var(--foreground)]">
-              {locale === "ar" ? "عملة الفوترة والصرف" : "Devise de facturation & Taux de change"}
-            </h4>
-            <p className="text-xs text-[var(--muted)]">
-              {locale === "ar"
-                ? "دعم المعاملات بالعملات الأجنبية مع التحويل التلقائي للدرهم"
-                : "Facturation en devises avec conversion automatique vers la devise de base (MAD)"}
-            </p>
-          </div>
+    <div className="rounded-lg border border-[var(--border)] bg-[var(--surface-soft)] px-3.5 py-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+        <div className="w-full sm:w-56">
+          <Field label={locale === "ar" ? "العملة" : "Devise"}>
+            <Select value={devise} onValueChange={handleDeviseChange} disabled={locked}>
+              <SelectTrigger className="h-9 rounded-md">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {DEVISES_STANDARDS.map((d) => (
+                  <SelectItem key={d.code} value={d.code}>
+                    {d.code} · {d.nom} ({d.symbole})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
         </div>
-        {devise !== "MAD" ? (
-          <div className="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-bold text-amber-800 dark:border-amber-900/40 dark:bg-amber-950/30 dark:text-amber-300">
-            <span>1 {devise} = {tauxChange.toFixed(4)} MAD</span>
-          </div>
-        ) : null}
-      </div>
-
-      <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <Field label={locale === "ar" ? "العملة" : "Devise"}>
-          <Select value={devise} onValueChange={handleDeviseChange} disabled={locked}>
-            <SelectTrigger className="h-10 rounded-xl">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {DEVISES_STANDARDS.map((d) => (
-                <SelectItem key={d.code} value={d.code}>
-                  {d.nom} ({d.code} - {d.symbole})
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </Field>
 
         {devise !== "MAD" ? (
           <>
-            <Field label={locale === "ar" ? `سعر الصرف (1 ${devise} بالدرهم)` : `Taux de change (1 ${devise} en MAD)`}>
-              <div className="relative">
-                <Input
-                  type="number"
-                  step="0.0001"
-                  value={tauxChange}
-                  disabled={locked}
-                  onChange={(e) => setTauxChange(Number(e.target.value) || 1)}
-                  className="h-10 rounded-xl pr-9 font-mono font-bold"
-                />
-                <button
-                  type="button"
-                  disabled={isFetchingRate || locked}
-                  onClick={() => handleDeviseChange(devise)}
-                  title="Réactualiser le cours"
-                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-[var(--muted)] hover:text-[var(--foreground)] disabled:opacity-50 transition-colors"
-                >
-                  <RefreshCw size={14} className={isFetchingRate ? "animate-spin" : ""} />
-                </button>
-              </div>
-            </Field>
+            <div className="w-full sm:w-48">
+              <Field label={locale === "ar" ? `سعر الصرف (${devise})` : `Taux (1 ${devise} → MAD)`}>
+                <div className="relative">
+                  <Input
+                    type="number"
+                    step="0.0001"
+                    value={tauxChange}
+                    disabled={locked}
+                    onChange={(e) => setTauxChange(Number(e.target.value) || 1)}
+                    className="tabular-nums-lining pr-9 font-medium"
+                  />
+                  <button
+                    type="button"
+                    disabled={isFetchingRate || locked}
+                    onClick={() => handleDeviseChange(devise)}
+                    title="Réactualiser le cours"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-[var(--muted)] transition-colors hover:text-[var(--foreground)] disabled:opacity-50"
+                  >
+                    <RefreshCw size={13} className={isFetchingRate ? "animate-spin" : ""} />
+                  </button>
+                </div>
+              </Field>
+            </div>
 
-            <div className="flex flex-col justify-end">
-              <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] px-3.5 py-2 text-xs">
-                <span className="text-[var(--muted)]">Contre-valeur totale TTC : </span>
-                <strong className="text-sm font-black text-emerald-600 dark:text-emerald-400 block mt-0.5">
-                  {formatCurrency((tvaEnabled ? computed.totals.total_ttc : computed.totals.total_ht) * tauxChange)}
-                </strong>
-              </div>
+            <div className="flex h-9 items-center gap-2 rounded-md border border-[var(--border)] bg-[var(--card)] px-3 text-xs">
+              <span className="text-[var(--muted)]">Contre-valeur :</span>
+              <strong className="tabular-nums-lining font-semibold text-[var(--foreground)]">
+                {formatCurrency((tvaEnabled ? computed.totals.total_ttc : computed.totals.total_ht) * tauxChange)}
+              </strong>
             </div>
           </>
-        ) : null}
+        ) : (
+          <span className="flex h-9 items-center gap-1.5 text-xs text-[var(--muted)]">
+            <Coins size={14} strokeWidth={1.6} />
+            {locale === "ar" ? "العملة الافتراضية: الدرهم المغربي" : "Devise de base : MAD"}
+          </span>
+        )}
       </div>
     </div>
   );
@@ -832,9 +828,11 @@ export function DocumentForm({
     <Card className="grid gap-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h3 className="text-base font-black">Articles</h3>
-          <p className="mt-1 text-[13px] text-[var(--muted)]">
-            Ajoutez depuis le catalogue, puis ajustez seulement la quantite et le prix.
+          <h3 className="text-sm font-semibold text-[var(--foreground)]">Articles</h3>
+          <p className="mt-0.5 text-xs text-[var(--muted)]">
+            {type === "bs"
+              ? "Choisissez les articles et quantités."
+              : "Ajoutez depuis le catalogue puis ajustez quantité et prix."}
           </p>
         </div>
         {!locked ? (
@@ -847,12 +845,6 @@ export function DocumentForm({
             </Button>
           </div>
         ) : null}
-      </div>
-
-      <div className="rounded-[20px] border bg-[var(--background-alt)] px-4 py-3 text-sm text-[var(--muted)]">
-        {type === "bs"
-          ? "Choisissez un produit, indiquez la quantite puis verifiez les deux magasins."
-          : "Le catalogue remplit l'article automatiquement. Vous gardez seulement le libelle, la quantite et le prix."}
       </div>
 
       <div className="grid gap-3 lg:hidden">
@@ -939,20 +931,20 @@ export function DocumentForm({
 
       <div className="hidden overflow-x-auto lg:block">
         <table className={cn("w-full text-[13px]", type === "bs" ? "min-w-[760px]" : "min-w-[920px]")}>
-          <thead className="text-left text-xs uppercase tracking-wide text-[var(--muted)]">
+          <thead className="text-xs font-medium text-[var(--muted)]">
             <tr>
-              <th className="pb-2.5">Article</th>
-              <th className="pb-2.5">{type === "bs" ? "Designation" : "Libelle"}</th>
-              <th className="pb-2.5">Qte</th>
+              <th className="w-[210px] pb-2.5 text-start">Article</th>
+              <th className="pb-2.5 text-start">{type === "bs" ? "Désignation" : "Libellé"}</th>
+              <th className="w-[96px] pb-2.5 text-end">Qté</th>
               {type === "bs" ? (
-                <th className="pb-2.5">Unite</th>
+                <th className="w-[100px] pb-2.5 text-start">Unité</th>
               ) : (
-                <th className="pb-2.5">PU {devise !== "MAD" ? `(${curSymbol})` : ""}</th>
+                <th className="w-[120px] pb-2.5 text-end">PU {devise !== "MAD" ? `(${curSymbol})` : ""}</th>
               )}
-              <th className="pb-2.5">
-                {type === "bs" ? "Resume" : `PT ${devise !== "MAD" ? `(${curSymbol})` : ""}`}
+              <th className="w-[130px] pb-2.5 text-end">
+                {type === "bs" ? "Résumé" : `PT ${devise !== "MAD" ? `(${curSymbol})` : ""}`}
               </th>
-              <th className="pb-2.5"></th>
+              <th className="w-[72px] pb-2.5"></th>
             </tr>
           </thead>
           <tbody>
@@ -960,21 +952,27 @@ export function DocumentForm({
               const lineTotals = lineSnapshot(line);
 
               return (
-                <tr key={`${index}-${line.produit_id ?? "desktop-new"}`} className="border-t align-top">
-                  <td className="py-2.5 pr-2.5">
-                    <div className="grid gap-2">
-                      <div className="rounded-xl border bg-[var(--background-alt)] px-3 py-2.5">
-                        <p className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">
-                          {line.produit_id ? "Catalogue" : "Ligne libre"}
-                        </p>
-                        <p className="mt-1 text-sm font-semibold">{productLabelForLine(line)}</p>
-                      </div>
+                <tr key={`${index}-${line.produit_id ?? "desktop-new"}`} className="border-t border-[var(--border)] align-middle">
+                  <td className="py-2 pr-2.5">
+                    <button
+                      type="button"
+                      disabled={locked}
+                      onClick={() => openProductPicker(index)}
+                      title={productLabelForLine(line)}
+                      className={cn(
+                        "motion-press flex h-9 w-full items-center justify-between gap-2 rounded-md border px-2.5 text-start text-xs disabled:cursor-default disabled:opacity-60",
+                        line.produit_id
+                          ? "border-[var(--border-strong)] bg-[var(--card)] font-medium text-[var(--foreground)] hover:border-[var(--accent)]"
+                          : "border-dashed border-[var(--border-strong)] bg-[var(--surface-soft)] text-[var(--muted-strong)] hover:border-[var(--accent)] hover:text-[var(--foreground)]",
+                      )}
+                    >
+                      <span className="truncate">
+                        {line.produit_id ? productLabelForLine(line) : "Choisir..."}
+                      </span>
                       {!locked ? (
-                        <Button type="button" variant="secondary" className="w-full" onClick={() => openProductPicker(index)}>
-                          {line.produit_id ? "Changer" : "Choisir"}
-                        </Button>
+                        <Package size={13} strokeWidth={1.6} className="shrink-0 text-[var(--muted)]" />
                       ) : null}
-                    </div>
+                    </button>
                   </td>
                   <td className="py-2.5 pr-2.5">
                     <Input
@@ -989,6 +987,7 @@ export function DocumentForm({
                       type="number"
                       step="0.01"
                       value={line.quantite}
+                      className="tabular-nums-lining text-end"
                       onChange={(event) => updateLine(index, { quantite: Number(event.target.value) || 0 })}
                     />
                   </td>
@@ -1006,13 +1005,14 @@ export function DocumentForm({
                         type="number"
                         step="0.01"
                         value={line.prix_unitaire_ht}
+                        className="tabular-nums-lining text-end"
                         onChange={(event) =>
                           updateLine(index, { prix_unitaire_ht: Number(event.target.value) || 0 })
                         }
                       />
                     )}
                   </td>
-                  <td className="py-2.5 pr-2.5 font-semibold">
+                  <td className={cn("py-2.5 pr-2.5 font-semibold tabular-nums-lining", type !== "bs" && "text-end")}>
                     {type === "bs"
                       ? `${Number(line.quantite) || 0} ${line.unite || "u"}`
                       : formatDocAmount(lineTotals.total_ttc)}
@@ -1042,64 +1042,81 @@ export function DocumentForm({
   };
 
   const renderTotalsCard = () => (
-    <Card>
-      <div className="flex items-center justify-between">
-        <h3 className="text-base font-black">Montants</h3>
+    <div className="haloui-card flex flex-col overflow-hidden">
+      <div className="flex items-center justify-between border-b border-[var(--border)] px-5 py-3.5">
+        <h3 className="text-sm font-semibold text-[var(--foreground)]">Montants</h3>
         {devise !== "MAD" ? (
-          <span className="rounded-md bg-amber-100 dark:bg-amber-950/50 px-2 py-0.5 text-xs font-bold text-amber-800 dark:text-amber-300">
+          <span className="rounded-md bg-[var(--surface-soft)] px-2 py-0.5 text-xs font-medium text-[var(--muted-strong)]">
             {devise} ({curSymbol})
           </span>
         ) : null}
       </div>
-      <div className="mt-3.5 grid gap-2.5 text-[13px]">
-        <div className="flex items-center justify-between rounded-xl border bg-[var(--background-alt)] px-3 py-2.5">
-          <span>{locale === "ar" ? "المجموع الإجمالي (HT)" : "Total Brut HT"}</span>
-          <strong>{formatDocAmount(computed.totals.total_ht + computed.totals.remise)}</strong>
+
+      <div className="divide-y divide-[var(--border)] text-[13px]">
+        <div className="flex items-center justify-between px-5 py-2.5">
+          <span className="text-[var(--muted)]">{locale === "ar" ? "المجموع (HT)" : "Total brut HT"}</span>
+          <span className="tabular-nums-lining font-medium text-[var(--foreground)]">
+            {formatDocAmount(computed.totals.total_ht + computed.totals.remise)}
+          </span>
         </div>
+
         {type === "bs" ? null : (
           <>
-            <div className="flex items-center justify-between rounded-xl border bg-[var(--background-alt)] px-3 py-2.5">
-              <span>{locale === "ar" ? "تخفيض (Remise)" : "Remise (réduction)"}</span>
-              <strong className={computed.totals.remise > 0 ? "text-[var(--danger)]" : ""}>
+            <div className="flex items-center justify-between px-5 py-2.5">
+              <span className="text-[var(--muted)]">{locale === "ar" ? "تخفيض" : "Remise"}</span>
+              <span
+                className={cn(
+                  "tabular-nums-lining font-medium",
+                  computed.totals.remise > 0 ? "text-[var(--danger)]" : "text-[var(--foreground)]",
+                )}
+              >
                 {computed.totals.remise > 0 ? `-${formatDocAmount(computed.totals.remise)}` : formatDocAmount(0)}
-              </strong>
-            </div>
-            {tvaEnabled && (
-              <div className="flex items-center justify-between rounded-xl border bg-[var(--background-alt)] px-3 py-2.5">
-                <span>{locale === "ar" ? "مجموع الضريبة (TVA)" : "Total TVA"}</span>
-                <strong>{formatDocAmount(computed.totals.total_tva)}</strong>
-              </div>
-            )}
-            <div className="flex items-center justify-between rounded-xl border bg-[var(--accent)] px-3 py-3 text-[var(--accent-foreground)]">
-              <span className="font-semibold">
-                {tvaEnabled
-                  ? (locale === "ar" ? "المجموع الصافي (TTC)" : "Total TTC")
-                  : (locale === "ar" ? "المجموع الصافي" : "Total Net")}
               </span>
-              <strong className="text-lg">
-                {formatDocAmount(tvaEnabled ? computed.totals.total_ttc : computed.totals.total_ht)}
-              </strong>
             </div>
-            {devise !== "MAD" ? (
-              <div className="flex items-center justify-between rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2.5 text-emerald-950 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200">
-                <span className="font-semibold text-xs">
-                  {locale === "ar" ? "المقابل بالدرهم (MAD)" : "Contre-valeur dirhams (MAD)"}
+
+            {tvaEnabled ? (
+              <div className="flex items-center justify-between px-5 py-2.5">
+                <span className="text-[var(--muted)]">{locale === "ar" ? "الضريبة (TVA)" : "Total TVA"}</span>
+                <span className="tabular-nums-lining font-medium text-[var(--foreground)]">
+                  {formatDocAmount(computed.totals.total_tva)}
                 </span>
-                <strong className="text-sm font-black">
+              </div>
+            ) : null}
+
+            <div className="flex items-center justify-between bg-[var(--accent-soft)]/50 px-5 py-3.5">
+              <span className="font-semibold text-[var(--foreground)]">
+                {tvaEnabled
+                  ? locale === "ar" ? "المجموع الصافي (TTC)" : "Total TTC"
+                  : locale === "ar" ? "المجموع الصافي" : "Total net"}
+              </span>
+              <span className="tabular-nums-lining text-lg font-semibold tracking-[-0.02em] text-[var(--accent)]">
+                {formatDocAmount(tvaEnabled ? computed.totals.total_ttc : computed.totals.total_ht)}
+              </span>
+            </div>
+
+            {devise !== "MAD" ? (
+              <div className="flex items-center justify-between px-5 py-2.5 text-xs">
+                <span className="text-[var(--muted)]">
+                  {locale === "ar" ? "المقابل بالدرهم" : "Contre-valeur MAD"}
+                </span>
+                <span className="tabular-nums-lining font-semibold text-[var(--foreground)]">
                   {formatCurrency((tvaEnabled ? computed.totals.total_ttc : computed.totals.total_ht) * tauxChange)}
-                </strong>
+                </span>
               </div>
             ) : null}
           </>
         )}
       </div>
-    </Card>
+    </div>
   );
 
   const renderPaymentCard = (submitLabel?: string) => (
-    <Card>
-      <h3 className="text-base font-black">Paiement</h3>
-      <div className="mt-3.5 grid gap-3">
+    <div className="haloui-card flex flex-col justify-between overflow-hidden">
+      <div className="border-b border-[var(--border)] px-5 py-3.5">
+        <h3 className="text-sm font-semibold text-[var(--foreground)]">Paiement</h3>
+      </div>
+
+      <div className="flex flex-1 flex-col gap-3 p-5">
         <Field label={devise !== "MAD" ? `Avance (${curSymbol})` : "Avance"}>
           <Input
             name={isWizard ? undefined : "avance"}
@@ -1107,33 +1124,40 @@ export function DocumentForm({
             step="0.01"
             value={advanceValue}
             disabled={locked}
+            className="tabular-nums-lining"
             onChange={(event) => setAdvanceValue(Number(event.target.value) || 0)}
           />
         </Field>
-        <div className="rounded-xl border bg-[var(--background-alt)] px-3 py-2.5">
-          <p className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">Reste</p>
-          <p className="mt-1 text-base font-bold">{formatDocAmount(reste)}</p>
+
+        <div className="flex items-center justify-between rounded-md border border-[var(--border)] bg-[var(--surface-soft)] px-3.5 py-2.5">
+          <span className="text-xs font-medium text-[var(--muted)]">Reste à payer</span>
+          <span className="tabular-nums-lining text-sm font-semibold text-[var(--foreground)]">
+            {formatDocAmount(reste)}
+          </span>
         </div>
+
         {devise !== "MAD" ? (
-          <div className="rounded-xl border border-dashed border-[var(--border)] px-3 py-2 text-xs text-[var(--muted)] flex items-center justify-between">
-            <span>{locale === "ar" ? "الباقي بالدرهم :" : "Reste en MAD :"}</span>
-            <strong className="text-xs font-bold text-[var(--foreground)]">
+          <div className="flex items-center justify-between px-1 text-xs text-[var(--muted)]">
+            <span>{locale === "ar" ? "الباقي بالدرهم" : "Reste en MAD"}</span>
+            <span className="tabular-nums-lining font-medium text-[var(--foreground)]">
               {formatCurrency(reste * tauxChange)}
-            </strong>
+            </span>
           </div>
         ) : null}
+
+        {submitLabel && !locked ? (
+          <div className="mt-auto pt-1">
+            <SubmitButton className="w-full">{submitLabel}</SubmitButton>
+          </div>
+        ) : null}
+
+        {locked ? (
+          <p className="mt-auto text-xs text-[var(--muted)]">
+            Document verrouillé après finalisation.
+          </p>
+        ) : null}
       </div>
-      {submitLabel && !locked ? (
-        <div className="mt-4">
-          <SubmitButton className="w-full">{submitLabel}</SubmitButton>
-        </div>
-      ) : null}
-      {locked ? (
-        <p className="mt-4 text-[13px] text-[var(--muted)]">
-          Document verrouillé après finalisation. Imprimez-le ou changez son statut.
-        </p>
-      ) : null}
-    </Card>
+    </div>
   );
 
   const renderProductPicker = () => (
@@ -1150,94 +1174,173 @@ export function DocumentForm({
     >
       <SheetContent
         side="right"
-        className="w-full sm:max-w-2xl md:max-w-3xl lg:max-w-4xl bg-[var(--card)]"
+        className="w-full sm:max-w-xl md:max-w-2xl bg-[var(--card)]"
       >
         <div className="flex h-full flex-col">
           {/* Header */}
-          <div className="border-b border-[var(--border)] px-6 py-5 bg-[var(--surface-soft)]/50">
-            <div className="flex items-center gap-3.5 pr-8">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[var(--border)] bg-[var(--card)] shadow-xs">
-                <Package size={20} strokeWidth={1.8} className="text-[var(--accent)]" />
-              </div>
-              <div className="flex flex-col gap-0.5">
-                <div className="flex items-center gap-2">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">
-                    Catalogue d&apos;articles
-                  </span>
-                  <span className="rounded-full border border-[var(--border)] bg-[var(--card)] px-2 py-0.5 text-[10px] font-semibold text-[var(--muted-strong)]">
-                    {filteredProducts.length} {filteredProducts.length > 1 ? "articles" : "article"}
-                  </span>
-                </div>
-                <h3 className="text-lg font-extrabold tracking-tight text-[var(--foreground)]">
-                  Choisir un article
-                </h3>
-                <p className="text-xs text-[var(--muted)]">
-                  {catalogTargetLineIndex === null
-                    ? "Ajout rapide : cliquez pour insérer un nouvel article dans le document."
-                    : `Remplacement direct de la ligne #${catalogTargetLineIndex + 1}.`}
-                </p>
-              </div>
+          <div className="border-b border-[var(--border)] px-5 py-4">
+            <div className="flex items-baseline gap-2 pr-8">
+              <h3 className="text-base font-semibold tracking-[-0.015em] text-[var(--foreground)]">
+                Choisir un article
+              </h3>
+              <span className="tabular-nums-lining text-xs text-[var(--muted)]">
+                {filteredProducts.length}
+              </span>
             </div>
 
-            {/* Search Bar */}
-            <div className="mt-4">
-              <Input
-                value={productSearch}
-                onChange={(event) => setProductSearch(event.target.value)}
-                placeholder="Rechercher par référence, désignation..."
-                className="h-11 rounded-xl"
-                autoFocus
-              />
+            <div className="mt-3 flex items-center gap-2">
+              <div className="relative flex-1">
+                <Search
+                  size={14}
+                  strokeWidth={1.7}
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)]"
+                />
+                <Input
+                  value={productSearch}
+                  onChange={(event) => setProductSearch(event.target.value)}
+                  placeholder="Rechercher par référence ou désignation..."
+                  className="pl-9"
+                  autoFocus
+                />
+              </div>
+
+              <div className="inline-flex h-9 shrink-0 items-center rounded-md border border-[var(--border)] bg-[var(--surface-soft)] p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setCatalogView("list")}
+                  aria-label="Vue liste"
+                  title="Vue liste"
+                  className={cn(
+                    "motion-press flex h-full w-8 items-center justify-center rounded-[5px]",
+                    catalogView === "list"
+                      ? "bg-[var(--card)] text-[var(--accent)] shadow-xs"
+                      : "text-[var(--muted)] hover:text-[var(--foreground)]",
+                  )}
+                >
+                  <List size={15} strokeWidth={1.7} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCatalogView("grid")}
+                  aria-label="Vue grille"
+                  title="Vue grille"
+                  className={cn(
+                    "motion-press flex h-full w-8 items-center justify-center rounded-[5px]",
+                    catalogView === "grid"
+                      ? "bg-[var(--card)] text-[var(--accent)] shadow-xs"
+                      : "text-[var(--muted)] hover:text-[var(--foreground)]",
+                  )}
+                >
+                  <LayoutGrid size={15} strokeWidth={1.7} />
+                </button>
+              </div>
             </div>
           </div>
 
-          {/* Catalog Grid */}
-          <div className="flex-1 overflow-y-auto px-6 py-5">
+          {/* Scannable Catalog List / Grid */}
+          <div className="flex-1 overflow-y-auto">
             {filteredProducts.length ? (
-              <div className="grid gap-3.5 sm:grid-cols-2">
+              catalogView === "grid" ? (
+                <div className="grid grid-cols-1 gap-2.5 p-4 sm:grid-cols-2">
+                  {filteredProducts.map((product) => {
+                    const quantityValue = productQuantities[product.id] ?? "1";
+
+                    return (
+                      <div
+                        key={product.id}
+                        className="motion-tile group flex flex-col justify-between gap-3 rounded-lg border border-[var(--border)] bg-[var(--card)] p-3.5 hover:border-[var(--accent)]"
+                      >
+                        <div className="flex items-start justify-between gap-2.5">
+                          <div className="min-w-0 flex-1">
+                            <div className="truncate text-[13px] font-medium text-[var(--foreground)] transition-colors group-hover:text-[var(--accent)]">
+                              {product.designation ?? product.name}
+                            </div>
+                            <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-[var(--muted)]">
+                              <span className="tabular-nums-lining truncate">{product.ref || "ART"}</span>
+                              <span>·</span>
+                              <span>{product.unite || "u"}</span>
+                            </div>
+                          </div>
+
+                          {isPricingDocument ? (
+                            <span className="tabular-nums-lining shrink-0 text-[13px] font-semibold text-[var(--foreground)]">
+                              {formatCurrency(Number(product.prix_ht ?? 0))}
+                            </span>
+                          ) : null}
+                        </div>
+
+                        <div className="flex items-center justify-between gap-2 border-t border-[var(--border)] pt-2.5">
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => adjustCatalogQuantity(product.id, -1)}
+                              className="motion-press flex h-7 w-7 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--card)] text-xs font-medium text-[var(--foreground)] hover:border-[var(--border-strong)]"
+                            >
+                              -
+                            </button>
+                            <input
+                              type="number"
+                              step="0.01"
+                              min="1"
+                              value={quantityValue}
+                              onChange={(event) => setCatalogQuantity(product.id, event.target.value)}
+                              className="tabular-nums-lining h-7 w-11 rounded-md border border-[var(--border)] bg-[var(--card)] text-center text-xs font-medium text-[var(--foreground)] focus:border-[var(--accent)] focus:outline-none"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => adjustCatalogQuantity(product.id, 1)}
+                              className="motion-press flex h-7 w-7 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--card)] text-xs font-medium text-[var(--foreground)] hover:border-[var(--border-strong)]"
+                            >
+                              +
+                            </button>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => addProductFromCatalog(product, quantityValue)}
+                            className="motion-press inline-flex h-7 items-center gap-1 rounded-md bg-[var(--accent)] px-2.5 text-xs font-medium text-[var(--accent-foreground)] hover:brightness-[1.08]"
+                          >
+                            <Plus size={13} strokeWidth={2} />
+                            <span>Ajouter</span>
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+              <div className="divide-y divide-[var(--border)]">
                 {filteredProducts.map((product) => {
                   const quantityValue = productQuantities[product.id] ?? "1";
 
                   return (
                     <div
                       key={product.id}
-                      className="group flex flex-col justify-between rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 shadow-xs transition-all duration-200 hover:border-[var(--accent)] hover:shadow-sm"
+                      className="group flex flex-wrap items-center justify-between gap-3 px-5 py-3 transition-colors duration-150 hover:bg-[var(--surface-soft)]"
                     >
-                      {/* Top Row: Ref Badge, Name, Price */}
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-2">
-                            <span className="rounded-md border border-[var(--border)] bg-[var(--surface-soft)] px-2 py-0.5 text-[11px] font-bold font-mono text-[var(--muted-strong)]">
-                              {product.ref || "ART"}
-                            </span>
-                            <span className="text-xs text-[var(--muted)]">
-                              Unité : <strong className="text-[var(--foreground)] font-semibold">{product.unite || "u"}</strong>
-                            </span>
-                          </div>
-                          <h4 className="mt-1.5 text-sm font-extrabold text-[var(--foreground)] group-hover:text-[var(--accent)] transition-colors leading-snug">
-                            {product.designation ?? product.name}
-                          </h4>
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-[13px] font-medium text-[var(--foreground)] group-hover:text-[var(--accent)] transition-colors">
+                          {product.designation ?? product.name}
                         </div>
-
-                        {isPricingDocument ? (
-                          <div className="shrink-0 rounded-xl border border-[var(--border)] bg-[var(--surface-soft)] px-3 py-1.5 text-right">
-                            <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">Prix HT</span>
-                            <p className="text-sm font-black text-[var(--foreground)]">
-                              {formatCurrency(Number(product.prix_ht ?? 0))}
-                            </p>
-                          </div>
-                        ) : null}
+                        <div className="mt-0.5 flex items-center gap-2 text-[11px] text-[var(--muted)]">
+                          <span className="tabular-nums-lining">{product.ref || "ART"}</span>
+                          <span>·</span>
+                          <span>{product.unite || "u"}</span>
+                        </div>
                       </div>
 
-                      {/* Bottom Row: Stepper & Action Button (No collision or overflow) */}
-                      <div className="mt-3.5 flex items-center justify-between gap-2 border-t border-[var(--border)] pt-3">
-                        {/* Quantity Stepper */}
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-xs text-[var(--muted)] font-medium hidden sm:inline">Qté:</span>
+                      <div className="flex shrink-0 items-center gap-3">
+                        {isPricingDocument ? (
+                          <span className="tabular-nums-lining w-[92px] text-end text-[13px] font-semibold text-[var(--foreground)]">
+                            {formatCurrency(Number(product.prix_ht ?? 0))}
+                          </span>
+                        ) : null}
+
+                        <div className="flex items-center gap-1">
                           <button
                             type="button"
                             onClick={() => adjustCatalogQuantity(product.id, -1)}
-                            className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface-soft)] text-sm font-bold text-[var(--foreground)] hover:bg-[var(--card)] transition-colors cursor-pointer"
+                            className="motion-press flex h-7 w-7 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--card)] text-xs font-medium text-[var(--foreground)] hover:border-[var(--border-strong)]"
                           >
                             -
                           </button>
@@ -1247,28 +1350,23 @@ export function DocumentForm({
                             min="1"
                             value={quantityValue}
                             onChange={(event) => setCatalogQuantity(product.id, event.target.value)}
-                            className="h-8 w-14 rounded-lg border border-[var(--border)] bg-[var(--card)] text-center text-xs font-bold text-[var(--foreground)] focus:border-[var(--accent)] focus:outline-none"
+                            className="tabular-nums-lining h-7 w-11 rounded-md border border-[var(--border)] bg-[var(--card)] text-center text-xs font-medium text-[var(--foreground)] focus:border-[var(--accent)] focus:outline-none"
                           />
                           <button
                             type="button"
                             onClick={() => adjustCatalogQuantity(product.id, 1)}
-                            className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface-soft)] text-sm font-bold text-[var(--foreground)] hover:bg-[var(--card)] transition-colors cursor-pointer"
+                            className="motion-press flex h-7 w-7 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--card)] text-xs font-medium text-[var(--foreground)] hover:border-[var(--border-strong)]"
                           >
                             +
                           </button>
                         </div>
 
-                        {/* Add Button */}
                         <button
                           type="button"
                           onClick={() => addProductFromCatalog(product, quantityValue)}
-                          className="flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold shadow-xs transition-all hover:opacity-90 active:scale-95 cursor-pointer"
-                          style={{
-                            backgroundColor: "var(--accent)",
-                            color: "var(--accent-foreground)",
-                          }}
+                          className="motion-press inline-flex h-7.5 items-center gap-1 rounded-md bg-[var(--accent)] px-2.5 text-xs font-medium text-[var(--accent-foreground)] hover:brightness-[1.08]"
                         >
-                          <Plus size={14} strokeWidth={2.5} />
+                          <Plus size={13} strokeWidth={2} />
                           <span>Ajouter</span>
                         </button>
                       </div>
@@ -1276,14 +1374,15 @@ export function DocumentForm({
                   );
                 })}
               </div>
+              )
             ) : (
-              <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--border-strong)] p-12 text-center">
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[var(--border)] bg-[var(--surface-soft)] text-[var(--muted)]">
-                  <Package size={24} strokeWidth={1.6} />
+              <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
+                <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface-soft)] text-[var(--muted)]">
+                  <Package size={18} strokeWidth={1.6} />
                 </div>
-                <p className="mt-3 text-sm font-bold text-[var(--foreground)]">Aucun article trouvé</p>
+                <p className="mt-3 text-sm font-medium text-[var(--foreground)]">Aucun article trouvé</p>
                 <p className="mt-1 text-xs text-[var(--muted)]">
-                  Aucun produit ne correspond à votre recherche &quot;{productSearch}&quot;.
+                  Essayez une autre référence ou désignation.
                 </p>
               </div>
             )}
@@ -1311,38 +1410,20 @@ export function DocumentForm({
       >
         <div className="flex h-full flex-col">
           {/* Header */}
-          <div className="border-b border-[var(--border)] px-6 py-5 bg-[var(--surface-soft)]/50">
-            <div className="flex items-center gap-3.5 pr-8">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[var(--border)] bg-[var(--card)] shadow-xs">
-                {type === "bc" ? (
-                  <Building2 size={20} strokeWidth={1.8} className="text-[var(--accent)]" />
-                ) : (
-                  <UserPlus size={20} strokeWidth={1.8} className="text-[var(--accent)]" />
-                )}
-              </div>
-              <div className="flex flex-col gap-0.5">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">
-                  Ajout express
-                </span>
-                <h3 className="text-lg font-extrabold tracking-tight text-[var(--foreground)]">
-                  {type === "bc" ? "Nouveau fournisseur" : "Nouveau client"}
-                </h3>
-                <p className="text-xs text-[var(--muted)]">
-                  Enregistré dans la base et sélectionné immédiatement dans ce document.
-                </p>
-              </div>
-            </div>
+          <div className="border-b border-[var(--border)] px-5 py-4">
+            <h3 className="pr-8 text-base font-semibold tracking-[-0.015em] text-[var(--foreground)]">
+              {type === "bc" ? "Nouveau fournisseur" : "Nouveau client"}
+            </h3>
           </div>
 
           {/* Form Content */}
-          <div className="flex-1 overflow-y-auto px-6 py-5">
-            <div className="grid gap-4">
-              <Field label={type === "bc" ? "Raison sociale ou Nom du fournisseur *" : "Nom complet ou Raison sociale *"}>
+          <div className="flex-1 overflow-y-auto px-5 py-4">
+            <div className="grid gap-3.5">
+              <Field label={type === "bc" ? "Nom ou raison sociale *" : "Nom ou raison sociale *"}>
                 <Input
                   value={partyDraft.name}
                   onChange={(event) => updatePartyDraft("name", event.target.value)}
-                  placeholder={type === "bc" ? "Ex: Société Atlas SARL..." : "Ex: Société Moderne ou M. Bennani"}
-                  className="h-11 rounded-xl"
+                  placeholder={type === "bc" ? "Ex : Société Atlas SARL" : "Ex : Société Moderne ou M. Bennani"}
                   autoFocus
                 />
               </Field>
@@ -1352,16 +1433,16 @@ export function DocumentForm({
                   <Input
                     value={partyDraft.phone}
                     onChange={(event) => updatePartyDraft("phone", event.target.value)}
-                    placeholder="Ex: 0539 00 00 00"
-                    className="h-11 rounded-xl"
+                    placeholder="0539 00 00 00"
+                    className="tabular-nums-lining"
                   />
                 </Field>
-                <Field label="ICE (Identifiant)">
+                <Field label="ICE">
                   <Input
                     value={partyDraft.ice}
                     onChange={(event) => updatePartyDraft("ice", event.target.value)}
-                    placeholder="Ex: 001234567800000"
-                    className="h-11 rounded-xl font-mono text-xs"
+                    placeholder="001234567800000"
+                    className="tabular-nums-lining"
                   />
                 </Field>
               </div>
@@ -1370,32 +1451,31 @@ export function DocumentForm({
                 <Textarea
                   value={partyDraft.address}
                   onChange={(event) => updatePartyDraft("address", event.target.value)}
-                  placeholder="Adresse complète, quartier, ville..."
-                  className="min-h-[76px] rounded-xl resize-none"
+                  placeholder="Adresse, quartier, ville"
+                  className="min-h-[68px] resize-none"
                 />
               </Field>
 
-              <Field label="Adresse email">
+              <Field label="Email">
                 <Input
                   type="email"
                   value={partyDraft.email}
                   onChange={(event) => updatePartyDraft("email", event.target.value)}
                   placeholder="contact@domaine.ma"
-                  className="h-11 rounded-xl"
                 />
               </Field>
 
-              <Field label="Remarques / Observations">
+              <Field label="Remarques">
                 <Textarea
                   value={partyDraft.notes}
                   onChange={(event) => updatePartyDraft("notes", event.target.value)}
-                  placeholder="Conditions particulières, contact principal..."
-                  className="min-h-[72px] rounded-xl resize-none"
+                  placeholder="Notes optionnelles"
+                  className="min-h-[64px] resize-none"
                 />
               </Field>
 
               {partyCreateError ? (
-                <div className="rounded-xl border border-[var(--danger)]/30 bg-red-50/50 p-3 text-sm text-[var(--danger)]">
+                <div className="rounded-md border border-[var(--danger)]/30 bg-[var(--danger-soft)] px-3 py-2 text-xs text-[var(--danger)]">
                   {partyCreateError}
                 </div>
               ) : null}
@@ -1403,34 +1483,24 @@ export function DocumentForm({
           </div>
 
           {/* Footer */}
-          <div className="border-t border-[var(--border)] px-6 py-4 bg-[var(--surface-soft)]/40 flex items-center justify-between gap-3">
-            <span className="text-xs text-[var(--muted)] hidden sm:inline">
-              * Champ obligatoire
-            </span>
-            <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end">
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={closePartySheet}
-                disabled={isCreatingParty}
-                className="rounded-xl h-10 px-4 font-medium"
-              >
-                Annuler
-              </Button>
-              <Button
-                type="button"
-                onClick={submitQuickParty}
-                disabled={isCreatingParty}
-                className="rounded-xl h-10 px-5 font-bold shadow-xs flex items-center gap-2"
-                style={{
-                  backgroundColor: "var(--accent)",
-                  color: "var(--accent-foreground)",
-                }}
-              >
-                <Check size={16} strokeWidth={2.2} />
-                <span>{isCreatingParty ? "Enregistrement..." : "Enregistrer et choisir"}</span>
-              </Button>
-            </div>
+          <div className="flex items-center justify-end gap-2 border-t border-[var(--border)] bg-[var(--surface-soft)] px-5 py-3">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={closePartySheet}
+              disabled={isCreatingParty}
+            >
+              Annuler
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              onClick={submitQuickParty}
+              disabled={isCreatingParty}
+            >
+              <Check size={14} strokeWidth={2} />
+              <span>{isCreatingParty ? "Enregistrement..." : "Enregistrer"}</span>
+            </Button>
           </div>
         </div>
       </SheetContent>
@@ -1438,7 +1508,7 @@ export function DocumentForm({
   );
 
   return (
-    <div className="grid gap-4">
+    <div className="motion-enter grid gap-4">
       <datalist id="product-unit-suggestions">
         {availableUnits.map((u) => (
           <option key={u} value={u} />
@@ -1548,45 +1618,56 @@ export function DocumentForm({
 
         {isWizard ? (
           <>
-            <Card className="grid gap-4">
-              <div className="grid gap-3 md:grid-cols-3">
-                {wizardSteps.map((step) => {
-                  const active = currentStep === step.id;
-                  const complete = currentStep > step.id;
+            <div className="haloui-card grid grid-cols-1 divide-y divide-[var(--border)] overflow-hidden sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+              {wizardSteps.map((step) => {
+                const active = currentStep === step.id;
+                const complete = currentStep > step.id;
 
-                  return (
-                    <div
-                      key={step.id}
+                return (
+                  <button
+                    key={step.id}
+                    type="button"
+                    disabled={!complete && step.id !== currentStep}
+                    onClick={() => {
+                      if (complete) setCurrentStep(step.id);
+                    }}
+                    className={cn(
+                      "flex items-center gap-3 px-4 py-3 text-start transition-colors",
+                      active && "bg-[var(--accent-soft)]/60",
+                      complete && "cursor-pointer hover:bg-[var(--surface-soft)]",
+                      !complete && !active && "cursor-default opacity-60",
+                    )}
+                  >
+                    <span
                       className={cn(
-                        "rounded-[20px] border px-4 py-3",
-                        active && "border-[var(--accent)] bg-[var(--background-alt)]",
-                        complete && "border-[var(--accent)]",
+                        "flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold",
+                        active || complete
+                          ? "bg-[var(--accent)] text-[var(--accent-foreground)]"
+                          : "border border-[var(--border-strong)] bg-[var(--card)] text-[var(--muted)]",
                       )}
                     >
-                      <div className="flex items-center gap-3">
-                        <div
-                          className={cn(
-                            "flex h-9 w-9 items-center justify-center rounded-full border text-sm font-bold",
-                            active || complete
-                              ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-foreground)]"
-                              : "border-[var(--border)] bg-[var(--background)] text-[var(--muted)]",
-                          )}
-                        >
-                          {step.id}
-                        </div>
-                        <div>
-                          <p className="text-sm font-bold">{step.title}</p>
-                          <p className="text-xs text-[var(--muted)]">{step.description}</p>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </Card>
+                      {complete ? <Check size={13} strokeWidth={2.2} /> : step.id}
+                    </span>
+                    <span className="min-w-0">
+                      <span
+                        className={cn(
+                          "block truncate text-[13px]",
+                          active ? "font-semibold text-[var(--accent)]" : "font-medium text-[var(--foreground)]",
+                        )}
+                      >
+                        {step.title}
+                      </span>
+                      <span className="block truncate text-[11px] text-[var(--muted)]">
+                        {step.description}
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
 
             {currentStep === 1 ? (
-              <Card className="grid gap-4">
+              <Card key="step-1" className="motion-enter grid gap-4">
                 <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                   <Field label="Numéro">
                     <Input value="Attribué à l'enregistrement" readOnly />
@@ -1652,7 +1733,7 @@ export function DocumentForm({
 
                 {type !== "bs" ? renderCurrencySection() : null}
 
-                <div className="rounded-[20px] border bg-[var(--background-alt)] px-4 py-3 text-sm text-[var(--muted)]">
+                <div className="rounded-lg border border-[var(--border)] bg-[var(--surface-soft)] px-3.5 py-2.5 text-xs text-[var(--muted)]">
                   {type === "bs" ? (
                     sourceBranchId && destinationBranchId ? (
                       sourceBranchId === destinationBranchId ? (
@@ -1678,58 +1759,107 @@ export function DocumentForm({
               </Card>
             ) : null}
 
-            {currentStep === 2 ? renderLineSection() : null}
+            {currentStep === 2 ? <div key="step-2" className="motion-enter">{renderLineSection()}</div> : null}
 
             {currentStep === 3 ? (
-              <>
-                <Card className="grid gap-4">
-                  <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-                    <div className="rounded-xl border bg-[var(--background-alt)] px-3 py-2.5">
-                      <p className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">Numéro</p>
-                      <p className="mt-1 text-sm font-bold">Attribué à l'enregistrement</p>
-                    </div>
-                    <div className="rounded-xl border bg-[var(--background-alt)] px-3 py-2.5">
-                      <p className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">Date</p>
-                      <p className="mt-1 text-sm font-bold">{date}</p>
-                    </div>
-                    <div className="rounded-xl border bg-[var(--background-alt)] px-3 py-2.5">
-                      <p className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">
-                        {type === "bs" ? "Départ" : "Magasin"}
-                      </p>
-                      <p className="mt-1 text-sm font-bold">
-                        {type === "bs" ? selectedSourceBranch?.name || "—" : selectedBranch?.name || "—"}
-                      </p>
-                    </div>
-                    <div className="rounded-xl border bg-[var(--background-alt)] px-3 py-2.5">
-                      <p className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">
-                        {type === "bs" ? "Arrivée" : partyLabel}
-                      </p>
-                      <p className="mt-1 text-sm font-bold">
-                        {type === "bs" ? selectedDestinationBranch?.name || "—" : selectedParty?.name || "—"}
-                      </p>
-                    </div>
-                    {devise !== "MAD" ? (
-                      <div className="rounded-xl border border-amber-200/80 bg-amber-50/60 dark:border-amber-900/40 dark:bg-amber-950/30 px-3 py-2.5">
-                        <p className="text-xs font-semibold uppercase tracking-wide text-amber-800 dark:text-amber-300">
-                          Devise & Cours
-                        </p>
-                        <p className="mt-1 text-sm font-bold text-amber-950 dark:text-amber-100">
-                          {devise} (1 {devise} = {tauxChange.toFixed(4)} MAD)
-                        </p>
-                      </div>
-                    ) : null}
+              <div key="step-3" className="motion-enter grid gap-4">
+                {/* Unified Metadata Strip */}
+                <div className="haloui-card grid grid-cols-1 divide-y divide-[var(--border)] overflow-hidden sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
+                  <div className="px-4 py-3">
+                    <p className="text-xs font-medium text-[var(--muted)]">Numéro</p>
+                    <p className="mt-0.5 text-sm font-semibold text-[var(--foreground)]">Auto</p>
                   </div>
+                  <div className="px-4 py-3">
+                    <p className="text-xs font-medium text-[var(--muted)]">Date</p>
+                    <p className="tabular-nums-lining mt-0.5 text-sm font-semibold text-[var(--foreground)]">{date}</p>
+                  </div>
+                  <div className="px-4 py-3">
+                    <p className="text-xs font-medium text-[var(--muted)]">
+                      {type === "bs" ? "Départ" : "Magasin"}
+                    </p>
+                    <p className="mt-0.5 truncate text-sm font-semibold text-[var(--foreground)]">
+                      {type === "bs" ? selectedSourceBranch?.name || "—" : selectedBranch?.name || "—"}
+                    </p>
+                  </div>
+                  <div className="px-4 py-3">
+                    <p className="text-xs font-medium text-[var(--muted)]">
+                      {type === "bs" ? "Arrivée" : partyLabel}
+                    </p>
+                    <p className="mt-0.5 truncate text-sm font-semibold text-[var(--foreground)]">
+                      {type === "bs" ? selectedDestinationBranch?.name || "—" : selectedParty?.name || "—"}
+                    </p>
+                  </div>
+                </div>
 
-                  <Field label="Notes">
-                    <Textarea value={notes} onChange={(event) => setNotes(event.target.value)} className="min-h-24" />
-                  </Field>
-                </Card>
+                {/* Articles Verification Table */}
+                <div className="haloui-card overflow-hidden">
+                  <div className="flex items-center justify-between border-b border-[var(--border)] px-5 py-3">
+                    <h3 className="text-sm font-semibold text-[var(--foreground)]">Articles</h3>
+                    <span className="tabular-nums-lining text-xs text-[var(--muted)]">
+                      {lines.filter((l) => l.designation.trim()).length}
+                    </span>
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full border-collapse text-[13px]">
+                      <thead>
+                        <tr className="border-b border-[var(--border)] bg-[var(--surface-soft)] text-xs font-medium text-[var(--muted)]">
+                          <th className="px-5 py-2 text-start">Désignation</th>
+                          <th className="px-4 py-2 text-end">Qté</th>
+                          {type !== "bs" ? (
+                            <>
+                              <th className="px-4 py-2 text-end">PU</th>
+                              <th className="px-5 py-2 text-end">Total HT</th>
+                            </>
+                          ) : null}
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[var(--border)]">
+                        {lines
+                          .filter((l) => l.designation.trim())
+                          .map((line, idx) => {
+                            const snap = lineSnapshot(line);
+                            return (
+                              <tr key={`${idx}-${line.produit_id ?? "rev"}`}>
+                                <td className="px-5 py-2.5 text-[var(--foreground)]">{line.designation}</td>
+                                <td className="tabular-nums-lining px-4 py-2.5 text-end text-[var(--muted-strong)]">
+                                  {line.quantite} {line.unite || "u"}
+                                </td>
+                                {type !== "bs" ? (
+                                  <>
+                                    <td className="tabular-nums-lining px-4 py-2.5 text-end text-[var(--muted-strong)]">
+                                      {formatDocAmount(Number(line.prix_unitaire_ht) || 0)}
+                                    </td>
+                                    <td className="tabular-nums-lining px-5 py-2.5 text-end font-medium text-[var(--foreground)]">
+                                      {formatDocAmount(snap.total_ht)}
+                                    </td>
+                                  </>
+                                ) : null}
+                              </tr>
+                            );
+                          })}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
 
-                <div className="grid gap-4 xl:grid-cols-[1fr_340px]">
+                {/* Totals & Payment */}
+                <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
                   {renderTotalsCard()}
                   {renderPaymentCard("Créer le document")}
                 </div>
-              </>
+
+                {/* Compact Optional Notes */}
+                <div className="haloui-card p-4">
+                  <Field label="Notes (optionnel)">
+                    <Textarea
+                      value={notes}
+                      onChange={(event) => setNotes(event.target.value)}
+                      placeholder="Conditions, délai de validité, observations..."
+                      className="min-h-[68px] resize-none"
+                    />
+                  </Field>
+                </div>
+              </div>
             ) : null}
 
             <Card className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -1737,7 +1867,9 @@ export function DocumentForm({
                 {currentStep === 1
                   ? "Commencez par choisir le bon contexte."
                   : currentStep === 2
-                    ? "Ajoutez au moins un article avant de continuer."
+                    ? hasFilledLine
+                      ? "Articles prêts pour la vérification."
+                      : "Ajoutez au moins un article avant de continuer."
                     : "Dernière vérification avant l'enregistrement."}
               </p>
               <div className="flex flex-col gap-2 sm:flex-row">

@@ -2,14 +2,15 @@
 
 import Link from "next/link";
 import { startTransition, useDeferredValue, useEffect, useState } from "react";
-import { ActionIcon, Button, Kbd, Modal, Stack, Text, TextInput, UnstyledButton } from "@mantine/core";
+import { Modal, Stack, Text, TextInput } from "@mantine/core";
 import { Search } from "lucide-react";
 
 import { useTranslation } from "@/lib/i18n";
-import { type SearchResult } from "@/lib/types";
+import type { SearchResult } from "@/lib/types";
 
 export function CommandPalette() {
   const { t, locale } = useTranslation();
+  const isAr = locale === "ar";
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResult[]>([]);
@@ -39,11 +40,16 @@ export function CommandPalette() {
 
     const controller = new AbortController();
     const timer = window.setTimeout(async () => {
-      const response = await fetch(`/api/search?q=${encodeURIComponent(deferredQuery)}`, {
-        signal: controller.signal,
-      });
-      const payload = (await response.json()) as { results: SearchResult[] };
-      startTransition(() => setResults(payload.results));
+      try {
+        const response = await fetch(`/api/search?q=${encodeURIComponent(deferredQuery)}`, {
+          signal: controller.signal,
+        });
+        if (!response.ok) return;
+        const payload = (await response.json()) as { results: SearchResult[] };
+        startTransition(() => setResults(payload.results));
+      } catch (err) {
+        if ((err as DOMException)?.name === "AbortError") return;
+      }
     }, 150);
 
     return () => {
@@ -54,46 +60,25 @@ export function CommandPalette() {
 
   return (
     <>
-      <Button
+      <button
         type="button"
-        variant="default"
-        radius="xl"
-        size="xs"
-        visibleFrom="md"
-        leftSection={<Search size={14} />}
-        rightSection={<Kbd size="xs">Ctrl+K</Kbd>}
-        onClick={() => setOpen(true)}
-        style={{
-          border: "1px solid var(--border)",
-          background: "var(--card)",
-          fontWeight: 600,
-        }}
-      >
-        {t.commandPalette.triggerButton}
-      </Button>
-
-      <ActionIcon
-        type="button"
-        variant="default"
-        radius="xl"
-        size="md"
-        hiddenFrom="md"
         onClick={() => setOpen(true)}
         aria-label={t.commandPalette.triggerButton}
-        style={{
-          border: "1px solid var(--border)",
-          background: "var(--card)",
-        }}
+        className="inline-flex h-9 items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 text-xs font-medium text-[var(--muted-strong)] transition-colors duration-150 hover:bg-[var(--surface-soft)] hover:text-[var(--foreground)] active:scale-[0.98]"
       >
-        <Search size={16} />
-      </ActionIcon>
+        <Search size={14} strokeWidth={1.6} className="shrink-0 text-[var(--muted)]" />
+        <span className="hidden md:inline">{isAr ? "بحث" : "Rechercher"}</span>
+        <kbd className="hidden rounded border border-[var(--border)] bg-[var(--surface-soft)] px-1.5 py-0.5 font-sans text-[10px] font-medium text-[var(--muted)] md:inline">
+          Ctrl K
+        </kbd>
+      </button>
 
       <Modal
         opened={open}
         onClose={() => setOpen(false)}
         title={t.commandPalette.modalTitle}
         centered
-        radius="xl"
+        radius="md"
         size="lg"
       >
         <Stack gap="md">
@@ -102,39 +87,31 @@ export function CommandPalette() {
             value={query}
             onChange={(event) => setQuery(event.currentTarget.value)}
             placeholder={t.commandPalette.placeholder}
-            leftSection={<Search size={16} />}
+            leftSection={<Search size={15} strokeWidth={1.6} />}
             radius="md"
-            dir={locale === "ar" ? "rtl" : "ltr"}
+            dir={isAr ? "rtl" : "ltr"}
           />
 
-          <Stack gap="xs">
+          <div className="flex flex-col gap-1.5">
             {results.length === 0 ? (
-              <Text c="dimmed" size="sm" ta={locale === "ar" ? "right" : "left"}>
+              <Text c="dimmed" size="sm" ta={isAr ? "right" : "left"}>
                 {query.trim() ? t.commandPalette.noResults : t.commandPalette.startTyping}
               </Text>
             ) : (
               results.map((result) => (
-                <UnstyledButton
+                <Link
                   key={`${result.type}-${result.id}`}
-                  component={Link}
                   href={result.href}
                   onClick={() => setOpen(false)}
-                  style={{
-                    border: "1px solid var(--border)",
-                    background: "var(--surface-soft)",
-                    borderRadius: 16,
-                    padding: "12px 14px",
-                    textAlign: locale === "ar" ? "right" : "left",
-                  }}
+                  className="block rounded-lg border border-[var(--border)] bg-[var(--surface-soft)] px-3.5 py-2.5 transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--card)]"
+                  style={{ textAlign: isAr ? "right" : "left" }}
                 >
-                  <Text fw={700}>{result.label}</Text>
-                  <Text size="xs" c="dimmed">
-                    {result.meta}
-                  </Text>
-                </UnstyledButton>
+                  <div className="text-sm font-medium text-[var(--foreground)]">{result.label}</div>
+                  <div className="text-xs text-[var(--muted)]">{result.meta}</div>
+                </Link>
               ))
             )}
-          </Stack>
+          </div>
         </Stack>
       </Modal>
     </>

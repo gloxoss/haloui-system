@@ -84,7 +84,7 @@ export default async function RootLayout({
       data-dark-sidebar={isDarkSidebar ? "true" : undefined}
       data-ui-theme={preset}
       data-ui-density={density}
-      className={locale === "ar" ? "rtl" : ""}
+      className={`${manrope.variable} ${lora.variable} ${naskh.variable}${locale === "ar" ? " rtl" : ""}`}
       suppressHydrationWarning
     >
       <head>
@@ -97,7 +97,7 @@ export default async function RootLayout({
           ` }} />
         ) : null}
       </head>
-      <body className={`${manrope.variable} ${lora.variable} ${naskh.variable} bg-[var(--background)] text-[var(--foreground)] antialiased`}>
+      <body className="bg-[var(--background)] text-[var(--foreground)] antialiased">
         <Providers initialLocale={locale}>{children}</Providers>
       </body>
     </html>

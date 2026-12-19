@@ -500,6 +500,13 @@ export function CommissionsManager({
       <Modal
         opened={genModalOpen}
         onClose={() => setGenModalOpen(false)}
+        centered
+        overlayProps={{ backgroundOpacity: 0.45, blur: 2 }}
+        styles={{
+          content: { backgroundColor: "var(--card)" },
+          header: { backgroundColor: "var(--card)" },
+          body: { backgroundColor: "var(--card)" },
+        }}
         title={
           <Group gap="xs">
             <ThemeIcon variant="light" color="blue">
@@ -512,7 +519,7 @@ export function CommissionsManager({
       >
         <Stack gap="md">
           <Select
-            label="Commercial *"
+            label="Commercial"
             placeholder="Sélectionner le commercial..."
             data={commercialOptions}
             value={genCommercialId}
@@ -521,7 +528,7 @@ export function CommissionsManager({
           />
 
           <TextInput
-            label="Mois concerné (YYYY-MM) *"
+            label="Mois concerné (YYYY-MM)"
             placeholder="ex: 2026-09"
             value={genMois}
             onChange={(e) => setGenMois(e.currentTarget.value)}
@@ -554,6 +561,13 @@ export function CommissionsManager({
       <Modal
         opened={ruleModalOpen}
         onClose={() => setRuleModalOpen(false)}
+        centered
+        overlayProps={{ backgroundOpacity: 0.45, blur: 2 }}
+        styles={{
+          content: { backgroundColor: "var(--card)" },
+          header: { backgroundColor: "var(--card)" },
+          body: { backgroundColor: "var(--card)" },
+        }}
         title={
           <Group gap="xs">
             <ThemeIcon variant="light" color="blue">
@@ -566,7 +580,7 @@ export function CommissionsManager({
       >
         <Stack gap="md">
           <TextInput
-            label="Intitulé de la règle *"
+            label="Intitulé de la règle"
             placeholder="ex: Commission 5% Marge Carburants"
             value={newRuleNom}
             onChange={(e) => setNewRuleNom(e.currentTarget.value)}
@@ -585,7 +599,7 @@ export function CommissionsManager({
           <Grid>
             <Grid.Col span={6}>
               <Select
-                label="Base de calcul *"
+                label="Base de calcul"
                 data={[
                   { value: "ca_ht", label: "Chiffre d'affaires HT" },
                   { value: "marge_brute", label: "Marge brute réalisée" },

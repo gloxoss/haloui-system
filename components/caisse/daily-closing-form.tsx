@@ -2,31 +2,18 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import { Banknote, Building2, Check, ChevronDown, Copy, CreditCard, Receipt } from "lucide-react";
+
 import { saveCashDayClosingAction } from "@/app/actions";
+import { StatusPill } from "@/components/app-ui/status-pill";
 import { AppDateInput } from "@/components/ui/app-date-input";
+import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import { UploadField } from "@/components/upload-field";
-import { type BranchRecord, type CashDaySummary } from "@/lib/types";
 import { useTranslation } from "@/lib/i18n";
-import { formatCurrency, todayIso } from "@/lib/utils";
-import {
-  Badge,
-  Button,
-  Card,
-  Group,
-  Paper,
-  Select,
-  SimpleGrid,
-  Stack,
-  Text,
-} from "@mantine/core";
-import {
-  Banknote,
-  Building2,
-  Check,
-  CreditCard,
-  Receipt,
-  Sparkles,
-} from "lucide-react";
+import type { BranchRecord, CashDaySummary } from "@/lib/types";
+import { cn, formatCurrency, todayIso } from "@/lib/utils";
 
 export function DailyClosingForm({
   branches,
@@ -42,6 +29,7 @@ export function DailyClosingForm({
   systemSaleTotal?: number;
 }) {
   const { t, locale } = useTranslation();
+  const isAr = locale === "ar";
   const router = useRouter();
   const [selectedBranchId, setSelectedBranchId] = React.useState<string>(() => {
     return String(initialBranchId || branches[0]?.id || "");
@@ -57,7 +45,6 @@ export function DailyClosingForm({
   const [isPending, startTransition] = React.useTransition();
   const [savedSuccess, setSavedSuccess] = React.useState(false);
 
-  // Sync state if daySummary changes
   React.useEffect(() => {
     if (daySummary) {
       setEspeces(daySummary.especes || 0);
@@ -73,17 +60,15 @@ export function DailyClosingForm({
   const totalSorties = daySummary?.total_sorties || 0;
   const netCaisseEsp = Number(especes) - totalSorties;
 
+  const paymentFields = [
+    { key: "especes", label: t.caisse.especes, value: especes, set: setEspeces, icon: Banknote },
+    { key: "carte", label: t.caisse.carte, value: carte, set: setCarte, icon: CreditCard },
+    { key: "cheque", label: t.caisse.cheque, value: cheque, set: setCheque, icon: Receipt },
+    { key: "virement", label: t.caisse.virement, value: virement, set: setVirement, icon: Building2 },
+  ];
+
   return (
-    <Card
-      withBorder
-      radius="xl"
-      p={{ base: "md", sm: "lg" }}
-      style={{
-        background: "var(--card)",
-        borderColor: "var(--border)",
-        boxShadow: "0 2px 10px rgba(0, 0, 0, 0.03)",
-      }}
-    >
+    <div className="haloui-card overflow-hidden">
       <form
         action={(formData) => {
           formData.set("branch_id", selectedBranchId);
@@ -103,328 +88,213 @@ export function DailyClosingForm({
           });
         }}
       >
-        <Stack gap="lg">
-          {/* Quick Branch Switcher Pills */}
+        <div className="flex flex-col gap-5 p-5">
+          {/* Quick Branch Switcher Strip */}
           {branches.length > 1 ? (
-            <Group gap="xs" wrap="wrap">
-              <Text size="xs" fw={700} c="dimmed">
-                {locale === "ar" ? "المحل :" : "Point de vente :"}
-              </Text>
-              {branches.map((b) => (
-                <Button
-                  key={b.id}
-                  size="compact-xs"
-                  radius="xl"
-                  variant={String(b.id) === selectedBranchId ? "filled" : "default"}
-                  color={String(b.id) === selectedBranchId ? "blue" : "gray"}
-                  onClick={() => {
-                    setSelectedBranchId(String(b.id));
-                    router.push(`/chiffre-affaires?tab=cloture&branch=${b.id}&date=${selectedDate}`);
-                  }}
-                  type="button"
-                >
-                  {b.name}
-                </Button>
-              ))}
-            </Group>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {branches.map((b) => {
+                const active = String(b.id) === selectedBranchId;
+                return (
+                  <button
+                    key={b.id}
+                    type="button"
+                    onClick={() => {
+                      setSelectedBranchId(String(b.id));
+                      router.push(`/chiffre-affaires?tab=cloture&branch=${b.id}&date=${selectedDate}`);
+                    }}
+                    className={cn(
+                      "motion-press h-8 rounded-md border px-2.5 text-xs font-medium",
+                      active
+                        ? "border-transparent bg-[var(--accent)] text-[var(--accent-foreground)]"
+                        : "border-[var(--border)] bg-[var(--card)] text-[var(--muted-strong)] hover:bg-[var(--surface-soft)] hover:text-[var(--foreground)]",
+                    )}
+                  >
+                    {b.name}
+                  </button>
+                );
+              })}
+            </div>
           ) : null}
 
-          {/* Top Bar: Store, Date, and System Info */}
-          <Group justify="space-between" align="flex-end" wrap="wrap" gap="md">
-            <Group gap="md" wrap="wrap" style={{ flex: 1 }}>
-              <div style={{ minWidth: 220 }}>
-                <Text size="xs" fw={700} c="dimmed" mb={4}>
-                  {t.documents.magasin}
-                </Text>
-                <Select
-                  placeholder={locale === "ar" ? "اختر المحل" : "Sélectionnez un magasin"}
-                  data={branches.map((b) => ({ value: String(b.id), label: b.name }))}
-                  value={selectedBranchId}
-                  onChange={(val) => {
-                    if (val) {
-                      setSelectedBranchId(val);
-                      router.push(`/chiffre-affaires?tab=cloture&branch=${val}&date=${selectedDate}`);
-                    }
-                  }}
-                  required
-                  radius="md"
-                />
-              </div>
+          {/* Store, Date & System Sales */}
+          <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div>
+              <label className="mb-1 block text-xs font-medium text-[var(--muted-strong)]">
+                {t.documents.magasin}
+              </label>
+              <Select
+                value={selectedBranchId}
+                onValueChange={(val) => {
+                  if (val) {
+                    setSelectedBranchId(val);
+                    router.push(`/chiffre-affaires?tab=cloture&branch=${val}&date=${selectedDate}`);
+                  }
+                }}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder={isAr ? "اختر المحل" : "Sélectionnez un magasin"} />
+                </SelectTrigger>
+                <SelectContent>
+                  {branches.map((b) => (
+                    <SelectItem key={b.id} value={String(b.id)}>
+                      {b.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
 
-              <div style={{ minWidth: 170 }}>
-                <Text size="xs" fw={700} c="dimmed" mb={4}>
-                  {locale === "ar" ? "التاريخ" : "Date"}
-                </Text>
-                <AppDateInput
-                  value={selectedDate}
-                  onChange={(val) => {
-                    if (val) {
-                      setSelectedDate(val);
-                      router.push(`/chiffre-affaires?tab=cloture&branch=${selectedBranchId}&date=${val}`);
-                    }
-                  }}
-                  clearable={false}
-                />
-              </div>
+            <AppDateInput
+              label={isAr ? "التاريخ" : "Date"}
+              value={selectedDate}
+              onChange={(val) => {
+                if (val) {
+                  setSelectedDate(val);
+                  router.push(`/chiffre-affaires?tab=cloture&branch=${selectedBranchId}&date=${val}`);
+                }
+              }}
+              clearable={false}
+            />
 
+            <div className="flex h-9 items-center justify-between gap-2 rounded-md border border-[var(--border)] bg-[var(--surface-soft)] px-3 text-xs">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="text-[var(--muted)] truncate">{t.caisse.systemSales}</span>
+                <span className="tabular-nums-lining font-semibold text-[var(--foreground)]">
+                  {formatCurrency(systemSaleTotal)}
+                </span>
+              </div>
               {systemSaleTotal > 0 ? (
-                <div className="flex items-center gap-2 pt-6">
-                  <Badge variant="light" color="indigo" size="md">
-                    {t.caisse.systemSales} : {formatCurrency(systemSaleTotal)}
-                  </Badge>
-                  <Button
-                    size="compact-xs"
-                    variant="subtle"
-                    color="indigo"
-                    leftSection={<Sparkles size={13} />}
-                    onClick={() => setEspeces(systemSaleTotal)}
-                    type="button"
-                  >
-                    {t.caisse.copySystem}
-                  </Button>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setEspeces(systemSaleTotal)}
+                  className="haloui-action-link shrink-0 px-2 py-1"
+                >
+                  <Copy size={12} strokeWidth={1.7} />
+                  <span>{isAr ? "نسخ" : "Copier"}</span>
+                </button>
               ) : null}
-            </Group>
-
-            {savedSuccess ? (
-              <Badge color="teal" variant="light" size="lg" leftSection={<Check size={14} />}>
-                {locale === "ar" ? "تم التسجيل بنجاح !" : "Enregistré avec succès !"}
-              </Badge>
-            ) : null}
-          </Group>
-
-          {/* 4 Simple, Clean Payment Inputs */}
-          <SimpleGrid cols={{ base: 1, sm: 2, md: 4 }} spacing="md">
-            {/* Espèces */}
-            <Paper
-              withBorder
-              p="md"
-              radius="lg"
-              style={{
-                background: "var(--surface-soft, rgba(0,0,0,0.02))",
-                borderColor: "var(--border)",
-              }}
-            >
-              <Group gap="xs" mb="xs">
-                <Banknote size={17} className="text-emerald-600" />
-                <Text size="sm" fw={800} style={{ letterSpacing: "-0.01em" }}>
-                  {t.caisse.especes}
-                </Text>
-              </Group>
-              <div className="flex items-center gap-2">
-                <input
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  value={especes === 0 ? "" : especes}
-                  onChange={(e) => setEspeces(parseFloat(e.target.value) || 0)}
-                  placeholder="0.00"
-                  className="w-full rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 py-2 text-[16px] font-black text-[var(--foreground)] focus:border-blue-500 focus:outline-none"
-                />
-                <span className="text-xs font-bold text-[var(--muted)]">{t.common.mad}</span>
-              </div>
-            </Paper>
-
-            {/* Carte Bancaire */}
-            <Paper
-              withBorder
-              p="md"
-              radius="lg"
-              style={{
-                background: "var(--surface-soft, rgba(0,0,0,0.02))",
-                borderColor: "var(--border)",
-              }}
-            >
-              <Group gap="xs" mb="xs">
-                <CreditCard size={17} className="text-blue-600" />
-                <Text size="sm" fw={800} style={{ letterSpacing: "-0.01em" }}>
-                  {t.caisse.carte}
-                </Text>
-              </Group>
-              <div className="flex items-center gap-2">
-                <input
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  value={carte === 0 ? "" : carte}
-                  onChange={(e) => setCarte(parseFloat(e.target.value) || 0)}
-                  placeholder="0.00"
-                  className="w-full rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 py-2 text-[16px] font-black text-[var(--foreground)] focus:border-blue-500 focus:outline-none"
-                />
-                <span className="text-xs font-bold text-[var(--muted)]">{t.common.mad}</span>
-              </div>
-            </Paper>
-
-            {/* Chèque */}
-            <Paper
-              withBorder
-              p="md"
-              radius="lg"
-              style={{
-                background: "var(--surface-soft, rgba(0,0,0,0.02))",
-                borderColor: "var(--border)",
-              }}
-            >
-              <Group gap="xs" mb="xs">
-                <Receipt size={17} className="text-amber-600" />
-                <Text size="sm" fw={800} style={{ letterSpacing: "-0.01em" }}>
-                  {t.caisse.cheque}
-                </Text>
-              </Group>
-              <div className="flex items-center gap-2">
-                <input
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  value={cheque === 0 ? "" : cheque}
-                  onChange={(e) => setCheque(parseFloat(e.target.value) || 0)}
-                  placeholder="0.00"
-                  className="w-full rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 py-2 text-[16px] font-black text-[var(--foreground)] focus:border-blue-500 focus:outline-none"
-                />
-                <span className="text-xs font-bold text-[var(--muted)]">{t.common.mad}</span>
-              </div>
-            </Paper>
-
-            {/* Virement */}
-            <Paper
-              withBorder
-              p="md"
-              radius="lg"
-              style={{
-                background: "var(--surface-soft, rgba(0,0,0,0.02))",
-                borderColor: "var(--border)",
-              }}
-            >
-              <Group gap="xs" mb="xs">
-                <Building2 size={17} className="text-purple-600" />
-                <Text size="sm" fw={800} style={{ letterSpacing: "-0.01em" }}>
-                  {t.caisse.virement}
-                </Text>
-              </Group>
-              <div className="flex items-center gap-2">
-                <input
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  value={virement === 0 ? "" : virement}
-                  onChange={(e) => setVirement(parseFloat(e.target.value) || 0)}
-                  placeholder="0.00"
-                  className="w-full rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 py-2 text-[16px] font-black text-[var(--foreground)] focus:border-blue-500 focus:outline-none"
-                />
-                <span className="text-xs font-bold text-[var(--muted)]">{t.common.mad}</span>
-              </div>
-            </Paper>
-          </SimpleGrid>
-
-          {/* Optional Details Toggle: Justificatif & Notes */}
-          <div>
-            <Button
-              variant="subtle"
-              size="xs"
-              color="gray"
-              type="button"
-              onClick={() => setShowOptional(!showOptional)}
-            >
-              {showOptional
-                ? (locale === "ar" ? "▲ إخفاء الملاحظات والوثيقة" : "▲ Masquer remarques et justificatif")
-                : (locale === "ar" ? "▼ إضافة ملاحظات أو صورة تيكيت Z (اختياري)" : "▼ Ajouter remarques ou ticket Z (optionnel)")}
-            </Button>
-
-            {showOptional ? (
-              <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md" mt="sm">
-                <div>
-                  <UploadField
-                    name="preuve_path_file"
-                    folder="caisse"
-                    initialValue={preuvePath}
-                    label={t.caisse.proofTitle}
-                  />
-                  <input type="hidden" name="preuve_path" value={preuvePath} />
-                </div>
-
-                <div>
-                  <Text size="xs" fw={700} c="dimmed" mb={4}>
-                    {locale === "ar" ? "ملاحظات" : "Remarques"}
-                  </Text>
-                  <textarea
-                    value={notes}
-                    onChange={(e) => setNotes(e.target.value)}
-                    rows={3}
-                    placeholder={
-                      locale === "ar"
-                        ? "ملاحظات حول إغلاق اليوم..."
-                        : "Remarques éventuelles sur la clôture du jour..."
-                    }
-                    className="w-full rounded-lg border border-[var(--border)] bg-[var(--card)] p-2.5 text-[13px] text-[var(--foreground)] focus:border-blue-500 focus:outline-none"
-                  />
-                </div>
-              </SimpleGrid>
-            ) : null}
+            </div>
           </div>
 
-          {/* Simple Bottom Summary & Save Button */}
-          <Paper
-            withBorder
-            p="md"
-            radius="xl"
-            style={{
-              background: "var(--surface-soft, rgba(0, 0, 0, 0.02))",
-              borderColor: "var(--border)",
-            }}
-          >
-            <Group justify="space-between" wrap="wrap" gap="md">
-              <Group gap="xl" wrap="wrap">
-                <div>
-                  <Text size="xs" c="dimmed" fw={700} tt="uppercase">
-                    {t.caisse.totalRecettes}
-                  </Text>
-                  <Text size="xl" fw={900} c="blue">
-                    {formatCurrency(totalRecettes)}
-                  </Text>
-                </div>
+          {savedSuccess ? (
+            <div className="motion-enter">
+              <StatusPill label={isAr ? "تم الحفظ بنجاح" : "Clôture enregistrée"} tone="success" />
+            </div>
+          ) : null}
 
-                {totalSorties > 0 ? (
-                  <div>
-                    <Text size="xs" c="dimmed" fw={700} tt="uppercase">
-                      {t.caisse.sortiesCaisse}
-                    </Text>
-                    <Text size="xl" fw={900} c="red">
-                      - {formatCurrency(totalSorties)}
-                    </Text>
-                  </div>
-                ) : null}
-
-                <div>
-                  <Text size="xs" c="dimmed" fw={700} tt="uppercase">
-                    {t.caisse.soldeNet}
-                  </Text>
-                  <Text
-                    size="xl"
-                    fw={900}
-                    style={{
-                      color: netCaisseEsp >= 0 ? "#059669" : "#dc2626",
-                    }}
-                  >
-                    {formatCurrency(netCaisseEsp)}
-                  </Text>
-                </div>
-              </Group>
-
-              <Button
-                type="submit"
-                size="md"
-                radius="xl"
-                color="blue"
-                loading={isPending}
-                leftSection={<Check size={18} />}
-                style={{ fontWeight: 700 }}
+          {/* 4 Clean Payment Inputs */}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {paymentFields.map(({ key, label, value, set, icon: Icon }) => (
+              <div
+                key={key}
+                className="flex flex-col gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface-soft)] p-3"
               >
-                {locale === "ar" ? "حفظ الإغلاق" : "Enregistrer la clôture"}
-              </Button>
-            </Group>
-          </Paper>
-        </Stack>
+                <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--muted-strong)]">
+                  <Icon size={14} strokeWidth={1.6} className="text-[var(--muted)]" />
+                  <span>{label}</span>
+                </div>
+                <div className="flex h-9 items-center rounded-md border border-[var(--border)] bg-[var(--card)] px-2.5 focus-within:border-[var(--accent)] focus-within:ring-2 focus-within:ring-[var(--ring)]">
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={value === 0 ? "" : value}
+                    onChange={(e) => set(parseFloat(e.target.value) || 0)}
+                    placeholder="0.00"
+                    className="tabular-nums-lining w-full bg-transparent text-end text-sm font-semibold text-[var(--foreground)] focus:outline-none"
+                  />
+                  <span className="ms-2 shrink-0 text-[11px] font-medium text-[var(--muted)]">
+                    {t.common.mad}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Smooth Collapsible Optional Proof & Notes */}
+          <div>
+            <button
+              type="button"
+              onClick={() => setShowOptional(!showOptional)}
+              className="motion-press inline-flex items-center gap-1.5 text-xs font-medium text-[var(--muted-strong)] hover:text-[var(--foreground)]"
+            >
+              <ChevronDown
+                size={14}
+                strokeWidth={1.7}
+                className={cn("transition-transform duration-200", showOptional && "rotate-180")}
+              />
+              <span>
+                {isAr ? "ملاحظات أو صورة التوصيل (اختياري)" : "Remarques et justificatif (optionnel)"}
+              </span>
+            </button>
+
+            <div className="sidebar-accordion" data-open={showOptional ? "true" : "false"}>
+              <div className="sidebar-accordion-inner">
+                <div className="grid grid-cols-1 gap-4 pt-3 md:grid-cols-2">
+                  <div>
+                    <UploadField
+                      name="preuve_path_file"
+                      folder="caisse"
+                      initialValue={preuvePath}
+                      label={t.caisse.proofTitle}
+                    />
+                    <input type="hidden" name="preuve_path" value={preuvePath} />
+                  </div>
+
+                  <div>
+                    <label className="mb-1.5 block text-xs font-medium text-[var(--muted-strong)]">
+                      {isAr ? "ملاحظات" : "Remarques"}
+                    </label>
+                    <Textarea
+                      value={notes}
+                      onChange={(e) => setNotes(e.target.value)}
+                      rows={3}
+                      placeholder={isAr ? "ملاحظات حول إغلاق اليوم..." : "Notes optionnelles..."}
+                      className="min-h-[84px] resize-none"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Bottom Summary & Save Footer */}
+        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--border)] bg-[var(--surface-soft)] px-5 py-3.5">
+          <div className="flex flex-wrap items-center gap-7">
+            <div>
+              <div className="text-[11px] font-medium text-[var(--muted)]">{t.caisse.totalRecettes}</div>
+              <div className="tabular-nums-lining mt-0.5 text-base font-semibold text-[var(--foreground)]">
+                {formatCurrency(totalRecettes)}
+              </div>
+            </div>
+
+            {totalSorties > 0 ? (
+              <div>
+                <div className="text-[11px] font-medium text-[var(--muted)]">{t.caisse.sortiesCaisse}</div>
+                <div className="tabular-nums-lining mt-0.5 text-base font-semibold text-[var(--danger)]">
+                  - {formatCurrency(totalSorties)}
+                </div>
+              </div>
+            ) : null}
+
+            <div>
+              <div className="text-[11px] font-medium text-[var(--muted)]">{t.caisse.soldeNet}</div>
+              <div
+                className="tabular-nums-lining mt-0.5 text-base font-semibold"
+                style={{ color: netCaisseEsp < 0 ? "var(--danger)" : "var(--accent)" }}
+              >
+                {formatCurrency(netCaisseEsp)}
+              </div>
+            </div>
+          </div>
+
+          <Button type="submit" variant="primary" disabled={isPending}>
+            <Check size={14} strokeWidth={2} />
+            <span>{isPending ? (isAr ? "جاري الحفظ..." : "Enregistrement...") : isAr ? "حفظ الإغلاق" : "Enregistrer la clôture"}</span>
+          </Button>
+        </div>
       </form>
-    </Card>
+    </div>
   );
 }

@@ -19,7 +19,7 @@ export function RateModal({ opened, onClose, rate, locale = "fr" }: RateModalPro
   const [code, setCode] = useState(rate?.code || "EUR");
   const [nom, setNom] = useState(rate?.nom || "Euro");
   const [symbole, setSymbole] = useState(rate?.symbole || "€");
-  const [taux, setTaux] = useState<number>(rate?.taux ? Number(rate.taux) : 10.87);
+  const [taux, setTaux] = useState<string | number>(rate?.taux ? Number(rate.taux) : 10.87);
   const [showAdvanced, setShowAdvanced] = useState<boolean>(Boolean(rate?.taux_achat || rate?.taux_vente));
   const [tauxAchat, setTauxAchat] = useState<number | undefined>(rate?.taux_achat ? Number(rate.taux_achat) : undefined);
   const [tauxVente, setTauxVente] = useState<number | undefined>(rate?.taux_vente ? Number(rate.taux_vente) : undefined);
@@ -63,7 +63,8 @@ export function RateModal({ opened, onClose, rate, locale = "fr" }: RateModalPro
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!code || !nom || !taux || taux <= 0) {
+    const parsedTaux = Number(String(taux).replace(",", "."));
+    if (!code || !nom || !Number.isFinite(parsedTaux) || parsedTaux <= 0) {
       setError(isAr ? "يرجى ملء جميع الحقول المطلوبة بسعر صحيح" : "Veuillez renseigner un code, un libellé et un taux valide (> 0).");
       return;
     }
@@ -73,8 +74,9 @@ export function RateModal({ opened, onClose, rate, locale = "fr" }: RateModalPro
       const res = await saveExchangeRateAction({
         code: code.toUpperCase().trim(),
         nom: nom.trim(),
+        nom_ar: rate?.nom_ar || undefined,
         symbole: symbole.trim(),
-        taux: Number(taux),
+        taux: parsedTaux,
         taux_achat: showAdvanced && tauxAchat ? Number(tauxAchat) : undefined,
         taux_vente: showAdvanced && tauxVente ? Number(tauxVente) : undefined,
         source: "manuel",
@@ -169,9 +171,8 @@ export function RateModal({ opened, onClose, rate, locale = "fr" }: RateModalPro
             description={isAr ? "السعر المعتمد لتحويل الفواتير والمدفوعات" : "Taux utilisé pour convertir automatiquement vos factures en Dirhams"}
             placeholder="10.8700"
             value={taux}
-            onChange={(val) => setTaux(typeof val === "number" ? val : 0)}
+            onChange={(val) => setTaux(val)}
             decimalScale={4}
-            fixedDecimalScale
             min={0.0001}
             step={0.005}
             required
@@ -212,7 +213,7 @@ export function RateModal({ opened, onClose, rate, locale = "fr" }: RateModalPro
                   label={isAr ? "سعر الشراء البنكي" : "Cours achat banque"}
                   placeholder="Ex: 10.76"
                   value={tauxAchat}
-                  onChange={(val) => setTauxAchat(typeof val === "number" ? val : undefined)}
+                  onChange={(val) => setTauxAchat(val === "" || val === undefined ? undefined : Number(String(val).replace(",", ".")))}
                   decimalScale={4}
                   radius="md"
                 />
@@ -220,7 +221,7 @@ export function RateModal({ opened, onClose, rate, locale = "fr" }: RateModalPro
                   label={isAr ? "سعر البيع البنكي" : "Cours vente banque"}
                   placeholder="Ex: 10.97"
                   value={tauxVente}
-                  onChange={(val) => setTauxVente(typeof val === "number" ? val : undefined)}
+                  onChange={(val) => setTauxVente(val === "" || val === undefined ? undefined : Number(String(val).replace(",", ".")))}
                   decimalScale={4}
                   radius="md"
                 />

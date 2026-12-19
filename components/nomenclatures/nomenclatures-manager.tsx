@@ -181,7 +181,7 @@ export function NomenclaturesManager({
               onClick={handleOpenNewFiche}
               radius="md"
             >
-              + Nouvelle Fiche Technique
+              Nouvelle Fiche Technique
             </Button>
           </Group>
         </Group>

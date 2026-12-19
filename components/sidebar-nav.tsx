@@ -1,10 +1,10 @@
 "use client";
 
+import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   ArrowLeftRight,
-  Award,
   BadgePercent,
   BellRing,
   Boxes,
@@ -15,9 +15,9 @@ import {
   ClipboardList,
   Clock,
   Coins,
+  FileCheck2,
   FileSpreadsheet,
   FileText,
-  FileCheck2,
   HandCoins,
   Kanban,
   Landmark,
@@ -25,10 +25,7 @@ import {
   LayoutDashboard,
   MapPin,
   MessageSquare,
-  MoreHorizontal,
   Package,
-  PanelLeftClose,
-  PanelLeftOpen,
   PieChart,
   QrCode,
   Receipt,
@@ -42,112 +39,113 @@ import {
   Truck,
   UserRound,
   Users,
+  Award,
 } from "lucide-react";
-import {
-  ActionIcon,
-  Divider,
-  Menu,
-  MenuDropdown,
-  MenuItem,
-  MenuLabel,
-  MenuTarget,
-  NavLink,
-  Stack,
-  Tooltip,
-  UnstyledButton,
-} from "@mantine/core";
+import { Menu, Tooltip } from "@mantine/core";
 
-import { BONS_NAV_ITEMS, MORE_NAV_ITEMS, PRIMARY_NAV_ITEMS } from "@/lib/constants";
 import { useTranslation } from "@/lib/i18n";
-import { type FeatureFlags, type Role } from "@/lib/types";
+import { cn } from "@/lib/utils";
+import type { FeatureFlags, Role } from "@/lib/types";
 
-const navIcons = {
-  "/dashboard": LayoutDashboard,
-  "/devis": FileText,
-  "/factures": Receipt,
-  "/abonnements": CalendarClock,
-  "/relances": BellRing,
-  "/personnel": Users,
-  "/chiffre-affaires": TrendingUp,
-  "/pos": Store,
-  "/rapprochement-bancaire": Landmark,
-  "/devises": Coins,
-  "/bons-livraison": Truck,
-  "/bons-sortie": FileSpreadsheet,
-  "/bons-commande": ClipboardList,
-  "/transferts": ArrowLeftRight,
-  "/inventaires": ScanBarcode,
-  "/lots-series": Boxes,
-  "/reapprovisionnement": ShoppingCart,
-  "/emplacements": MapPin,
-  "/nomenclatures": Layers,
-  "/etiquettes": QrCode,
-  "/opportunites": Kanban,
-  "/grilles-tarifaires": BadgePercent,
-  "/commissions": Award,
-  "/messagerie": MessageSquare,
-  "/pointeuse": Clock,
-  "/conges": CalendarCheck,
-  "/paie": HandCoins,
-  "/notes-frais": ReceiptText,
-  "/marge-rentabilite": PieChart,
-  "/declaration-tva": FileCheck2,
-  "/produits": Package,
-  "/clients": UserRound,
-  "/fournisseurs": Building2,
-  "/utilisateurs": ShieldCheck,
-  "/parametres": SlidersHorizontal,
-} as const;
+type NavItemDef = {
+  href: string;
+  labelFr: string;
+  labelAr: string;
+  icon: React.ComponentType<{ size?: number; strokeWidth?: number; className?: string }>;
+  feature?: keyof FeatureFlags;
+  superadminOnly?: boolean;
+};
 
-function hasFeature(
-  featureFlags: FeatureFlags,
-  feature?: keyof FeatureFlags,
-  userRole?: Role,
-  superadminOnly?: boolean,
-) {
-  if (superadminOnly) {
-    return userRole === "superadmin";
-  }
+type NavGroupDef = {
+  id: string;
+  labelFr: string;
+  labelAr: string;
+  alwaysOpen?: boolean;
+  items: NavItemDef[];
+};
 
-  if (!feature) {
-    return true;
-  }
+const NAV_GROUPS: NavGroupDef[] = [
+  {
+    id: "main",
+    labelFr: "Principal",
+    labelAr: "الرئيسية",
+    alwaysOpen: true,
+    items: [
+      { href: "/dashboard", labelFr: "Tableau de bord", labelAr: "لوحة القيادة", icon: LayoutDashboard },
+      { href: "/devis", labelFr: "Devis", labelAr: "الدوڤيات", icon: FileText, feature: "devis" },
+      { href: "/factures", labelFr: "Factures", labelAr: "الفواتير", icon: Receipt, feature: "factures" },
+      { href: "/chiffre-affaires", labelFr: "Caisse & CA", labelAr: "لاكيس", icon: TrendingUp, feature: "chiffre_affaires" },
+      { href: "/pos", labelFr: "Caisse tactile", labelAr: "نقطة البيع", icon: Store, feature: "caisse_tactile_pos" },
+    ],
+  },
+  {
+    id: "stock",
+    labelFr: "Bons & Stock",
+    labelAr: "البونات والمخزون",
+    items: [
+      { href: "/bons-livraison", labelFr: "Bons de livraison", labelAr: "بونات التوصيل", icon: Truck, feature: "bons_livraison" },
+      { href: "/bons-sortie", labelFr: "Bons de sortie", labelAr: "بونات الخروج", icon: FileSpreadsheet, feature: "bons_sortie" },
+      { href: "/bons-commande", labelFr: "Bons de commande", labelAr: "بونات الطلب", icon: ClipboardList, feature: "bons_commande" },
+      { href: "/transferts", labelFr: "Transferts stock", labelAr: "تحويلات المخزون", icon: ArrowLeftRight, feature: "transferts_stock" },
+      { href: "/inventaires", labelFr: "Inventaires", labelAr: "الجرد", icon: ScanBarcode, feature: "inventaires_stock" },
+      { href: "/lots-series", labelFr: "Lots & DLC", labelAr: "الدفعات والصلاحية", icon: Boxes, feature: "lots_series" },
+      { href: "/reapprovisionnement", labelFr: "Réapprovisionnement", labelAr: "إعادة التموين", icon: ShoppingCart, feature: "reappro_intelligent" },
+      { href: "/emplacements", labelFr: "Emplacements WMS", labelAr: "المواقع", icon: MapPin, feature: "wms_emplacements" },
+      { href: "/nomenclatures", labelFr: "Nomenclatures & Kits", labelAr: "التصنيع والتركيب", icon: Layers, feature: "nomenclatures_fabrication" },
+      { href: "/etiquettes", labelFr: "Étiquettes & Codes", labelAr: "الملصقات والباركود", icon: QrCode, feature: "etiquettes_codes_barres" },
+    ],
+  },
+  {
+    id: "finance",
+    labelFr: "Ventes & Finance",
+    labelAr: "المبيعات والمالية",
+    items: [
+      { href: "/abonnements", labelFr: "Abonnements", labelAr: "الاشتراكات", icon: CalendarClock, feature: "abonnements" },
+      { href: "/relances", labelFr: "Relances impayés", labelAr: "التذكيرات", icon: BellRing, feature: "relances" },
+      { href: "/opportunites", labelFr: "Pipeline CRM", labelAr: "فرص البيع", icon: Kanban, feature: "crm_opportunites" },
+      { href: "/grilles-tarifaires", labelFr: "Grilles tarifaires", labelAr: "جداول الأسعار", icon: BadgePercent, feature: "grilles_tarifaires" },
+      { href: "/commissions", labelFr: "Commissions", labelAr: "العمولات", icon: Award, feature: "commissions_vendeurs" },
+      { href: "/rapprochement-bancaire", labelFr: "Rapprochement", labelAr: "المطابقة البنكية", icon: Landmark, feature: "rapprochement_bancaire" },
+      { href: "/devises", labelFr: "Devises & change", labelAr: "العملات", icon: Coins, feature: "multi_devises" },
+      { href: "/marge-rentabilite", labelFr: "Marge & rentabilité", labelAr: "الهامش والربحية", icon: PieChart, feature: "marge_rentabilite" },
+      { href: "/declaration-tva", labelFr: "Déclaration TVA", labelAr: "إقرار الضريبة", icon: FileCheck2, feature: "declaration_tva" },
+      { href: "/messagerie", labelFr: "Messagerie", labelAr: "المراسلات", icon: MessageSquare, feature: "messagerie" },
+    ],
+  },
+  {
+    id: "hr",
+    labelFr: "Équipe & RH",
+    labelAr: "الفريق والموارد",
+    items: [
+      { href: "/personnel", labelFr: "Personnel", labelAr: "المستخدمين", icon: Users, feature: "personnel" },
+      { href: "/pointeuse", labelFr: "Pointeuse", labelAr: "الحضور", icon: Clock, feature: "pointeuse" },
+      { href: "/conges", labelFr: "Congés & absences", labelAr: "الإجازات", icon: CalendarCheck, feature: "conges" },
+      { href: "/paie", labelFr: "Paie & prêts", labelAr: "الأجور والقروض", icon: HandCoins, feature: "paie" },
+      { href: "/notes-frais", labelFr: "Notes de frais", labelAr: "المصاريف", icon: ReceiptText, feature: "notes_frais" },
+    ],
+  },
+  {
+    id: "system",
+    labelFr: "Répertoire & Système",
+    labelAr: "الدليل والنظام",
+    items: [
+      { href: "/produits", labelFr: "Produits", labelAr: "المنتوجات", icon: Package, feature: "produits" },
+      { href: "/clients", labelFr: "Clients", labelAr: "الكليان", icon: UserRound, feature: "clients" },
+      { href: "/fournisseurs", labelFr: "Fournisseurs", labelAr: "الموردين", icon: Building2, feature: "fournisseurs" },
+      { href: "/utilisateurs", labelFr: "Utilisateurs", labelAr: "الحسابات", icon: ShieldCheck, feature: "utilisateurs", superadminOnly: true },
+      { href: "/parametres", labelFr: "Paramètres", labelAr: "الإعدادات", icon: SlidersHorizontal },
+    ],
+  },
+];
 
-  return Boolean(featureFlags[feature]);
+function isItemVisible(item: NavItemDef, flags: FeatureFlags, role: Role) {
+  if (item.superadminOnly && role !== "superadmin") return false;
+  if (item.feature && !flags[item.feature]) return false;
+  return true;
 }
 
-function navStyles(active: boolean) {
-  return {
-    root: {
-      borderRadius: "14px",
-      minHeight: "42px",
-      background: active ? "var(--accent)" : "transparent",
-      color: active ? "var(--accent-foreground)" : "var(--sidebar-fg, var(--foreground))",
-      border: "1px solid transparent",
-      transition: "background-color 180ms ease, color 180ms ease, box-shadow 180ms ease",
-      boxShadow: active ? "var(--shadow-sm)" : "none",
-    },
-    body: {
-      gap: "10px",
-    },
-    label: {
-      fontSize: "13px",
-      fontWeight: 700,
-      color: active ? "var(--accent-foreground)" : "var(--sidebar-fg, var(--foreground))",
-    },
-    description: {
-      fontSize: "11px",
-      color: active ? "var(--accent-foreground)" : "var(--sidebar-muted, var(--muted))",
-    },
-    section: {
-      color: active ? "var(--accent-foreground)" : "var(--sidebar-muted-strong, var(--muted-strong))",
-    },
-    children: {
-      display: "grid",
-      gap: "6px",
-      paddingTop: "8px",
-    },
-  } as const;
+function isRouteActive(pathname: string, href: string) {
+  return pathname === href || pathname.startsWith(`${href}/`);
 }
 
 export function SidebarNav({
@@ -155,408 +153,220 @@ export function SidebarNav({
   featureFlags,
   onNavigate,
   collapsed = false,
-  onToggleCollapse,
 }: {
   userRole: Role;
   featureFlags: FeatureFlags;
   onNavigate?: () => void;
   collapsed?: boolean;
-  onToggleCollapse?: () => void;
 }) {
   const pathname = usePathname();
-  const { t, locale } = useTranslation();
+  const { locale, isRtl } = useTranslation();
+  const isAr = locale === "ar";
 
-  const getItemLabel = (href: string, defaultLabel: string) => {
-    switch (href) {
-      case "/dashboard": return t.nav.dashboard;
-      case "/devis": return t.nav.devis;
-      case "/factures": return t.nav.factures;
-      case "/abonnements": return locale === "ar" ? "الاشتراكات & MRR" : "Abonnements";
-      case "/relances": return t.nav.relances;
-      case "/personnel": return t.nav.personnel;
-      case "/chiffre-affaires": return t.nav.caisse;
-      case "/rapprochement-bancaire": return locale === "ar" ? "المطابقة البنكية" : "Rapprochement bancaire";
-      case "/devises": return locale === "ar" ? "العملات والصرف" : "Devises & Changes";
-      case "/bons-livraison": return t.nav.bl;
-      case "/bons-sortie": return t.nav.bs;
-      case "/bons-commande": return t.nav.bc;
-      case "/transferts": return locale === "ar" ? "تحويلات المخزون" : "Transferts stock";
-      case "/inventaires": return locale === "ar" ? "الجرد والتسوية" : "Inventaires & Comptage";
-      case "/lots-series": return locale === "ar" ? "الدفعات وتواريخ الصلاحية" : "Lots, Séries & DLC";
-      case "/reapprovisionnement": return locale === "ar" ? "إعادة التموين الذكية" : "Réapprovisionnement";
-      case "/emplacements": return locale === "ar" ? "إدارة المواقع والالتقاط" : "Emplacements & WMS";
-      case "/produits": return t.nav.produits;
-      case "/opportunites": return locale === "ar" ? "فرص البيع (CRM)" : "Pipeline CRM";
-      case "/grilles-tarifaires": return locale === "ar" ? "جداول الأسعار" : "Grilles & Tarifs";
-      case "/commissions": return locale === "ar" ? "عمولات المبيعات" : "Commissions";
-      case "/messagerie": return locale === "ar" ? "المراسلات والواتساب" : "Messagerie & WhatsApp";
-      case "/pointeuse": return locale === "ar" ? "تسجيل الحضور الرقمي" : "Pointeuse";
-      case "/conges": return locale === "ar" ? "الإجازات والغياب" : "Congés & Absences";
-      case "/paie": return locale === "ar" ? "الأجور والقروض" : "Paie & Prêts";
-      case "/notes-frais": return locale === "ar" ? "بيان المصاريف" : "Notes de Frais";
-      case "/marge-rentabilite": return locale === "ar" ? "الهامش والربحية" : "Marge & Rentabilité";
-      case "/declaration-tva": return locale === "ar" ? "إقرار الضريبة (TVA)" : "Déclaration TVA";
-      case "/clients": return t.nav.clients;
-      case "/fournisseurs": return t.nav.fournisseurs;
-      case "/utilisateurs": return t.nav.utilisateurs;
-      case "/parametres": return t.nav.parametres;
-      default: return defaultLabel;
+  const visibleGroups = React.useMemo(
+    () =>
+      NAV_GROUPS.map((group) => ({
+        ...group,
+        items: group.items.filter((item) => isItemVisible(item, featureFlags, userRole)),
+      })).filter((group) => group.items.length > 0),
+    [featureFlags, userRole],
+  );
+
+  // Track open collapsible groups; auto-open any group containing the active route
+  const [openGroups, setOpenGroups] = React.useState<Record<string, boolean>>(() => {
+    const initial: Record<string, boolean> = { main: true, stock: false, finance: false, hr: false, system: true };
+    for (const group of NAV_GROUPS) {
+      if (group.items.some((item) => isRouteActive(pathname, item.href))) {
+        initial[group.id] = true;
+      }
     }
+    return initial;
+  });
+
+  React.useEffect(() => {
+    for (const group of visibleGroups) {
+      if (group.items.some((item) => isRouteActive(pathname, item.href))) {
+        setOpenGroups((prev) => (prev[group.id] ? prev : { ...prev, [group.id]: true }));
+      }
+    }
+  }, [pathname, visibleGroups]);
+
+  const toggleGroup = (id: string) => {
+    setOpenGroups((prev) => ({ ...prev, [id]: !prev[id] }));
   };
-
-  const bonsLabel = locale === "ar" ? "البونات (Bons)" : "Bons";
-  const moreLabel = locale === "ar" ? "المزيد (Plus)" : "Plus";
-  const collapseLabel = locale === "ar" ? "تصغير القائمة" : "Réduire le menu";
-  const expandLabel = locale === "ar" ? "تكبير القائمة" : "Agrandir le menu";
-
-  const primaryItems = PRIMARY_NAV_ITEMS.filter((item) =>
-    hasFeature(featureFlags, "feature" in item ? item.feature : undefined, userRole),
-  );
-  const bonsItems = BONS_NAV_ITEMS.filter((item) =>
-    hasFeature(featureFlags, item.feature, userRole),
-  );
-  const moreItems = MORE_NAV_ITEMS.filter((item) =>
-    hasFeature(
-      featureFlags,
-      "feature" in item ? item.feature : undefined,
-      userRole,
-      "superadminOnly" in item ? item.superadminOnly : false,
-    ),
-  );
-
-  const bonsActive = bonsItems.some((item) => pathname === item.href || pathname.startsWith(`${item.href}/`));
-  const moreActive = moreItems.some((item) => pathname === item.href || pathname.startsWith(`${item.href}/`));
 
   if (collapsed) {
     return (
-      <Stack gap="xs" align="center" style={{ width: "100%" }}>
-        {primaryItems.slice(0, 3).map((item) => {
-          const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
-          const Icon = navIcons[item.href];
+      <nav className="flex flex-1 flex-col items-center gap-1 overflow-y-auto px-2 py-3">
+        {visibleGroups.map((group, groupIdx) => {
+          if (group.alwaysOpen) {
+            return (
+              <div key={group.id} className="flex w-full flex-col items-center gap-1">
+                {group.items.map((item) => {
+                  const active = isRouteActive(pathname, item.href);
+                  const Icon = item.icon;
+                  const label = isAr ? item.labelAr : item.labelFr;
+                  return (
+                    <Tooltip
+                      key={item.href}
+                      label={label}
+                      position={isRtl ? "left" : "right"}
+                      withArrow
+                      offset={10}
+                    >
+                      <Link
+                        href={item.href}
+                        onClick={onNavigate}
+                        className={cn(
+                          "flex h-9 w-9 items-center justify-center rounded-lg transition-colors duration-150",
+                          active
+                            ? "bg-[var(--accent)] text-[var(--accent-foreground)]"
+                            : "text-[var(--sidebar-muted-strong,var(--muted-strong))] hover:bg-[var(--sidebar-hover,var(--surface-soft))] hover:text-[var(--sidebar-fg,var(--foreground))]",
+                        )}
+                      >
+                        <Icon size={17} strokeWidth={active ? 2 : 1.6} />
+                      </Link>
+                    </Tooltip>
+                  );
+                })}
+              </div>
+            );
+          }
+
+          const groupActive = group.items.some((item) => isRouteActive(pathname, item.href));
+          const FirstIcon = group.items[0].icon;
+          const groupLabel = isAr ? group.labelAr : group.labelFr;
 
           return (
-            <Tooltip key={item.href} label={getItemLabel(item.href, item.label)} position="right" withArrow offset={12}>
-              <UnstyledButton
-                component={Link}
-                href={item.href}
-                onClick={onNavigate}
-                style={{
-                  width: 44,
-                  height: 44,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  borderRadius: 14,
-                  background: active ? "var(--accent)" : "transparent",
-                  color: active ? "var(--accent-foreground)" : "var(--sidebar-fg, var(--foreground))",
-                  transition: "all 160ms ease",
-                  boxShadow: active ? "var(--shadow-sm)" : "none",
-                }}
-                className={active ? "" : "hover:bg-[var(--sidebar-hover,var(--surface-soft))]"}
-              >
-                <Icon size={18} strokeWidth={active ? 2.2 : 1.9} />
-              </UnstyledButton>
-            </Tooltip>
+            <React.Fragment key={group.id}>
+              {groupIdx > 0 ? <div className="my-1.5 h-px w-6 bg-[var(--sidebar-border,var(--border))]" /> : null}
+              <Menu position={isRtl ? "left-start" : "right-start"} shadow="md" offset={10} width={210}>
+                <Menu.Target>
+                  <button
+                    type="button"
+                    aria-label={groupLabel}
+                    title={groupLabel}
+                    className={cn(
+                      "flex h-9 w-9 items-center justify-center rounded-lg transition-colors duration-150",
+                      groupActive
+                        ? "bg-[var(--accent-soft)] text-[var(--accent)]"
+                        : "text-[var(--sidebar-muted-strong,var(--muted-strong))] hover:bg-[var(--sidebar-hover,var(--surface-soft))] hover:text-[var(--sidebar-fg,var(--foreground))]",
+                    )}
+                  >
+                    <FirstIcon size={17} strokeWidth={1.6} />
+                  </button>
+                </Menu.Target>
+                <Menu.Dropdown>
+                  <Menu.Label>{groupLabel}</Menu.Label>
+                  {group.items.map((item) => {
+                    const active = isRouteActive(pathname, item.href);
+                    const Icon = item.icon;
+                    return (
+                      <Menu.Item
+                        key={item.href}
+                        component={Link}
+                        href={item.href}
+                        onClick={onNavigate}
+                        leftSection={<Icon size={15} strokeWidth={1.6} />}
+                        style={{
+                          fontWeight: active ? 600 : 400,
+                          color: active ? "var(--accent)" : undefined,
+                          backgroundColor: active ? "var(--accent-soft)" : undefined,
+                        }}
+                      >
+                        {isAr ? item.labelAr : item.labelFr}
+                      </Menu.Item>
+                    );
+                  })}
+                </Menu.Dropdown>
+              </Menu>
+            </React.Fragment>
           );
         })}
-
-        {bonsItems.length > 0 ? (
-          <Menu position="right-start" withArrow shadow="md" offset={12}>
-            <MenuTarget>
-              <Tooltip label={bonsLabel} position="right" withArrow offset={12}>
-                <UnstyledButton
-                  style={{
-                    width: 44,
-                    height: 44,
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    borderRadius: 14,
-                    position: "relative",
-                    background: bonsActive ? "var(--accent)" : "transparent",
-                    color: bonsActive ? "var(--accent-foreground)" : "var(--sidebar-fg, var(--foreground))",
-                    transition: "all 160ms ease",
-                    boxShadow: bonsActive ? "var(--shadow-sm)" : "none",
-                  }}
-                  className={bonsActive ? "" : "hover:bg-[var(--sidebar-hover,var(--surface-soft))]"}
-                >
-                  <Package size={18} strokeWidth={bonsActive ? 2.2 : 1.9} />
-                  <span
-                    style={{
-                      position: "absolute",
-                      top: 7,
-                      right: 7,
-                      width: 6,
-                      height: 6,
-                      borderRadius: "50%",
-                      backgroundColor: bonsActive ? "var(--accent-foreground)" : "var(--accent)",
-                    }}
-                  />
-                </UnstyledButton>
-              </Tooltip>
-            </MenuTarget>
-            <MenuDropdown>
-              <MenuLabel>Bons</MenuLabel>
-              {bonsItems.map((item) => {
-                const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
-                const Icon = navIcons[item.href];
-
-                return (
-                  <MenuItem
-                    key={item.href}
-                    component={Link}
-                    href={item.href}
-                    onClick={onNavigate}
-                    leftSection={<Icon size={15} />}
-                    style={{
-                      fontWeight: active ? 700 : 500,
-                      backgroundColor: active ? "var(--surface-soft)" : undefined,
-                      color: active ? "var(--accent)" : undefined,
-                    }}
-                  >
-                    {item.label}
-                  </MenuItem>
-                );
-              })}
-            </MenuDropdown>
-          </Menu>
-        ) : null}
-
-        {primaryItems.slice(3).map((item) => {
-          const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
-          const Icon = navIcons[item.href];
-
-          return (
-            <Tooltip key={item.href} label={getItemLabel(item.href, item.label)} position="right" withArrow offset={12}>
-              <UnstyledButton
-                component={Link}
-                href={item.href}
-                onClick={onNavigate}
-                style={{
-                  width: 44,
-                  height: 44,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  borderRadius: 14,
-                  background: active ? "var(--accent)" : "transparent",
-                  color: active ? "var(--accent-foreground)" : "var(--sidebar-fg, var(--foreground))",
-                  transition: "all 160ms ease",
-                  boxShadow: active ? "var(--shadow-sm)" : "none",
-                }}
-                className={active ? "" : "hover:bg-[var(--sidebar-hover,var(--surface-soft))]"}
-              >
-                <Icon size={18} strokeWidth={active ? 2.2 : 1.9} />
-              </UnstyledButton>
-            </Tooltip>
-          );
-        })}
-
-        {moreItems.length > 0 ? (
-          <Menu position="right-start" withArrow shadow="md" offset={12}>
-            <MenuTarget>
-              <Tooltip label={moreLabel} position="right" withArrow offset={12}>
-                <UnstyledButton
-                  style={{
-                    width: 44,
-                    height: 44,
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    borderRadius: 14,
-                    position: "relative",
-                    background: moreActive ? "var(--accent)" : "transparent",
-                    color: moreActive ? "var(--accent-foreground)" : "var(--sidebar-fg, var(--foreground))",
-                    transition: "all 160ms ease",
-                    boxShadow: moreActive ? "var(--shadow-sm)" : "none",
-                  }}
-                  className={moreActive ? "" : "hover:bg-[var(--sidebar-hover,var(--surface-soft))]"}
-                >
-                  <MoreHorizontal size={18} strokeWidth={moreActive ? 2.2 : 1.9} />
-                  <span
-                    style={{
-                      position: "absolute",
-                      top: 7,
-                      right: 7,
-                      width: 6,
-                      height: 6,
-                      borderRadius: "50%",
-                      backgroundColor: moreActive ? "var(--accent-foreground)" : "var(--accent)",
-                    }}
-                  />
-                </UnstyledButton>
-              </Tooltip>
-            </MenuTarget>
-            <MenuDropdown>
-              <MenuLabel>{moreLabel}</MenuLabel>
-              {moreItems.map((item) => {
-                const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
-                const Icon = navIcons[item.href];
-
-                return (
-                  <MenuItem
-                    key={item.href}
-                    component={Link}
-                    href={item.href}
-                    onClick={onNavigate}
-                    leftSection={<Icon size={15} />}
-                    style={{
-                      fontWeight: active ? 700 : 500,
-                      backgroundColor: active ? "var(--surface-soft)" : undefined,
-                      color: active ? "var(--accent)" : undefined,
-                    }}
-                  >
-                    {item.label}
-                  </MenuItem>
-                );
-              })}
-            </MenuDropdown>
-          </Menu>
-        ) : null}
-
-        {onToggleCollapse ? (
-          <div style={{ marginTop: "auto", paddingTop: 12 }}>
-            <Tooltip label={expandLabel} position="right" withArrow offset={12}>
-              <ActionIcon
-                onClick={onToggleCollapse}
-                variant="subtle"
-                color="gray"
-                size="lg"
-                radius="md"
-                aria-label={expandLabel}
-              >
-                <PanelLeftOpen size={18} />
-              </ActionIcon>
-            </Tooltip>
-          </div>
-        ) : null}
-      </Stack>
+      </nav>
     );
   }
 
   return (
-    <Stack gap="xs" style={{ height: "100%" }}>
-      {primaryItems.slice(0, 3).map((item) => {
-        const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
-        const Icon = navIcons[item.href];
+    <nav className="flex flex-1 flex-col gap-3 overflow-y-auto px-2.5 py-3">
+      {visibleGroups.map((group) => {
+        const isOpen = Boolean(group.alwaysOpen || openGroups[group.id]);
+        const groupActive = group.items.some((item) => isRouteActive(pathname, item.href));
+        const groupLabel = isAr ? group.labelAr : group.labelFr;
 
         return (
-          <NavLink
-            key={item.href}
-            component={Link}
-            href={item.href}
-            onClick={onNavigate}
-            active={active}
-            label={getItemLabel(item.href, item.label)}
-            leftSection={<Icon size={16} strokeWidth={2} />}
-            styles={navStyles(active)}
-          />
+          <div key={group.id} className="flex flex-col gap-0.5">
+            {group.alwaysOpen ? (
+              <div className="px-2.5 pb-1 text-[11px] font-medium text-[var(--sidebar-muted,var(--muted))]">
+                {groupLabel}
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => toggleGroup(group.id)}
+                className={cn(
+                  "flex items-center justify-between rounded-lg px-2.5 py-1.5 text-[11.5px] font-medium transition-colors duration-150",
+                  groupActive
+                    ? "text-[var(--sidebar-fg,var(--foreground))]"
+                    : "text-[var(--sidebar-muted,var(--muted))] hover:bg-[var(--sidebar-hover,var(--surface-soft))] hover:text-[var(--sidebar-fg,var(--foreground))]",
+                )}
+              >
+                <span className="truncate">{groupLabel}</span>
+                <span className="flex items-center gap-1.5 shrink-0">
+                  <span className="tabular-nums-lining text-[10.5px] opacity-70">
+                    {group.items.length}
+                  </span>
+                  <ChevronDown
+                    size={13}
+                    strokeWidth={1.7}
+                    className={cn(
+                      "transition-transform duration-150",
+                      isOpen ? "rotate-0" : isRtl ? "rotate-90" : "-rotate-90",
+                    )}
+                  />
+                </span>
+              </button>
+            )}
+
+            <div className="sidebar-accordion" data-open={isOpen ? "true" : "false"}>
+              <div className="sidebar-accordion-inner flex flex-col gap-0.5">
+                {group.items.map((item) => {
+                  const active = isRouteActive(pathname, item.href);
+                  const Icon = item.icon;
+                  const label = isAr ? item.labelAr : item.labelFr;
+
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      tabIndex={isOpen ? undefined : -1}
+                      onClick={onNavigate}
+                      className={cn(
+                        "motion-press flex h-[34px] items-center gap-2.5 rounded-lg px-2.5 text-[13px]",
+                        active
+                          ? "bg-[var(--accent)] font-medium text-[var(--accent-foreground)]"
+                          : "font-normal text-[var(--sidebar-fg,var(--foreground))] hover:bg-[var(--sidebar-hover,var(--surface-soft))]",
+                      )}
+                    >
+                      <Icon
+                        size={16}
+                        strokeWidth={active ? 1.9 : 1.55}
+                        className={cn(
+                          "shrink-0",
+                          active
+                            ? "text-[var(--accent-foreground)]"
+                            : "text-[var(--sidebar-muted,var(--muted))]",
+                        )}
+                      />
+                      <span className="truncate">{label}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
         );
       })}
-
-      {bonsItems.length > 0 ? (
-        <NavLink
-          label={bonsLabel}
-          active={bonsActive}
-          defaultOpened={bonsActive}
-          leftSection={<Package size={16} strokeWidth={2} />}
-          rightSection={<span style={{ fontSize: 11, fontWeight: 700 }}>{bonsItems.length}</span>}
-          childrenOffset={10}
-          styles={navStyles(bonsActive)}
-        >
-          {bonsItems.map((item) => {
-            const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
-            const Icon = navIcons[item.href];
-
-            return (
-              <NavLink
-                key={item.href}
-                component={Link}
-                href={item.href}
-                onClick={onNavigate}
-                active={active}
-                label={getItemLabel(item.href, item.label)}
-                leftSection={<Icon size={15} strokeWidth={2} />}
-                styles={navStyles(active)}
-              />
-            );
-          })}
-        </NavLink>
-      ) : null}
-
-      {primaryItems.slice(3).map((item) => {
-        const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
-        const Icon = navIcons[item.href];
-
-        return (
-          <NavLink
-            key={item.href}
-            component={Link}
-            href={item.href}
-            onClick={onNavigate}
-            active={active}
-            label={getItemLabel(item.href, item.label)}
-            leftSection={<Icon size={16} strokeWidth={2} />}
-            styles={navStyles(active)}
-          />
-        );
-      })}
-
-      {moreItems.length > 0 ? (
-        <NavLink
-          label={moreLabel}
-          active={moreActive}
-          defaultOpened={moreActive}
-          leftSection={<MoreHorizontal size={16} strokeWidth={2} />}
-          rightSection={<span style={{ fontSize: 11, fontWeight: 700 }}>{moreItems.length}</span>}
-          childrenOffset={10}
-          mt="sm"
-          styles={navStyles(moreActive)}
-        >
-          {moreItems.map((item) => {
-            const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
-            const Icon = navIcons[item.href];
-
-            return (
-              <NavLink
-                key={item.href}
-                component={Link}
-                href={item.href}
-                onClick={onNavigate}
-                active={active}
-                label={getItemLabel(item.href, item.label)}
-                leftSection={<Icon size={15} strokeWidth={2} />}
-                styles={navStyles(active)}
-              />
-            );
-          })}
-        </NavLink>
-      ) : null}
-
-      {onToggleCollapse ? (
-        <div style={{ marginTop: "auto", paddingTop: 12 }}>
-          <Divider my="xs" />
-          <UnstyledButton
-            onClick={onToggleCollapse}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 10,
-              width: "100%",
-              padding: "8px 12px",
-              borderRadius: 14,
-              color: "var(--sidebar-muted, var(--muted-strong))",
-              fontSize: 13,
-              fontWeight: 600,
-              transition: "all 160ms ease",
-            }}
-            className="hover:bg-[var(--sidebar-hover,var(--surface-soft))] hover:text-[var(--sidebar-fg,var(--foreground))]"
-          >
-            <PanelLeftClose size={16} />
-            <span>{collapseLabel}</span>
-          </UnstyledButton>
-        </div>
-      ) : null}
-    </Stack>
+    </nav>
   );
 }

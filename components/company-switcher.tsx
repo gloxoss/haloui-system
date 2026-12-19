@@ -1,32 +1,13 @@
 "use client";
 
 import * as React from "react";
+import { Menu } from "@mantine/core";
+import { Building2, Check, ChevronDown } from "lucide-react";
+
 import { switchActiveCompanyAction } from "@/app/actions";
-import { type CompanyRecord } from "@/lib/types";
-import { Badge, Button, Group, Menu, Text, ThemeIcon } from "@mantine/core";
-import { Building2, Check, ChevronDown, Fuel, Truck } from "lucide-react";
-
-function getCompanyIcon(name: string) {
-  const upper = (name || "").toUpperCase();
-  if (upper.includes("STATION") || upper.includes("OURIDA")) {
-    return <Fuel size={15} />;
-  }
-  if (upper.includes("TRANS") || upper.includes("ANANAS")) {
-    return <Truck size={15} />;
-  }
-  return <Building2 size={15} />;
-}
-
-function getCompanyBadgeColor(name: string) {
-  const upper = (name || "").toUpperCase();
-  if (upper.includes("STATION") || upper.includes("OURIDA")) {
-    return "blue";
-  }
-  if (upper.includes("TRANS") || upper.includes("ANANAS")) {
-    return "teal";
-  }
-  return "indigo";
-}
+import { useTranslation } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
+import type { CompanyRecord } from "@/lib/types";
 
 export function CompanySwitcher({
   companies,
@@ -35,6 +16,8 @@ export function CompanySwitcher({
   companies: CompanyRecord[];
   activeCompanyId: number;
 }) {
+  const { locale, isRtl } = useTranslation();
+  const isAr = locale === "ar";
   const [isPending, startTransition] = React.useTransition();
   const currentCompany = companies.find((c) => c.id === activeCompanyId) || companies[0];
 
@@ -47,80 +30,52 @@ export function CompanySwitcher({
 
   if (companies.length <= 1) {
     return (
-      <Group gap="xs" px="xs" py={4} className="rounded-xl border bg-[var(--surface-soft)]">
-        <ThemeIcon size={26} radius="md" color={getCompanyBadgeColor(currentCompany?.name || "")} variant="light">
-          {getCompanyIcon(currentCompany?.name || "")}
-        </ThemeIcon>
-        <Text size="xs" fw={700} truncate style={{ maxWidth: 200 }}>
-          {currentCompany?.name}
-        </Text>
-      </Group>
+      <div className="inline-flex h-9 items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface-soft)] px-2.5 text-xs font-medium text-[var(--foreground)]">
+        <Building2 size={14} strokeWidth={1.6} className="shrink-0 text-[var(--muted)]" />
+        <span className="max-w-[180px] truncate">{currentCompany?.name}</span>
+      </div>
     );
   }
 
   return (
-    <Menu shadow="md" width={280} radius="lg" position="bottom-start">
+    <Menu shadow="md" width={260} radius="md" position={isRtl ? "bottom-end" : "bottom-start"} offset={6}>
       <Menu.Target>
-        <Button
-          variant="default"
-          size="xs"
-          radius="xl"
-          loading={isPending}
-          leftSection={
-            <ThemeIcon size={20} radius="sm" color={getCompanyBadgeColor(currentCompany?.name || "")} variant="light">
-              {getCompanyIcon(currentCompany?.name || "")}
-            </ThemeIcon>
-          }
-          rightSection={<ChevronDown size={14} className="text-gray-400" />}
-          style={{
-            fontWeight: 800,
-            border: "1px solid var(--border)",
-            background: "var(--card)",
-            boxShadow: "0 1px 3px rgba(0,0,0,0.04)",
-          }}
+        <button
+          type="button"
+          disabled={isPending}
+          title={currentCompany?.name}
+          className={cn(
+            "motion-press inline-flex h-8.5 min-w-0 max-w-full items-center gap-2 rounded-md border border-[var(--border)] bg-[var(--card)] px-2.5 text-[11.5px] font-medium text-[var(--foreground)] hover:border-[var(--border-strong)] hover:bg-[var(--surface-soft)] disabled:opacity-60",
+          )}
         >
-          <span className="truncate max-w-[100px] sm:max-w-[170px] text-[12px] sm:text-[13px]">
+          <Building2 size={14} strokeWidth={1.6} className="shrink-0 text-[var(--muted)]" />
+          <span className="max-w-[110px] truncate md:max-w-[180px] xl:max-w-[240px]">
             {currentCompany?.name}
           </span>
-        </Button>
+          <ChevronDown size={13} strokeWidth={1.7} className="shrink-0 text-[var(--muted)]" />
+        </button>
       </Menu.Target>
 
-      <Menu.Dropdown p={6}>
-        <Menu.Label>
-          <Text size="10px" fw={800} tt="uppercase" c="dimmed">
-            Changer de société
-          </Text>
-        </Menu.Label>
-
+      <Menu.Dropdown p={4}>
+        <Menu.Label>{isAr ? "تغيير الشركة" : "Changer de société"}</Menu.Label>
         {companies.map((comp) => {
           const isActive = comp.id === activeCompanyId;
-          const isStation = (comp.name || "").toUpperCase().includes("STATION");
-
           return (
             <Menu.Item
               key={comp.id}
               onClick={() => handleSelect(comp.id)}
+              leftSection={<Building2 size={14} strokeWidth={1.6} className="text-[var(--muted)]" />}
+              rightSection={
+                isActive ? <Check size={14} strokeWidth={2} className="text-[var(--accent)]" /> : null
+              }
               style={{
                 borderRadius: 8,
-                background: isActive ? "var(--surface-soft)" : "transparent",
+                fontWeight: isActive ? 600 : 400,
+                backgroundColor: isActive ? "var(--accent-soft)" : undefined,
+                color: isActive ? "var(--accent)" : undefined,
               }}
             >
-              <Group justify="space-between" wrap="nowrap">
-                <Group gap="xs" wrap="nowrap">
-                  <ThemeIcon size={28} radius="md" color={getCompanyBadgeColor(comp.name)} variant={isActive ? "filled" : "light"}>
-                    {getCompanyIcon(comp.name)}
-                  </ThemeIcon>
-                  <div>
-                    <Text size="xs" fw={isActive ? 800 : 600} truncate style={{ maxWidth: 170 }}>
-                      {comp.name}
-                    </Text>
-                    <Text size="10px" c="dimmed">
-                      {isStation ? "Station-service & Carburant" : "Transport & Matériaux"}
-                    </Text>
-                  </div>
-                </Group>
-                {isActive ? <Check size={16} className="text-blue-600" /> : null}
-              </Group>
+              <span className="block max-w-[185px] truncate text-xs">{comp.name}</span>
             </Menu.Item>
           );
         })}

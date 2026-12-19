@@ -1,10 +1,12 @@
 "use client";
 
 import * as React from "react";
-import { Button, Group, Paper, Select } from "@mantine/core";
+import Link from "next/link";
+import { Select } from "@mantine/core";
 import { Filter, RotateCcw } from "lucide-react";
 
 import { AppDateInput } from "@/components/ui/app-date-input";
+import { Button } from "@/components/ui/button";
 import { useTranslation } from "@/lib/i18n";
 
 interface BranchOption {
@@ -16,6 +18,25 @@ interface PartyOption {
   id: number;
   name: string;
 }
+
+const selectStyles = {
+  label: {
+    fontSize: "12px",
+    fontWeight: 500,
+    color: "var(--muted-strong)",
+    marginBottom: "4px",
+  },
+  input: {
+    backgroundColor: "var(--card)",
+    borderColor: "var(--border)",
+    color: "var(--foreground)",
+    fontWeight: 400,
+    fontSize: "13px",
+    height: "36px",
+    minHeight: "36px",
+    borderRadius: "8px",
+  },
+} as const;
 
 export function DocumentFilterBar({
   type,
@@ -35,6 +56,7 @@ export function DocumentFilterBar({
   };
 }) {
   const { t, locale } = useTranslation();
+  const isAr = locale === "ar";
   const [fromDate, setFromDate] = React.useState(filters.from || "");
   const [toDate, setToDate] = React.useState(filters.to || "");
   const [branchId, setBranchId] = React.useState(filters.branchId || "all");
@@ -42,7 +64,7 @@ export function DocumentFilterBar({
   const [status, setStatus] = React.useState(filters.status || "all");
 
   const branchData = [
-    { value: "all", label: locale === "ar" ? "جميع المحلات" : "Tous les magasins" },
+    { value: "all", label: isAr ? "جميع المحلات" : "Tous les magasins" },
     ...branches.map((b) => ({ value: String(b.id), label: b.name })),
   ];
 
@@ -51,14 +73,14 @@ export function DocumentFilterBar({
       value: "all",
       label:
         type === "bc"
-          ? (locale === "ar" ? "جميع الموردين" : "Tous les fournisseurs")
-          : (locale === "ar" ? "جميع الزبناء" : "Tous les clients"),
+          ? isAr ? "جميع الموردين" : "Tous les fournisseurs"
+          : isAr ? "جميع الزبناء" : "Tous les clients",
     },
     ...parties.map((p) => ({ value: String(p.id), label: p.name })),
   ];
 
   const statusData = [
-    { value: "all", label: locale === "ar" ? "جميع الحالات" : "Tous les états" },
+    { value: "all", label: isAr ? "جميع الحالات" : "Tous les états" },
     { value: "brouillon", label: t.documents.statusBrouillon },
     { value: "valide", label: t.documents.statusValide },
     { value: "imprime", label: t.documents.statusImprime },
@@ -73,20 +95,18 @@ export function DocumentFilterBar({
   );
 
   return (
-    <Paper
-      radius="xl"
-      shadow="xs"
-      withBorder
-      p={{ base: "sm", sm: "md", lg: "lg" }}
-      style={{ background: "var(--card)", borderColor: "var(--border-strong)" }}
-    >
-      <form method="GET" action="" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 items-end">
+    <section className="haloui-card p-3.5">
+      <form
+        method="GET"
+        action=""
+        className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-6"
+      >
         <AppDateInput
           name="from"
           label={t.common.from}
           value={fromDate}
           onChange={setFromDate}
-          placeholder={locale === "ar" ? "تاريخ البداية" : "Date début"}
+          placeholder={isAr ? "تاريخ البداية" : "Début"}
         />
 
         <AppDateInput
@@ -94,7 +114,7 @@ export function DocumentFilterBar({
           label={t.common.to}
           value={toDate}
           onChange={setToDate}
-          placeholder={locale === "ar" ? "تاريخ النهاية" : "Date fin"}
+          placeholder={isAr ? "تاريخ النهاية" : "Fin"}
         />
 
         <div>
@@ -105,18 +125,7 @@ export function DocumentFilterBar({
             onChange={(val) => setBranchId(val || "all")}
             data={branchData}
             searchable
-            radius="xl"
-            styles={{
-              input: {
-                backgroundColor: "var(--card)",
-                borderColor: "var(--border-strong)",
-                color: "var(--foreground)",
-                fontWeight: 500,
-                fontSize: "13px",
-                height: "42px",
-                borderRadius: "14px",
-              },
-            }}
+            styles={selectStyles}
           />
         </div>
 
@@ -128,18 +137,7 @@ export function DocumentFilterBar({
             onChange={(val) => setPartyId(val || "all")}
             data={partyData}
             searchable
-            radius="xl"
-            styles={{
-              input: {
-                backgroundColor: "var(--card)",
-                borderColor: "var(--border-strong)",
-                color: "var(--foreground)",
-                fontWeight: 500,
-                fontSize: "13px",
-                height: "42px",
-                borderRadius: "14px",
-              },
-            }}
+            styles={selectStyles}
           />
         </div>
 
@@ -150,53 +148,27 @@ export function DocumentFilterBar({
             value={status}
             onChange={(val) => setStatus(val || "all")}
             data={statusData}
-            radius="xl"
-            styles={{
-              input: {
-                backgroundColor: "var(--card)",
-                borderColor: "var(--border-strong)",
-                color: "var(--foreground)",
-                fontWeight: 500,
-                fontSize: "13px",
-                height: "42px",
-                borderRadius: "14px",
-              },
-            }}
+            styles={selectStyles}
           />
         </div>
 
-        <div className="sm:col-span-2 lg:col-span-3 xl:col-span-5 flex flex-col sm:flex-row items-stretch sm:items-center sm:justify-end gap-2 pt-1">
-          {hasActiveFilters && (
-            <Button
-              component="a"
-              href="?"
-              variant="subtle"
-              color="gray"
-              radius="xl"
-              size="sm"
-              leftSection={<RotateCcw size={14} />}
-              className="w-full sm:w-auto"
-            >
-              {locale === "ar" ? "إلغاء التصفية" : "Réinitialiser"}
-            </Button>
-          )}
-          <Button
-            type="submit"
-            radius="xl"
-            size="md"
-            leftSection={<Filter size={15} strokeWidth={2} />}
-            className="w-full sm:w-auto"
-            style={{
-              backgroundColor: "var(--accent)",
-              color: "var(--accent-foreground)",
-              fontWeight: 700,
-              height: "42px",
-            }}
-          >
-            {t.common.filter}
+        <div className="flex items-center gap-2">
+          <Button type="submit" variant="primary" className="flex-1 rounded-md">
+            <Filter size={14} strokeWidth={1.7} />
+            <span>{t.common.filter}</span>
           </Button>
+          {hasActiveFilters ? (
+            <Link
+              href="?"
+              aria-label={isAr ? "إلغاء التصفية" : "Réinitialiser"}
+              title={isAr ? "إلغاء التصفية" : "Réinitialiser"}
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--card)] text-[var(--muted-strong)] transition-colors hover:bg-[var(--surface-soft)] hover:text-[var(--foreground)]"
+            >
+              <RotateCcw size={14} strokeWidth={1.7} />
+            </Link>
+          ) : null}
         </div>
       </form>
-    </Paper>
+    </section>
   );
 }
