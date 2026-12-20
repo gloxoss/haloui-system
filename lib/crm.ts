@@ -410,7 +410,7 @@ export function getCRMPipelineKPIs(companyId: number): CRMPipelineKPIs {
     probabilite: number;
   }>;
 
-  let totalOpportunites = rows.length;
+  const totalOpportunites = rows.length;
   let opportunitesActives = 0;
   let montantTotalPipelineHT = 0;
   let montantPonderePipelineHT = 0;

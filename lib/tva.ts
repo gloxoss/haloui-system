@@ -183,7 +183,7 @@ export function calculerDeclarationTVA(params: CalculerTVAParams) {
   let tvaDeductible10 = 0;
   let tvaDeductible7 = 0;
   let tvaDeductibleCharges = 0;
-  let tvaDeductibleImmo = 0;
+  const tvaDeductibleImmo = 0;
 
   for (const a of achatsRows) {
     const rate = a.tva_rate === null || a.tva_rate === undefined ? 20 : Math.round(Number(a.tva_rate));

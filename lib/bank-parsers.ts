@@ -52,8 +52,8 @@ export function parseBankDate(raw: string | undefined | null): string {
   // Format JJ/MM/AAAA ou JJ-MM-AAAA
   const dmyMatch = clean.match(/^(\d{1,2})[/\-.](\d{1,2})[/\-.](\d{2,4})$/);
   if (dmyMatch) {
-    let day = dmyMatch[1].padStart(2, "0");
-    let month = dmyMatch[2].padStart(2, "0");
+    const day = dmyMatch[1].padStart(2, "0");
+    const month = dmyMatch[2].padStart(2, "0");
     let year = dmyMatch[3];
     if (year.length === 2) {
       year = (parseInt(year, 10) > 50 ? "19" : "20") + year;
