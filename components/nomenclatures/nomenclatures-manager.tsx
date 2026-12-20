@@ -1,51 +1,41 @@
 "use client";
 
-import { useState } from "react";
+import * as React from "react";
 import {
-  ActionIcon,
-  Badge,
-  Button,
-  Collapse,
-  Group,
-  Paper,
-  Progress,
-  Select,
-  SimpleGrid,
-  Stack,
-  Table,
-  Tabs,
-  Text,
-  TextInput,
-  ThemeIcon,
-  Title,
-  Tooltip,
-} from "@mantine/core";
-import {
-  Boxes,
-  Calculator,
   ChevronDown,
   ChevronRight,
   Factory,
   Layers,
-  Package,
   Plus,
   RefreshCw,
   Search,
   Settings,
   Trash2,
-  TrendingUp,
   Wrench,
+  X,
 } from "lucide-react";
-import { supprimerNomenclatureAction } from "@/app/actions";
+
+import { EmptyState } from "@/components/app-ui/empty-state";
+import { KpiTile } from "@/components/app-ui/kpi-tile";
+import { StatusPill, type StatusTone } from "@/components/app-ui/status-pill";
+import { PageHeading } from "@/components/page-heading";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
-  MODE_DESTOCKAGE_LABELS,
-  ORDRE_FABRICATION_STATUT_LABELS,
-} from "@/lib/constants";
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { supprimerNomenclatureAction } from "@/app/actions";
+import { ORDRE_FABRICATION_STATUT_LABELS } from "@/lib/constants";
 import {
   type NomenclatureRecord,
   type NomenclaturesKPIs,
   type OrdreFabricationRecord,
 } from "@/lib/types";
+import { cn, formatNumber } from "@/lib/utils";
 import { FicheTechniqueModal } from "./fiche-technique-modal";
 import { NouvelOrdreFabricationModal } from "./nouvel-ordre-fabrication-modal";
 
@@ -65,6 +55,13 @@ interface NomenclaturesManagerProps {
   currentBranchId?: number;
 }
 
+function getOfStatusTone(statut: string): StatusTone {
+  if (statut === "termine") return "success";
+  if (statut === "en_cours") return "info";
+  if (statut === "annule") return "danger";
+  return "neutral";
+}
+
 export function NomenclaturesManager({
   initialKits,
   initialOrdres,
@@ -73,30 +70,29 @@ export function NomenclaturesManager({
   allProducts,
   currentBranchId,
 }: NomenclaturesManagerProps) {
-  const [kits, setKits] = useState<NomenclatureRecord[]>(initialKits);
-  const [ordres, setOrdres] = useState<OrdreFabricationRecord[]>(initialOrdres);
-  const [kpis, setKpis] = useState<NomenclaturesKPIs>(initialKpis);
-  const [activeTab, setActiveTab] = useState<string | null>("fiches");
-  const [search, setSearch] = useState("");
-  const [selectedBranchId, setSelectedBranchId] = useState<string>(
-    currentBranchId ? String(currentBranchId) : (branches[0] ? String(branches[0].id) : "1")
+  const [kits, setKits] = React.useState<NomenclatureRecord[]>(initialKits);
+  const [ordres] = React.useState<OrdreFabricationRecord[]>(initialOrdres);
+  const [kpis] = React.useState<NomenclaturesKPIs>(initialKpis);
+  const [activeTab, setActiveTab] = React.useState<"fiches" | "ordres">("fiches");
+  const [search, setSearch] = React.useState("");
+  const [selectedBranchId, setSelectedBranchId] = React.useState<string>(
+    currentBranchId
+      ? String(currentBranchId)
+      : branches[0]
+      ? String(branches[0].id)
+      : "1"
   );
 
-  // Modals state
-  const [ficheModalOpen, setFicheModalOpen] = useState(false);
-  const [editingKit, setEditingKit] = useState<NomenclatureRecord | null>(null);
-  const [ofModalOpen, setOfModalOpen] = useState(false);
-  const [selectedKitForOf, setSelectedKitForOf] = useState<NomenclatureRecord | null>(null);
-
-  // Expanded rows for components preview
-  const [expandedRows, setExpandedRows] = useState<Record<number, boolean>>({});
+  const [ficheModalOpen, setFicheModalOpen] = React.useState(false);
+  const [editingKit, setEditingKit] = React.useState<NomenclatureRecord | null>(null);
+  const [ofModalOpen, setOfModalOpen] = React.useState(false);
+  const [expandedRows, setExpandedRows] = React.useState<Record<number, boolean>>({});
 
   const toggleRow = (prodId: number) => {
     setExpandedRows((prev) => ({ ...prev, [prodId]: !prev[prodId] }));
   };
 
-  const handleRefresh = async () => {
-    // Recharger la page pour rafraîchir les serveurs actions
+  const handleRefresh = () => {
     window.location.reload();
   };
 
@@ -110,15 +106,14 @@ export function NomenclaturesManager({
     setFicheModalOpen(true);
   };
 
-  const handleLaunchOf = (kit?: NomenclatureRecord) => {
-    setSelectedKitForOf(kit || null);
+  const handleLaunchOf = () => {
     setOfModalOpen(true);
   };
 
   const handleDeleteNomenclature = async (kit: NomenclatureRecord) => {
     if (
       !confirm(
-        `Êtes-vous sûr de vouloir dissoudre la nomenclature de "${kit.produit_designation}" ? Le produit repassera en article simple.`
+        `Dissoudre la nomenclature de "${kit.produit_designation}" ? Le produit repassera en article simple.`
       )
     ) {
       return;
@@ -127,476 +122,513 @@ export function NomenclaturesManager({
     setKits((prev) => prev.filter((k) => k.produit_id !== kit.produit_id));
   };
 
-  const filteredKits = kits.filter((k) => {
-    const s = search.toLowerCase();
-    return (
-      k.produit_ref.toLowerCase().includes(s) ||
-      k.produit_designation.toLowerCase().includes(s) ||
-      k.composants.some(
-        (c) =>
-          c.composant_ref.toLowerCase().includes(s) ||
-          c.composant_designation.toLowerCase().includes(s)
-      )
+  const filteredKits = React.useMemo(() => {
+    const s = search.trim().toLowerCase();
+    if (!s) return kits;
+    return kits.filter(
+      (k) =>
+        k.produit_ref.toLowerCase().includes(s) ||
+        k.produit_designation.toLowerCase().includes(s) ||
+        k.composants.some(
+          (c) =>
+            c.composant_ref.toLowerCase().includes(s) ||
+            c.composant_designation.toLowerCase().includes(s)
+        )
     );
-  });
+  }, [kits, search]);
+
+  const valeurStockKitsDepot = React.useMemo(
+    () =>
+      kits.reduce(
+        (sum, k) =>
+          sum + Number(k.stock_physique_kit || 0) * Number(k.prix_vente_ht || 0),
+        0
+      ),
+    [kits]
+  );
+
+  const selectedBranchName =
+    branches.find((b) => String(b.id) === selectedBranchId)?.name || "Dépôt";
 
   return (
-    <Stack gap="lg">
-      {/* En-tête Principal */}
-      <Paper p="lg" radius="xl" withBorder className="bg-white">
-        <Group justify="space-between" align="center">
-          <div>
-            <Text size="xs" fw={700} c="indigo" tt="uppercase" style={{ letterSpacing: 1 }}>
-              PRODUCTION & COMPOSITION DE STOCKS (BOM)
-            </Text>
-            <Title order={2} fw={800} c="dark.8">
-              Nomenclatures & Assemblage de Kits
-            </Title>
-            <Text size="sm" c="dimmed" mt={2}>
-              Fiches techniques de produits composés, calcul automatique du coût de revient et déstockage des composants.
-            </Text>
-          </div>
-
-          <Group gap="xs">
+    <div className="space-y-4">
+      <PageHeading
+        title="Nomenclatures & Kits"
+        description="Fiches techniques, coût de revient et ordres d'assemblage."
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
             <Button
-              variant="default"
-              leftSection={<RefreshCw size={16} />}
+              type="button"
+              variant="secondary"
               onClick={handleRefresh}
-              radius="md"
+              className="motion-press"
             >
+              <RefreshCw className="h-3.5 w-3.5" />
               Actualiser
             </Button>
             <Button
-              variant="light"
-              color="teal"
-              leftSection={<Wrench size={16} />}
-              onClick={() => handleLaunchOf()}
-              radius="md"
+              type="button"
+              variant="secondary"
+              onClick={handleLaunchOf}
+              className="motion-press"
             >
-              Lancer Fabrication
+              <Wrench className="h-3.5 w-3.5" />
+              Fabrication
             </Button>
             <Button
-              color="indigo"
-              leftSection={<Plus size={16} />}
+              type="button"
+              variant="primary"
               onClick={handleOpenNewFiche}
-              radius="md"
+              className="motion-press"
             >
-              Nouvelle Fiche Technique
+              <Plus className="h-3.5 w-3.5" />
+              Nouvelle fiche
             </Button>
-          </Group>
-        </Group>
-      </Paper>
+          </div>
+        }
+      />
 
-      {/* 4 Cartes KPIs */}
-      <SimpleGrid cols={{ base: 1, sm: 2, md: 4 }} spacing="md">
-        <Paper p="md" radius="xl" withBorder className="bg-white">
-          <Group justify="space-between">
-            <div>
-              <Text size="xs" c="dimmed" fw={700} tt="uppercase">
-                Packs & Kits Composés
-              </Text>
-              <Text size="xl" fw={800} c="indigo.8" mt={4}>
-                {kpis.totalKits}
-              </Text>
-              <Text size="xs" c="dimmed" mt={2}>
-                Fiches techniques actives
-              </Text>
+      {/* KPI Strip */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <KpiTile
+          variant="featured"
+          label="Valeur stock kits"
+          value={`${formatNumber(valeurStockKitsDepot)} DH`}
+          meta={`${selectedBranchName} (HT)`}
+        />
+        <KpiTile
+          label="Packs & kits"
+          value={`${kits.length}`}
+          meta="Fiches techniques actives"
+        />
+        <KpiTile
+          label="Composants liés"
+          value={`${kpis.totalComposants}`}
+          meta="Matières et pièces intégrées"
+        />
+        <KpiTile
+          label="Ordres d'atelier"
+          value={`${ordres.length}`}
+          meta="Assemblages exécutés"
+        />
+      </div>
+
+      {/* Main Panel */}
+      <section className="haloui-card motion-enter overflow-hidden p-4 sm:p-5">
+        <div className="space-y-3">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <div
+              className="clinicos-segmented w-full overflow-x-auto lg:w-auto"
+              role="tablist"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === "fiches"}
+                data-active={activeTab === "fiches"}
+                onClick={() => setActiveTab("fiches")}
+                className="clinicos-segmented-tab whitespace-nowrap px-3.5"
+              >
+                Fiches techniques ({kits.length})
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === "ordres"}
+                data-active={activeTab === "ordres"}
+                onClick={() => setActiveTab("ordres")}
+                className="clinicos-segmented-tab whitespace-nowrap px-3.5"
+              >
+                Ordres de fabrication ({ordres.length})
+              </button>
             </div>
-            <ThemeIcon color="indigo" variant="light" size="xl" radius="xl">
-              <Layers size={22} />
-            </ThemeIcon>
-          </Group>
-        </Paper>
 
-        <Paper p="md" radius="xl" withBorder className="bg-white">
-          <Group justify="space-between">
-            <div>
-              <Text size="xs" c="dimmed" fw={700} tt="uppercase">
-                Composants Clés
-              </Text>
-              <Text size="xl" fw={800} c="teal.8" mt={4}>
-                {kpis.totalComposants}
-              </Text>
-              <Text size="xs" c="dimmed" mt={2}>
-                Matières et pièces intégrées
-              </Text>
-            </div>
-            <ThemeIcon color="teal" variant="light" size="xl" radius="xl">
-              <Boxes size={22} />
-            </ThemeIcon>
-          </Group>
-        </Paper>
+            {activeTab === "fiches" ? (
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                {branches.length > 1 ? (
+                  <Select
+                    value={selectedBranchId}
+                    onValueChange={setSelectedBranchId}
+                  >
+                    <SelectTrigger className="w-full sm:w-[210px]">
+                      <SelectValue placeholder="Dépôt d'analyse">
+                        {selectedBranchName}
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      {branches.map((b) => (
+                        <SelectItem key={b.id} value={String(b.id)}>
+                          {b.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                ) : null}
 
-        <Paper p="md" radius="xl" withBorder className="bg-white">
-          <Group justify="space-between">
-            <div>
-              <Text size="xs" c="dimmed" fw={700} tt="uppercase">
-                Fabrications en Atelier
-              </Text>
-              <Text size="xl" fw={800} c="blue.8" mt={4}>
-                {kpis.totalOrdresFabrication}
-              </Text>
-              <Text size="xs" c="dimmed" mt={2}>
-                Ordres d'assemblage exécutés
-              </Text>
-            </div>
-            <ThemeIcon color="blue" variant="light" size="xl" radius="xl">
-              <Factory size={22} />
-            </ThemeIcon>
-          </Group>
-        </Paper>
-
-        <Paper p="md" radius="xl" withBorder className="bg-white">
-          <Group justify="space-between">
-            <div>
-              <Text size="xs" c="dimmed" fw={700} tt="uppercase">
-                Valeur Stock Kits
-              </Text>
-              <Text size="xl" fw={800} c="dark.8" mt={4}>
-                {kpis.valeurStockKitsHT.toLocaleString("fr-FR", { minimumFractionDigits: 2 })} <Text component="span" size="xs" c="dimmed">DH HT</Text>
-              </Text>
-              <Text size="xs" c="dimmed" mt={2}>
-                Valorisation des packs en rayon
-              </Text>
-            </div>
-            <ThemeIcon color="orange" variant="light" size="xl" radius="xl">
-              <TrendingUp size={22} />
-            </ThemeIcon>
-          </Group>
-        </Paper>
-      </SimpleGrid>
-
-      {/* Onglets de Navigation */}
-      <Tabs value={activeTab} onChange={setActiveTab} variant="pills" radius="md">
-        <Tabs.List className="bg-white p-1 rounded-xl border border-gray-200">
-          <Tabs.Tab value="fiches" leftSection={<Layers size={16} />}>
-            Fiches Techniques & Nomenclatures ({kits.length})
-          </Tabs.Tab>
-          <Tabs.Tab value="ordres" leftSection={<Factory size={16} />}>
-            Ordres de Fabrication & Atelier ({ordres.length})
-          </Tabs.Tab>
-        </Tabs.List>
-
-        {/* ONGLET 1: FICHES TECHNIQUES */}
-        <Tabs.Panel value="fiches" pt="md">
-          <Stack gap="md">
-            {/* Barre de Recherche et Filtres */}
-            <Paper p="sm" radius="lg" withBorder className="bg-white">
-              <Group justify="space-between">
-                <TextInput
-                  placeholder="Rechercher un kit ou un composant (référence, désignation)..."
-                  leftSection={<Search size={16} />}
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  style={{ width: 380 }}
-                  size="xs"
-                />
-
-                <Select
-                  placeholder="Dépôt d'analyse"
-                  data={branches.map((b) => ({ value: String(b.id), label: b.name }))}
-                  value={selectedBranchId}
-                  onChange={(val) => setSelectedBranchId(val || "1")}
-                  size="xs"
-                  style={{ width: 220 }}
-                />
-              </Group>
-            </Paper>
-
-            {filteredKits.length === 0 ? (
-              <Paper p="xl" radius="xl" withBorder ta="center" className="bg-white">
-                <ThemeIcon color="indigo" variant="light" size={48} radius="xl" mb="sm">
-                  <Layers size={24} />
-                </ThemeIcon>
-                <Text fw={700} size="md">Aucun pack ou kit configuré</Text>
-                <Text size="sm" c="dimmed" mt={4} mb="md">
-                  Créez votre première fiche technique pour lier des composants élémentaires à un pack de vente.
-                </Text>
-                <Button color="indigo" leftSection={<Plus size={16} />} onClick={handleOpenNewFiche}>
-                  Créer une Fiche Technique
-                </Button>
-              </Paper>
+                <div className="relative w-full sm:w-[250px]">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--muted)]" />
+                  <Input
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Kit, réf. ou composant..."
+                    className="pl-8 pr-8"
+                  />
+                  {search ? (
+                    <button
+                      type="button"
+                      onClick={() => setSearch("")}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--muted)] hover:text-[var(--foreground)]"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  ) : null}
+                </div>
+              </div>
             ) : (
-              <Paper radius="xl" withBorder className="bg-white overflow-hidden">
-                <Table striped highlightOnHover verticalSpacing="sm">
-                  <Table.Thead bg="gray.1">
-                    <Table.Tr>
-                      <Table.Th style={{ width: 40 }}></Table.Th>
-                      <Table.Th>Pack / Kit Composé</Table.Th>
-                      <Table.Th>Mode Déstockage</Table.Th>
-                      <Table.Th>Coût Revient</Table.Th>
-                      <Table.Th>Prix Vente HT</Table.Th>
-                      <Table.Th>Marge Brute</Table.Th>
-                      <Table.Th>Stock Rayon</Table.Th>
-                      <Table.Th>Stock Virtuel Max</Table.Th>
-                      <Table.Th ta="right">Actions</Table.Th>
-                    </Table.Tr>
-                  </Table.Thead>
-                  <Table.Tbody>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={handleLaunchOf}
+                className="motion-press self-start lg:self-auto"
+              >
+                <Wrench className="h-3.5 w-3.5" />
+                Nouvel assemblage
+              </Button>
+            )}
+          </div>
+
+          {activeTab === "fiches" ? (
+            filteredKits.length === 0 ? (
+              <div className="pt-2">
+                <EmptyState
+                  icon={<Layers className="h-4.5 w-4.5" />}
+                  title="Aucun pack ou kit configuré"
+                  description="Créez une fiche technique pour lier des composants à un pack de vente."
+                  action={
+                    <Button
+                      type="button"
+                      variant="primary"
+                      onClick={handleOpenNewFiche}
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      Créer une fiche technique
+                    </Button>
+                  }
+                />
+              </div>
+            ) : (
+              <div className="w-full min-w-0 overflow-x-auto rounded-lg border border-[var(--border)] bg-[var(--card)]">
+                <table className="w-full min-w-[860px] border-collapse text-[12.5px]">
+                  <thead>
+                    <tr className="border-b border-[var(--border)] bg-[var(--surface-soft)] text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--muted)]">
+                      <th className="w-10 px-3 py-2.5" />
+                      <th className="px-3 py-2.5 text-left">Pack / Kit</th>
+                      <th className="px-3 py-2.5 text-left">Mode</th>
+                      <th className="px-3 py-2.5 text-right">Coût revient</th>
+                      <th className="px-3 py-2.5 text-right">Prix vente HT</th>
+                      <th className="px-3 py-2.5 text-right">Marge brute</th>
+                      <th className="px-3 py-2.5 text-right">Stock rayon</th>
+                      <th className="px-3 py-2.5 text-right">Fabricable</th>
+                      <th className="px-3.5 py-2.5 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--border)]">
                     {filteredKits.map((kit) => {
                       const isExpanded = Boolean(expandedRows[kit.produit_id]);
+                      const marginPositive = kit.marge_brute_ht >= 0;
                       return (
-                        <Table.Tr key={kit.produit_id} style={{ verticalAlign: "middle" }}>
-                          <Table.Td>
-                            <ActionIcon
-                              variant="subtle"
-                              color="gray"
-                              size="sm"
-                              onClick={() => toggleRow(kit.produit_id)}
-                            >
-                              {isExpanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
-                            </ActionIcon>
-                          </Table.Td>
-
-                          <Table.Td>
-                            <Group gap="xs" align="flex-start">
-                              <div>
-                                <Text fw={700} size="sm">{kit.produit_designation}</Text>
-                                <Group gap={6} mt={2}>
-                                  <Badge color="indigo" variant="light" size="xs">
-                                    {kit.produit_ref}
-                                  </Badge>
-                                  <Badge color="gray" variant="outline" size="xs">
-                                    {kit.nb_composants} composant(s)
-                                  </Badge>
-                                </Group>
-                              </div>
-                            </Group>
-
-                            {/* Section Dépliable : Détail des Composants */}
-                            <Collapse in={isExpanded}>
-                              <Paper p="xs" radius="md" withBorder mt="xs" bg="gray.0">
-                                <Text size="11px" fw={700} c="dimmed" tt="uppercase" mb={4}>
-                                  Formule de composition (BOM) :
-                                </Text>
-                                <Table verticalSpacing={4} fz="xs">
-                                  <Table.Thead>
-                                    <Table.Tr>
-                                      <Table.Th>Composant</Table.Th>
-                                      <Table.Th>Quantité / U</Table.Th>
-                                      <Table.Th>Perte</Table.Th>
-                                      <Table.Th>Prix Achat</Table.Th>
-                                      <Table.Th>Coût Ligne</Table.Th>
-                                      <Table.Th>Stock Actuel</Table.Th>
-                                    </Table.Tr>
-                                  </Table.Thead>
-                                  <Table.Tbody>
-                                    {kit.composants.map((c) => (
-                                      <Table.Tr key={c.id}>
-                                        <Table.Td>
-                                          <Text size="xs" fw={500}>{c.composant_designation}</Text>
-                                          <Text size="10px" c="dimmed">{c.composant_ref}</Text>
-                                        </Table.Td>
-                                        <Table.Td>{c.quantite} {c.unite}</Table.Td>
-                                        <Table.Td>{c.taux_perte_pourcent}%</Table.Td>
-                                        <Table.Td>{c.composant_prix_achat_ht.toFixed(2)} DH</Table.Td>
-                                        <Table.Td fw={600}>{c.cout_ligne_ht.toFixed(2)} DH</Table.Td>
-                                        <Table.Td c={c.composant_stock_actuel > 0 ? "teal.8" : "red.7"} fw={600}>
-                                          {c.composant_stock_actuel} {c.unite}
-                                        </Table.Td>
-                                      </Table.Tr>
-                                    ))}
-                                  </Table.Tbody>
-                                </Table>
-                              </Paper>
-                            </Collapse>
-                          </Table.Td>
-
-                          <Table.Td>
-                            <Badge
-                              color={kit.mode_destockage_kit === "composants" ? "blue" : "violet"}
-                              variant="light"
-                              size="sm"
-                            >
-                              {kit.mode_destockage_kit === "composants" ? "À la commande" : "Pré-assemblé"}
-                            </Badge>
-                          </Table.Td>
-
-                          <Table.Td>
-                            <Text size="sm" fw={600}>
-                              {kit.cout_revient_ht.toLocaleString("fr-FR", { minimumFractionDigits: 2 })} DH
-                            </Text>
-                          </Table.Td>
-
-                          <Table.Td>
-                            <Text size="sm" fw={700} c="dark.8">
-                              {kit.prix_vente_ht.toLocaleString("fr-FR", { minimumFractionDigits: 2 })} DH
-                            </Text>
-                          </Table.Td>
-
-                          <Table.Td>
-                            <Group gap={4}>
-                              <Text size="sm" fw={700} c={kit.marge_brute_ht >= 0 ? "teal.7" : "red.7"}>
-                                {kit.marge_brute_ht.toLocaleString("fr-FR", { minimumFractionDigits: 2 })} DH
-                              </Text>
-                              <Badge color={kit.marge_brute_ht >= 0 ? "teal" : "red"} size="xs" variant="light">
-                                {kit.marge_pourcent}%
-                              </Badge>
-                            </Group>
-                          </Table.Td>
-
-                          <Table.Td>
-                            <Badge color="gray" variant="filled" size="sm">
-                              {kit.stock_physique_kit} u
-                            </Badge>
-                          </Table.Td>
-
-                          <Table.Td>
-                            <Tooltip label="Nombre maximal de packs assemblables immédiatement avec le stock actuel des composants">
-                              <Badge
-                                color={kit.stock_virtuel_fabricable > 0 ? "teal" : "red"}
-                                variant="light"
-                                size="sm"
+                        <React.Fragment key={kit.produit_id}>
+                          <tr className="transition-colors hover:bg-[var(--surface-soft)]/70">
+                            <td className="px-3 py-2.5 text-center">
+                              <button
+                                type="button"
+                                onClick={() => toggleRow(kit.produit_id)}
+                                aria-label={
+                                  isExpanded
+                                    ? "Masquer les composants"
+                                    : "Afficher les composants"
+                                }
+                                className="motion-press inline-flex h-6 w-6 items-center justify-center rounded-md text-[var(--muted)] hover:bg-black/[0.04] hover:text-[var(--foreground)]"
                               >
-                                {kit.stock_virtuel_fabricable} u fabricable(s)
-                              </Badge>
-                            </Tooltip>
-                          </Table.Td>
+                                {isExpanded ? (
+                                  <ChevronDown className="h-3.5 w-3.5" />
+                                ) : (
+                                  <ChevronRight className="h-3.5 w-3.5" />
+                                )}
+                              </button>
+                            </td>
 
-                          <Table.Td ta="right">
-                            <Group gap={6} justify="flex-end">
-                              <Tooltip label="Lancer un ordre de fabrication pour ce pack">
-                                <ActionIcon
-                                  color="teal"
-                                  variant="light"
-                                  size="sm"
-                                  onClick={() => handleLaunchOf(kit)}
+                            <td className="px-3 py-2.5">
+                              <div className="font-medium text-[var(--foreground)]">
+                                {kit.produit_designation}
+                              </div>
+                              <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-[var(--muted)] tabular-nums">
+                                <span>{kit.produit_ref}</span>
+                                <span>·</span>
+                                <span>{kit.nb_composants} composant(s)</span>
+                              </div>
+                            </td>
+
+                            <td className="px-3 py-2.5">
+                              <StatusPill
+                                label={
+                                  kit.mode_destockage_kit === "composants"
+                                    ? "À la commande"
+                                    : "Pré-assemblé"
+                                }
+                                tone={
+                                  kit.mode_destockage_kit === "composants"
+                                    ? "info"
+                                    : "neutral"
+                                }
+                              />
+                            </td>
+
+                            <td className="px-3 py-2.5 text-right tabular-nums text-[var(--foreground)]">
+                              {formatNumber(kit.cout_revient_ht)} DH
+                            </td>
+
+                            <td className="px-3 py-2.5 text-right font-medium tabular-nums text-[var(--foreground)]">
+                              {formatNumber(kit.prix_vente_ht)} DH
+                            </td>
+
+                            <td className="px-3 py-2.5 text-right tabular-nums">
+                              <span
+                                className={cn(
+                                  "font-medium",
+                                  marginPositive
+                                    ? "text-emerald-700"
+                                    : "text-rose-700"
+                                )}
+                              >
+                                {formatNumber(kit.marge_brute_ht)} DH
+                              </span>
+                              <span className="ml-1.5 text-[11px] text-[var(--muted)]">
+                                {kit.marge_pourcent}%
+                              </span>
+                            </td>
+
+                            <td className="px-3 py-2.5 text-right font-medium tabular-nums text-[var(--foreground)]">
+                              {kit.stock_physique_kit} u
+                            </td>
+
+                            <td className="px-3 py-2.5 text-right">
+                              <StatusPill
+                                label={`${kit.stock_virtuel_fabricable} u`}
+                                tone={
+                                  kit.stock_virtuel_fabricable > 0
+                                    ? "success"
+                                    : "danger"
+                                }
+                              />
+                            </td>
+
+                            <td className="px-3.5 py-2.5">
+                              <div className="flex items-center justify-end gap-1">
+                                <button
+                                  type="button"
+                                  title="Lancer un ordre de fabrication"
+                                  onClick={handleLaunchOf}
+                                  className="motion-press inline-flex h-7 w-7 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--card)] text-[var(--muted-strong)] hover:border-[var(--border-strong)] hover:text-[var(--foreground)]"
                                 >
-                                  <Wrench size={14} />
-                                </ActionIcon>
-                              </Tooltip>
-
-                              <Tooltip label="Modifier la fiche technique et les composants">
-                                <ActionIcon
-                                  color="indigo"
-                                  variant="light"
-                                  size="sm"
+                                  <Wrench className="h-3.5 w-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  title="Modifier la fiche technique"
                                   onClick={() => handleEditFiche(kit)}
+                                  className="motion-press inline-flex h-7 w-7 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--card)] text-[var(--muted-strong)] hover:border-[var(--border-strong)] hover:text-[var(--foreground)]"
                                 >
-                                  <Settings size={14} />
-                                </ActionIcon>
-                              </Tooltip>
-
-                              <Tooltip label="Dissoudre la nomenclature">
-                                <ActionIcon
-                                  color="red"
-                                  variant="subtle"
-                                  size="sm"
+                                  <Settings className="h-3.5 w-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  title="Dissoudre la nomenclature"
                                   onClick={() => handleDeleteNomenclature(kit)}
+                                  className="motion-press inline-flex h-7 w-7 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--card)] text-rose-600 hover:border-rose-200 hover:bg-rose-50"
                                 >
-                                  <Trash2 size={14} />
-                                </ActionIcon>
-                              </Tooltip>
-                            </Group>
-                          </Table.Td>
-                        </Table.Tr>
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+
+                          {isExpanded ? (
+                            <tr className="bg-[var(--surface-soft)]/50">
+                              <td colSpan={9} className="px-10 py-3">
+                                <div className="mb-2 text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--muted)]">
+                                  Formule de composition (BOM)
+                                </div>
+                                <div className="overflow-hidden rounded-md border border-[var(--border)] bg-[var(--card)]">
+                                  <table className="w-full border-collapse text-[12px]">
+                                    <thead>
+                                      <tr className="border-b border-[var(--border)] bg-[var(--surface-soft)] text-[10.5px] font-semibold uppercase tracking-[0.04em] text-[var(--muted)]">
+                                        <th className="px-3 py-2 text-left">
+                                          Composant
+                                        </th>
+                                        <th className="px-3 py-2 text-right">
+                                          Qté / u
+                                        </th>
+                                        <th className="px-3 py-2 text-right">
+                                          Perte
+                                        </th>
+                                        <th className="px-3 py-2 text-right">
+                                          Prix achat
+                                        </th>
+                                        <th className="px-3 py-2 text-right">
+                                          Coût ligne
+                                        </th>
+                                        <th className="px-3 py-2 text-right">
+                                          Stock
+                                        </th>
+                                      </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-[var(--border)]">
+                                      {kit.composants.map((c) => (
+                                        <tr key={c.id}>
+                                          <td className="px-3 py-2">
+                                            <div className="font-medium text-[var(--foreground)]">
+                                              {c.composant_designation}
+                                            </div>
+                                            <div className="text-[11px] text-[var(--muted)]">
+                                              {c.composant_ref}
+                                            </div>
+                                          </td>
+                                          <td className="px-3 py-2 text-right tabular-nums">
+                                            {c.quantite} {c.unite}
+                                          </td>
+                                          <td className="px-3 py-2 text-right tabular-nums text-[var(--muted)]">
+                                            {c.taux_perte_pourcent}%
+                                          </td>
+                                          <td className="px-3 py-2 text-right tabular-nums">
+                                            {formatNumber(c.composant_prix_achat_ht)} DH
+                                          </td>
+                                          <td className="px-3 py-2 text-right font-medium tabular-nums">
+                                            {formatNumber(c.cout_ligne_ht)} DH
+                                          </td>
+                                          <td
+                                            className={cn(
+                                              "px-3 py-2 text-right font-medium tabular-nums",
+                                              c.composant_stock_actuel > 0
+                                                ? "text-emerald-700"
+                                                : "text-rose-700"
+                                            )}
+                                          >
+                                            {c.composant_stock_actuel} {c.unite}
+                                          </td>
+                                        </tr>
+                                      ))}
+                                    </tbody>
+                                  </table>
+                                </div>
+                              </td>
+                            </tr>
+                          ) : null}
+                        </React.Fragment>
                       );
                     })}
-                  </Table.Tbody>
-                </Table>
-              </Paper>
-            )}
-          </Stack>
-        </Tabs.Panel>
+                  </tbody>
+                </table>
+              </div>
+            )
+          ) : ordres.length === 0 ? (
+            <div className="pt-2">
+              <EmptyState
+                icon={<Factory className="h-4.5 w-4.5" />}
+                title="Aucun ordre de fabrication enregistré"
+                description="Assemblez des composants en produits finis prêts à la vente."
+                action={
+                  <Button
+                    type="button"
+                    variant="primary"
+                    onClick={handleLaunchOf}
+                  >
+                    <Wrench className="h-3.5 w-3.5" />
+                    Lancer une fabrication
+                  </Button>
+                }
+              />
+            </div>
+          ) : (
+            <div className="w-full min-w-0 overflow-x-auto rounded-lg border border-[var(--border)] bg-[var(--card)]">
+              <table className="w-full min-w-[820px] border-collapse text-[12.5px]">
+                <thead>
+                  <tr className="border-b border-[var(--border)] bg-[var(--surface-soft)] text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--muted)]">
+                    <th className="px-3.5 py-2.5 text-left">N° ordre</th>
+                    <th className="px-3 py-2.5 text-left">Date</th>
+                    <th className="px-3 py-2.5 text-left">Opération</th>
+                    <th className="px-3 py-2.5 text-left">Pack / Produit</th>
+                    <th className="px-3 py-2.5 text-left">Dépôt</th>
+                    <th className="px-3 py-2.5 text-right">Qté</th>
+                    <th className="px-3 py-2.5 text-right">Coût HT</th>
+                    <th className="px-3 py-2.5 text-left">Opérateur</th>
+                    <th className="px-3.5 py-2.5 text-left">Statut</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--border)]">
+                  {ordres.map((of) => (
+                    <tr
+                      key={of.id}
+                      className="transition-colors hover:bg-[var(--surface-soft)]/70"
+                    >
+                      <td className="px-3.5 py-2.5 font-medium tabular-nums text-[var(--foreground)]">
+                        {of.numero}
+                      </td>
+                      <td className="px-3 py-2.5 tabular-nums text-[var(--muted)]">
+                        {of.date_ordre}
+                      </td>
+                      <td className="px-3 py-2.5">
+                        <StatusPill
+                          label={
+                            of.type_operation === "assemblage"
+                              ? "Assemblage"
+                              : "Désassemblage"
+                          }
+                          tone={
+                            of.type_operation === "assemblage"
+                              ? "info"
+                              : "warning"
+                          }
+                        />
+                      </td>
+                      <td className="px-3 py-2.5">
+                        <div className="font-medium text-[var(--foreground)]">
+                          {of.produit_designation}
+                        </div>
+                        <div className="text-[11px] text-[var(--muted)]">
+                          {of.produit_ref}
+                        </div>
+                      </td>
+                      <td className="px-3 py-2.5 text-[var(--muted-strong)]">
+                        {of.branch_nom || "Dépôt principal"}
+                      </td>
+                      <td className="px-3 py-2.5 text-right font-medium tabular-nums text-[var(--foreground)]">
+                        {of.quantite_realisee} u
+                      </td>
+                      <td className="px-3 py-2.5 text-right tabular-nums text-[var(--foreground)]">
+                        {formatNumber(of.cout_total_ht)} DH
+                      </td>
+                      <td className="px-3 py-2.5 text-[var(--muted)]">
+                        {of.responsable_nom || "Système"}
+                      </td>
+                      <td className="px-3.5 py-2.5">
+                        <StatusPill
+                          label={
+                            ORDRE_FABRICATION_STATUT_LABELS[of.statut]?.label ||
+                            of.statut
+                          }
+                          tone={getOfStatusTone(of.statut)}
+                        />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </section>
 
-        {/* ONGLET 2: ORDRES DE FABRICATION */}
-        <Tabs.Panel value="ordres" pt="md">
-          <Stack gap="md">
-            <Group justify="space-between">
-              <Text size="sm" c="dimmed">
-                Historique des fabrications (assemblages et désassemblages) réalisés en atelier.
-              </Text>
-              <Button
-                color="teal"
-                size="xs"
-                leftSection={<Wrench size={14} />}
-                onClick={() => handleLaunchOf()}
-              >
-                + Nouvel Assemblage
-              </Button>
-            </Group>
-
-            {ordres.length === 0 ? (
-              <Paper p="xl" radius="xl" withBorder ta="center" className="bg-white">
-                <ThemeIcon color="teal" variant="light" size={48} radius="xl" mb="sm">
-                  <Factory size={24} />
-                </ThemeIcon>
-                <Text fw={700} size="md">Aucun ordre de fabrication enregistré</Text>
-                <Text size="sm" c="dimmed" mt={4} mb="md">
-                  Les ordres d'assemblage permettent de convertir des composants en produits finis d'avance.
-                </Text>
-                <Button color="teal" leftSection={<Wrench size={16} />} onClick={() => handleLaunchOf()}>
-                  Lancer une Fabrication
-                </Button>
-              </Paper>
-            ) : (
-              <Paper radius="xl" withBorder className="bg-white overflow-hidden">
-                <Table striped highlightOnHover verticalSpacing="sm">
-                  <Table.Thead bg="gray.1">
-                    <Table.Tr>
-                      <Table.Th>N° Ordre</Table.Th>
-                      <Table.Th>Date</Table.Th>
-                      <Table.Th>Opération</Table.Th>
-                      <Table.Th>Pack / Produit</Table.Th>
-                      <Table.Th>Dépôt</Table.Th>
-                      <Table.Th>Quantité</Table.Th>
-                      <Table.Th>Coût Total HT</Table.Th>
-                      <Table.Th>Opérateur</Table.Th>
-                      <Table.Th>Statut</Table.Th>
-                    </Table.Tr>
-                  </Table.Thead>
-                  <Table.Tbody>
-                    {ordres.map((of) => (
-                      <Table.Tr key={of.id}>
-                        <Table.Td>
-                          <Text fw={700} size="sm" c="indigo.8">{of.numero}</Text>
-                        </Table.Td>
-                        <Table.Td>
-                          <Text size="xs">{of.date_ordre}</Text>
-                        </Table.Td>
-                        <Table.Td>
-                          <Badge
-                            color={of.type_operation === "assemblage" ? "teal" : "orange"}
-                            variant="light"
-                            size="sm"
-                          >
-                            {of.type_operation === "assemblage" ? "Assemblage" : "Désassemblage"}
-                          </Badge>
-                        </Table.Td>
-                        <Table.Td>
-                          <Text size="xs" fw={600}>{of.produit_designation}</Text>
-                          <Text size="10px" c="dimmed">{of.produit_ref}</Text>
-                        </Table.Td>
-                        <Table.Td>
-                          <Text size="xs">{of.branch_nom || "Dépôt Principal"}</Text>
-                        </Table.Td>
-                        <Table.Td>
-                          <Text size="sm" fw={700}>{of.quantite_realisee} u</Text>
-                        </Table.Td>
-                        <Table.Td>
-                          <Text size="xs" fw={600}>
-                            {of.cout_total_ht.toLocaleString("fr-FR", { minimumFractionDigits: 2 })} DH
-                          </Text>
-                        </Table.Td>
-                        <Table.Td>
-                          <Text size="xs">{of.responsable_nom || "Système"}</Text>
-                        </Table.Td>
-                        <Table.Td>
-                          <Badge color="teal" variant="filled" size="sm">
-                            {ORDRE_FABRICATION_STATUT_LABELS[of.statut]?.label || of.statut}
-                          </Badge>
-                        </Table.Td>
-                      </Table.Tr>
-                    ))}
-                  </Table.Tbody>
-                </Table>
-              </Paper>
-            )}
-          </Stack>
-        </Tabs.Panel>
-      </Tabs>
-
-      {/* Modals */}
       <FicheTechniqueModal
         opened={ficheModalOpen}
         onClose={() => setFicheModalOpen(false)}
@@ -613,6 +645,6 @@ export function NomenclaturesManager({
         branches={branches}
         currentBranchId={Number(selectedBranchId)}
       />
-    </Stack>
+    </div>
   );
 }

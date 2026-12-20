@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { KpiTile } from "@/components/app-ui";
+import { PageHeading } from "@/components/page-heading";
 import {
   type MargeBranchItem,
   type MargeClientItem,
@@ -63,77 +65,40 @@ export function MargeRentabiliteDashboard({
     .sort((a, b) => b[sortField] - a[sortField]);
 
   return (
-    <div className="space-y-6">
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2.5">
-            <PieChart className="w-7 h-7 text-primary" />
-            Analyse de Marge Brute & Rentabilité
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Calcul en temps réel de la marge commerciale et du taux de marge basé sur les coûts de revient et PMP d'achat.
-          </p>
-        </div>
-      </div>
+    <div className="space-y-5">
+      <PageHeading
+        title="Analyse de Marge Brute & Rentabilité"
+        description="Calcul en temps réel de la marge commerciale et du taux de marge basé sur les coûts de revient et PMP d'achat."
+      />
 
       {/* Global KPIs */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-        <div className="p-5 rounded-2xl border bg-card/60 backdrop-blur-sm shadow-sm flex flex-col justify-between">
-          <div className="text-xs font-semibold uppercase text-muted-foreground">Chiffre d'Affaires HT</div>
-          <div className="mt-2">
-            <div className="text-2xl font-extrabold text-foreground">
-              {stats.ca_total_ht.toLocaleString("fr-FR", { minimumFractionDigits: 2 })} DH
-            </div>
-            <p className="text-[11px] text-muted-foreground mt-0.5">Ventes facturées & caisse</p>
-          </div>
-        </div>
-
-        <div className="p-5 rounded-2xl border bg-card/60 backdrop-blur-sm shadow-sm flex flex-col justify-between">
-          <div className="text-xs font-semibold uppercase text-muted-foreground">Coût d'Achat (PMP)</div>
-          <div className="mt-2">
-            <div className="text-2xl font-extrabold text-slate-600 dark:text-slate-400">
-              {stats.cout_total_achat.toLocaleString("fr-FR", { minimumFractionDigits: 2 })} DH
-            </div>
-            <p className="text-[11px] text-muted-foreground mt-0.5">Marchandises consommées</p>
-          </div>
-        </div>
-
-        <div className="p-5 rounded-2xl border bg-card/60 backdrop-blur-sm shadow-sm flex flex-col justify-between border-emerald-500/20 bg-emerald-500/5">
-          <div className="text-xs font-bold uppercase text-emerald-600 dark:text-emerald-400 flex items-center justify-between">
-            <span>Marge Brute Réalisée</span>
-            <TrendingUp className="w-4 h-4" />
-          </div>
-          <div className="mt-2">
-            <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400">
-              {stats.marge_brute_totale.toLocaleString("fr-FR", { minimumFractionDigits: 2 })} DH
-            </div>
-            <p className="text-[11px] text-emerald-600/80 mt-0.5">Gain commercial net</p>
-          </div>
-        </div>
-
-        <div className="p-5 rounded-2xl border bg-card/60 backdrop-blur-sm shadow-sm flex flex-col justify-between">
-          <div className="text-xs font-semibold uppercase text-muted-foreground flex items-center justify-between">
-            <span>Taux de Marge</span>
-            <Percent className="w-4 h-4 text-primary" />
-          </div>
-          <div className="mt-2">
-            <div className="text-2xl font-extrabold text-primary">
-              {stats.taux_marge_global}%
-            </div>
-            <p className="text-[11px] text-muted-foreground mt-0.5">Marge / Vente HT</p>
-          </div>
-        </div>
-
-        <div className="p-5 rounded-2xl border bg-card/60 backdrop-blur-sm shadow-sm flex flex-col justify-between">
-          <div className="text-xs font-semibold uppercase text-muted-foreground">Taux de Marque</div>
-          <div className="mt-2">
-            <div className="text-2xl font-extrabold text-indigo-600 dark:text-indigo-400">
-              {stats.taux_marque_global}%
-            </div>
-            <p className="text-[11px] text-muted-foreground mt-0.5">Marge / Coût d'achat</p>
-          </div>
-        </div>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        <KpiTile
+          variant="featured"
+          label="Marge brute réalisée"
+          value={`${stats.marge_brute_totale.toLocaleString("fr-FR", { minimumFractionDigits: 2 })} DH`}
+          meta="Gain commercial net"
+        />
+        <KpiTile
+          label="Chiffre d'affaires HT"
+          value={`${stats.ca_total_ht.toLocaleString("fr-FR", { minimumFractionDigits: 2 })} DH`}
+          meta="Ventes facturées & caisse"
+        />
+        <KpiTile
+          label="Coût d'achat (PMP)"
+          value={`${stats.cout_total_achat.toLocaleString("fr-FR", { minimumFractionDigits: 2 })} DH`}
+          meta="Marchandises consommées"
+        />
+        <KpiTile
+          label="Taux de marge"
+          value={`${stats.taux_marge_global}%`}
+          meta="Marge / Vente HT"
+        />
+        <KpiTile
+          label="Taux de marque"
+          value={`${stats.taux_marque_global}%`}
+          meta="Marge / Coût d'achat"
+        />
       </div>
 
       {/* Tabs Navigation */}

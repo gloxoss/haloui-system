@@ -35,9 +35,9 @@ export default async function PersonnelPage() {
         }
       />
 
-      <div className="grid gap-4 xl:grid-cols-[1.1fr_0.9fr]">
+      <div className="grid gap-4">
         <Card>
-          <h3 className="mb-3.5 text-lg font-black">
+          <h3 className="mb-3.5 text-[15px] font-semibold tracking-tight">
             {locale === "ar" ? "ملفات المستخدمين والعمال" : "Dossiers salariés"}
           </h3>
           <Table>

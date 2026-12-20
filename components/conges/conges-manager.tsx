@@ -444,7 +444,7 @@ export function CongesManager({
                     return (
                       <Table.Tr key={s.id}>
                         <Table.Td className="font-mono text-xs text-neutral-500">
-                          {s.numero ? `EMP-${s.numero}` : `ID-${s.id}`}
+                          {s.numero || `ID-${s.id}`}
                         </Table.Td>
                         <Table.Td className="font-semibold">
                           {s.prenom} {s.nom}

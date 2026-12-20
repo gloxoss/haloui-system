@@ -194,7 +194,7 @@ export function ReconciliationDashboard({
                 leftSection={<Printer size={16} />}
                 className="rounded-lg shadow-2xs"
               >
-                {isRtl ? "طباعة المحضر (PV)" : "🖨️ Imprimer l'état"}
+                {isRtl ? "طباعة المحضر (PV)" : "Imprimer l'état"}
               </Button>
             </>
           )}

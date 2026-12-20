@@ -267,7 +267,9 @@ export default function ClassicDocumentTemplate({
             } leading-relaxed text-[var(--print-text)] space-y-1`}
           >
             <div>
-              Arrêté le présent {title.toLowerCase()} à la somme de : <br />
+              {title.toLowerCase() === "facture"
+                ? "Arrêtée la présente facture à la somme de :"
+                : `Arrêté le présent ${title.toLowerCase()} à la somme de :`} <br />
               <span className="font-extrabold text-[12px] uppercase tracking-wide text-[var(--print-accent-dark)]">
                 {document.amount_in_words}
               </span>

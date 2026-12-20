@@ -1539,26 +1539,41 @@ export function getAttestationById(id: number) {
   ).get(id) as (AttestationRecord & EmployeeRecord) | undefined;
 }
 
+const NON_INVOICED_SALE_CLAUSE = `(
+  d.type = 'facture'
+  OR (
+    d.type = 'bl'
+    AND NOT EXISTS (
+      SELECT 1 FROM documents f
+      WHERE f.type = 'facture'
+        AND (
+          f.parent_document_id = d.id
+          OR (d.parent_document_id IS NOT NULL AND f.parent_document_id = d.parent_document_id)
+        )
+    )
+  )
+)`;
+
 export function getSystemSalesByDayAndBranch(selectedMonth = monthKey(), companyId?: number) {
   const db = getDb();
   if (companyId) {
     return db.prepare(`
-      SELECT branch_id, date, COALESCE(SUM(total_ttc), 0) AS total
-      FROM documents
-      WHERE substr(date, 1, 7) = ?
-        AND type IN ('facture', 'bl')
-        AND branch_id IS NOT NULL
-        AND company_id = ?
-      GROUP BY branch_id, date
+      SELECT d.branch_id, d.date, COALESCE(SUM(d.total_ttc), 0) AS total
+      FROM documents d
+      WHERE substr(d.date, 1, 7) = ?
+        AND ${NON_INVOICED_SALE_CLAUSE}
+        AND d.branch_id IS NOT NULL
+        AND d.company_id = ?
+      GROUP BY d.branch_id, d.date
     `).all(selectedMonth, companyId) as Array<{ branch_id: number; date: string; total: number }>;
   }
   return db.prepare(`
-    SELECT branch_id, date, COALESCE(SUM(total_ttc), 0) AS total
-    FROM documents
-    WHERE substr(date, 1, 7) = ?
-      AND type IN ('facture', 'bl')
-      AND branch_id IS NOT NULL
-    GROUP BY branch_id, date
+    SELECT d.branch_id, d.date, COALESCE(SUM(d.total_ttc), 0) AS total
+    FROM documents d
+    WHERE substr(d.date, 1, 7) = ?
+      AND ${NON_INVOICED_SALE_CLAUSE}
+      AND d.branch_id IS NOT NULL
+    GROUP BY d.branch_id, d.date
   `).all(selectedMonth) as Array<{ branch_id: number; date: string; total: number }>;
 }
 
@@ -1566,21 +1581,21 @@ export function getSystemSalesForDate(date: string, companyId?: number) {
   const db = getDb();
   const query = companyId
     ? `
-      SELECT branch_id, COALESCE(SUM(total_ttc), 0) AS total
-      FROM documents
-      WHERE date = ?
-        AND type IN ('facture', 'bl')
-        AND branch_id IS NOT NULL
-        AND company_id = ?
-      GROUP BY branch_id
+      SELECT d.branch_id, COALESCE(SUM(d.total_ttc), 0) AS total
+      FROM documents d
+      WHERE d.date = ?
+        AND ${NON_INVOICED_SALE_CLAUSE}
+        AND d.branch_id IS NOT NULL
+        AND d.company_id = ?
+      GROUP BY d.branch_id
     `
     : `
-      SELECT branch_id, COALESCE(SUM(total_ttc), 0) AS total
-      FROM documents
-      WHERE date = ?
-        AND type IN ('facture', 'bl')
-        AND branch_id IS NOT NULL
-      GROUP BY branch_id
+      SELECT d.branch_id, COALESCE(SUM(d.total_ttc), 0) AS total
+      FROM documents d
+      WHERE d.date = ?
+        AND ${NON_INVOICED_SALE_CLAUSE}
+        AND d.branch_id IS NOT NULL
+      GROUP BY d.branch_id
     `;
   const rows = (companyId ? db.prepare(query).all(date, companyId) : db.prepare(query).all(date)) as Array<{ branch_id: number; total: number }>;
 
@@ -1634,7 +1649,7 @@ export function getSystemSalesDocumentsForMonth(selectedMonth = monthKey(), comp
       LEFT JOIN branches b ON b.id = d.branch_id
       LEFT JOIN clients c ON c.id = d.client_id
       WHERE substr(d.date, 1, 7) = ?
-        AND d.type IN ('facture', 'bl')
+        AND ${NON_INVOICED_SALE_CLAUSE}
         AND d.branch_id IS NOT NULL
         AND d.company_id = ?
       ORDER BY d.date DESC, d.numero DESC
@@ -1654,7 +1669,7 @@ export function getSystemSalesDocumentsForMonth(selectedMonth = monthKey(), comp
       LEFT JOIN branches b ON b.id = d.branch_id
       LEFT JOIN clients c ON c.id = d.client_id
       WHERE substr(d.date, 1, 7) = ?
-        AND d.type IN ('facture', 'bl')
+        AND ${NON_INVOICED_SALE_CLAUSE}
         AND d.branch_id IS NOT NULL
       ORDER BY d.date DESC, d.numero DESC
     `;
@@ -2039,18 +2054,18 @@ export function getRevenueStats(selectedMonth = monthKey(), companyId?: number):
           SELECT COALESCE(SUM(d.total_ttc), 0) AS total
           FROM documents d
           WHERE substr(d.date, 1, 7) = ?
-            AND d.type IN ('facture', 'bl')
+            AND ${NON_INVOICED_SALE_CLAUSE}
             AND d.branch_id IS NOT NULL
             AND d.company_id = ?
         `)
         .get(selectedMonth, companyId) as { total: number })
     : (db
         .prepare(`
-          SELECT COALESCE(SUM(total_ttc), 0) AS total
-          FROM documents
-          WHERE substr(date, 1, 7) = ?
-            AND type IN ('facture', 'bl')
-            AND branch_id IS NOT NULL
+          SELECT COALESCE(SUM(d.total_ttc), 0) AS total
+          FROM documents d
+          WHERE substr(d.date, 1, 7) = ?
+            AND ${NON_INVOICED_SALE_CLAUSE}
+            AND d.branch_id IS NOT NULL
         `)
         .get(selectedMonth) as { total: number });
 

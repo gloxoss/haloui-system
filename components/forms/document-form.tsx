@@ -1547,6 +1547,14 @@ export function DocumentForm({
                     </Button>
                   </form>
                 </>
+              ) : type === "bl" ? (
+                <form action={convertDocumentAction}>
+                  <input type="hidden" name="source_id" value={document.id} />
+                  <input type="hidden" name="target_type" value="facture" />
+                  <Button type="submit" variant="secondary">
+                    Créer la facture
+                  </Button>
+                </form>
               ) : null}
             </>
           ) : (

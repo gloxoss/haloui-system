@@ -255,7 +255,12 @@ export function InventairesManager({
               {branches.length > 1 ? (
                 <Select value={branchFilter} onValueChange={setBranchFilter}>
                   <SelectTrigger className="w-full sm:w-[210px]">
-                    <SelectValue placeholder="Tous les dépôts" />
+                    <SelectValue placeholder="Tous les dépôts">
+                      {branchFilter === "all"
+                        ? "Tous les dépôts"
+                        : branches.find((b) => String(b.id) === branchFilter)?.name ||
+                          "Tous les dépôts"}
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">Tous les dépôts</SelectItem>
@@ -268,12 +273,12 @@ export function InventairesManager({
                 </Select>
               ) : null}
 
-              <div className="relative w-full sm:w-[250px]">
+              <div className="relative w-full sm:w-[260px]">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--muted)]" />
                 <Input
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Rechercher numéro, rayon, titre..."
+                  placeholder="Numéro, rayon, titre..."
                   className="pl-8 pr-8"
                 />
                 {searchQuery ? (

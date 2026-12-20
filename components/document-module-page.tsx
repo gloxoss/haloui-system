@@ -95,7 +95,15 @@ export async function DocumentModulePage({
   const validatedCount = documents.filter((doc) => doc.status !== "brouillon").length;
   const newLabel = isAr
     ? `إضافة ${getDocTypeName()}`
-    : `Nouveau ${DOCUMENT_TYPE_COMPACT_LABELS[type].toLowerCase()}`;
+    : type === "facture"
+      ? "Nouvelle facture"
+      : type === "bl"
+        ? "Nouveau bon de livraison"
+        : type === "bc"
+          ? "Nouveau bon de commande"
+          : type === "bs"
+            ? "Nouveau bon de sortie"
+            : "Nouveau devis";
 
   return (
     <div className="motion-enter flex flex-col gap-4">

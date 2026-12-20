@@ -219,7 +219,7 @@ export function enregistrerTicketCaisse(input: {
       prixUnitaireHt: puHt,
       prixUnitaireTtc: puTtc,
       quantite: qte,
-      tvaRate: Number(l.tvaRate) || 20,
+      tvaRate: l.tvaRate !== undefined && l.tvaRate !== null && !isNaN(Number(l.tvaRate)) ? Number(l.tvaRate) : 20,
       remisePourcent: remise,
       totalHt: ligneHt,
       totalTtc: ligneTtc,
@@ -227,8 +227,10 @@ export function enregistrerTicketCaisse(input: {
   });
 
   const remiseGlobale = Math.max(0, Number(input.remiseGlobale) || 0);
-  const totalHt = Math.max(0, Math.round((totalHtBrut - remiseGlobale) * 100) / 100);
   const totalTtc = Math.max(0, Math.round((totalTtcBrut - remiseGlobale) * 100) / 100);
+  const discountFactor = totalTtcBrut > 0 ? totalTtc / totalTtcBrut : 1;
+  // Scale HT proportionally so global TTC discounts do not subtract VAT from HT
+  const totalHt = Math.max(0, Math.round(totalHtBrut * discountFactor * 100) / 100);
   const totalTva = Math.max(0, Math.round((totalTtc - totalHt) * 100) / 100);
 
   let detailsReglementJson = input.detailsReglementJson || "";
@@ -1005,15 +1007,54 @@ export function enregistrerRetourCaisse(input: EnregistrerRetourInput): {
     throw new Error("La session de caisse courante n'est pas ouverte.");
   }
 
+  // Compute authoritative unit prices from the original ticket when present
+  // so line and global discounts are applied once and cannot be bypassed.
+  const ticketOrigine = input.ticketOrigineId ? getTicketById(input.ticketOrigineId) : null;
+  const ticketGrossTtc = ticketOrigine?.lignes
+    ? ticketOrigine.lignes.reduce((sum, tl) => sum + Math.max(0, Number(tl.total_ttc) || 0), 0)
+    : 0;
+  const globalFactor =
+    ticketOrigine && ticketGrossTtc > 0
+      ? Math.max(0, Math.min(1, Number(ticketOrigine.total_ttc || 0) / ticketGrossTtc))
+      : 1;
+  const usedOrigLineIds = new Set<number>();
+
+  const resolvedLignes = input.lignes.map((l) => {
+    const qte = Math.max(0.001, Number(l.quantite) || 1);
+    let puHt = Math.max(0, Number(l.prixUnitaireHt) || 0);
+    let puTtc = Math.max(0, Number(l.prixUnitaireTtc) || 0);
+    let tvaRate =
+      l.tvaRate !== undefined && l.tvaRate !== null && !isNaN(Number(l.tvaRate))
+        ? Number(l.tvaRate)
+        : 20;
+
+    if (ticketOrigine?.lignes && ticketOrigine.lignes.length > 0) {
+      const dbLine = ticketOrigine.lignes.find(
+        (tl) =>
+          (tl.id === undefined || !usedOrigLineIds.has(tl.id)) &&
+          ((l.produitId && tl.produit_id === l.produitId) ||
+            (!l.produitId && (tl.ref === l.ref || tl.designation === l.designation)))
+      );
+      if (dbLine) {
+        if (dbLine.id !== undefined) usedOrigLineIds.add(dbLine.id);
+        const lineFactor = 1 - Math.max(0, Math.min(100, Number(dbLine.remise_pourcent) || 0)) / 100;
+        puHt = Math.round(Math.max(0, Number(dbLine.prix_unitaire_ht) || 0) * lineFactor * globalFactor * 100) / 100;
+        puTtc = Math.round(Math.max(0, Number(dbLine.prix_unitaire_ttc) || 0) * lineFactor * globalFactor * 100) / 100;
+        if (dbLine.tva_rate !== undefined && dbLine.tva_rate !== null && !isNaN(Number(dbLine.tva_rate))) {
+          tvaRate = Number(dbLine.tva_rate);
+        }
+      }
+    }
+
+    return { ...l, quantite: qte, prixUnitaireHt: puHt, prixUnitaireTtc: puTtc, tvaRate };
+  });
+
   // Calcul des totaux du retour
   let totalHt = 0;
   let totalTtc = 0;
-  for (const l of input.lignes) {
-    const qte = Math.max(0.001, Number(l.quantite) || 1);
-    const puHt = Math.max(0, Number(l.prixUnitaireHt) || 0);
-    const puTtc = Math.max(0, Number(l.prixUnitaireTtc) || 0);
-    totalHt += Math.round(qte * puHt * 100) / 100;
-    totalTtc += Math.round(qte * puTtc * 100) / 100;
+  for (const l of resolvedLignes) {
+    totalHt += Math.round(l.quantite * l.prixUnitaireHt * 100) / 100;
+    totalTtc += Math.round(l.quantite * l.prixUnitaireTtc * 100) / 100;
   }
   totalHt = Math.round(totalHt * 100) / 100;
   totalTtc = Math.round(totalTtc * 100) / 100;
@@ -1133,10 +1174,10 @@ export function enregistrerRetourCaisse(input: EnregistrerRetourInput): {
       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
 
-    for (const l of input.lignes) {
-      const qte = Math.max(0.001, Number(l.quantite) || 1);
-      const puHt = Math.max(0, Number(l.prixUnitaireHt) || 0);
-      const puTtc = Math.max(0, Number(l.prixUnitaireTtc) || 0);
+    for (const l of resolvedLignes) {
+      const qte = l.quantite;
+      const puHt = l.prixUnitaireHt;
+      const puTtc = l.prixUnitaireTtc;
       const ligneTtc = Math.round(qte * puTtc * 100) / 100;
       const shouldRestock = l.restitueStock !== false ? 1 : 0;
 
@@ -1148,7 +1189,7 @@ export function enregistrerRetourCaisse(input: EnregistrerRetourInput): {
         puHt,
         puTtc,
         qte,
-        l.tvaRate || 20,
+        l.tvaRate,
         ligneTtc,
         shouldRestock,
         l.motifLigne || ""

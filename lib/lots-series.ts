@@ -473,9 +473,12 @@ export function getLotsSeriesKPIs(companyId: number = 1): LotsSeriesKPIs {
   let valeurStockPerimeMAD = 0;
 
   for (const lot of allLots) {
-    if (lot.statut !== "quarantaine" && lot.statut !== "epuise") {
-      totalLotsActifs++;
+    // Quarantined or exhausted lots are already removed from active retail stock
+    if (lot.statut === "quarantaine" || lot.statut === "epuise") {
+      continue;
     }
+
+    totalLotsActifs++;
 
     const j = lot.jours_restants ?? 999;
     if (j <= 0) {

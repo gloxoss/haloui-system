@@ -511,7 +511,7 @@ export function receptionnerStockTransfert(
               transfert_id, motif, user_id, created_at
             ) VALUES (
               ?, ?, ?, 'perte_transport',
-              ?, 0, 0, ?,
+              ?, ?, ?, ?,
               ?, ?, ?, ?
             )
           `
@@ -520,6 +520,8 @@ export function receptionnerStockTransfert(
           transfert.destination_branch_id,
           ligne.produit_id,
           ecart,
+          stockApres,
+          stockApres,
           transfert.numero,
           transfert.id,
           `Avarie / Manquant transport (${Math.abs(ecart)} ${ligne.unite}) : ${item.motifEcart || "Non spécifié"}`,

@@ -74,12 +74,22 @@ export function calculerDeclarationTVA(params: CalculerTVAParams) {
   }
 
   // 1. TVA Collectée sur Ventes (Factures émises / validées)
+  // Under 'encaissement', only the collected share (avance / total_ttc) is taxable.
   const ventesRows = db
     .prepare(
       `
     SELECT 
-      COALESCE(dl.tva_rate, 20) AS tva_rate,
-      SUM(dl.total_ht) AS total_ht
+      dl.tva_rate AS tva_rate,
+      SUM(
+        CASE
+          WHEN ? = 'encaissement' THEN
+            dl.total_ht * CASE
+              WHEN COALESCE(d.total_ttc, 0) > 0 THEN MIN(1.0, MAX(0.0, COALESCE(d.avance, 0) / d.total_ttc))
+              ELSE 0.0
+            END
+          ELSE dl.total_ht
+        END
+      ) AS total_ht
     FROM document_lignes dl
     JOIN documents d ON d.id = dl.document_id
     WHERE d.company_id = ?
@@ -89,7 +99,7 @@ export function calculerDeclarationTVA(params: CalculerTVAParams) {
     GROUP BY dl.tva_rate
   `
     )
-    .all(companyId, dateDebut, dateFin) as Array<{ tva_rate: number; total_ht: number }>;
+    .all(regime, companyId, dateDebut, dateFin) as Array<{ tva_rate: number | null; total_ht: number }>;
 
   let tvaCollectee20 = 0;
   let tvaCollectee14 = 0;
@@ -97,7 +107,8 @@ export function calculerDeclarationTVA(params: CalculerTVAParams) {
   let tvaCollectee7 = 0;
 
   for (const v of ventesRows) {
-    const rate = Math.round(Number(v.tva_rate) || 20);
+    const rate = v.tva_rate === null || v.tva_rate === undefined ? 20 : Math.round(Number(v.tva_rate));
+    if (rate <= 0) continue;
     const ht = Number(v.total_ht) || 0;
     const tva = Math.round(ht * (rate / 100) * 100) / 100;
 
@@ -175,7 +186,8 @@ export function calculerDeclarationTVA(params: CalculerTVAParams) {
   let tvaDeductibleImmo = 0;
 
   for (const a of achatsRows) {
-    const rate = Math.round(Number(a.tva_rate) || 20);
+    const rate = a.tva_rate === null || a.tva_rate === undefined ? 20 : Math.round(Number(a.tva_rate));
+    if (rate <= 0) continue;
     const ht = Number(a.total_ht) || 0;
     const tva = Math.round(ht * (rate / 100) * 100) / 100;
 

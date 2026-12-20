@@ -174,230 +174,181 @@ export function BalanceModal({
     <Modal
       opened={opened}
       onClose={onClose}
-      title={
-        <Group gap="xs">
-          <ThemeIcon color="cyan" size="lg" radius="md">
-            <Scale size={20} />
-          </ThemeIcon>
-          <div>
-            <Text fw={800} size="sm">
-              Balance Connectée & Pesée au Comptoir
-            </Text>
-            <Text size="xs" c="dimmed">
-              Fruits, légumes, vrac, épicerie fine et découpe boucherie
-            </Text>
-          </div>
-        </Group>
-      }
-      size="lg"
-      radius="lg"
+      withCloseButton={false}
+      size={460}
+      radius="md"
       centered
+      padding={20}
+      overlayProps={{ backgroundOpacity: 0.42, blur: 2 }}
+      styles={{
+        content: {
+          backgroundColor: "var(--card)",
+          border: "1px solid var(--border)",
+          boxShadow: "var(--shadow-lg)",
+        },
+        body: { backgroundColor: "var(--card)", padding: 20 },
+      }}
     >
-      <Stack gap="md">
-        {/* STATUT CONNEXION SÉRIE */}
-        <Paper p="xs" radius="md" withBorder className="bg-slate-50 flex items-center justify-between">
-          <Group gap="xs">
-            <Badge
-              color={isConnected ? "teal" : "gray"}
-              variant="filled"
-              leftSection={isConnected ? <Check size={12} /> : <Usb size={12} />}
-            >
-              {isConnected ? "Balance USB / RS-232 Connectée" : "Mode Simulation Tactile"}
-            </Badge>
-            {isStable ? (
-              <Badge color="green" variant="light">
-                POIDS STABLE
-              </Badge>
-            ) : (
-              <Badge color="yellow" variant="light">
-                EN MOUVEMENT...
-              </Badge>
-            )}
-          </Group>
-
+      <div className="space-y-4">
+        {/* Header */}
+        <div className="flex items-start justify-between gap-3">
+          <div className="space-y-0.5">
+            <h2 className="text-[15px] font-semibold tracking-tight text-slate-900">
+              Balance &amp; pesée
+            </h2>
+            <p className="text-[12px] text-slate-500">
+              {isConnected
+                ? isStable
+                  ? "USB connectée · poids stable"
+                  : "USB connectée · en mouvement"
+                : "Mode simulation"}
+            </p>
+          </div>
           {!isConnected ? (
-            <Button
-              size="xs"
-              variant="light"
-              color="cyan"
-              leftSection={<Usb size={14} />}
+            <button
+              type="button"
               onClick={handleConnectSerial}
+              className="inline-flex h-7 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 text-[12px] font-medium text-slate-700 transition-colors hover:bg-slate-50 whitespace-nowrap"
             >
-              Connecter Balance (USB / COM)
-            </Button>
+              <Usb size={12} />
+              Connecter USB
+            </button>
           ) : (
-            <Button size="xs" variant="subtle" color="red" onClick={handleDisconnectSerial}>
+            <button
+              type="button"
+              onClick={handleDisconnectSerial}
+              className="inline-flex h-7 items-center rounded-md border border-red-200 bg-white px-2.5 text-[12px] font-medium text-red-700 transition-colors hover:bg-red-50 whitespace-nowrap"
+            >
               Déconnecter
-            </Button>
+            </button>
           )}
-        </Paper>
-
-        {serialError && (
-          <Text size="xs" c="red" fw={600}>
-            {serialError}
-          </Text>
-        )}
-
-        {/* SÉLECTION DU PRODUIT AU POIDS */}
-        <div>
-          <Text size="xs" fw={700} mb={4} c="slate.7">
-            Article à peser :
-          </Text>
-          <Select
-            data={weightProducts.map((p) => ({
-              value: String(p.id),
-              label: `${p.designation} (${formatNumber(p.prix_ttc)} DH / ${p.unite || "kg"}) - Réf: ${p.ref}${(p as any).code_plu ? ` [PLU ${(p as any).code_plu}]` : ""}`,
-            }))}
-            value={selectedProdId}
-            onChange={(val) => setSelectedProdId(val || "")}
-            searchable
-            placeholder="Sélectionner ou chercher un article au poids..."
-            nothingFoundMessage="Aucun article configuré au poids trouvé"
-            radius="md"
-          />
         </div>
 
-        {/* CADRAN LCD DIGITAL HAUTE LISIBILITÉ (TYPE BALANCE COMMERCIALE) */}
-        <Paper
-          p="md"
-          radius="lg"
-          withBorder
-          className="bg-gradient-to-b from-slate-900 to-black text-emerald-400 font-mono shadow-inner border-slate-700"
-        >
-          <div className="grid grid-cols-3 gap-3 text-center border-b border-slate-800 pb-3 mb-3">
-            <div>
-              <div className="text-[10px] text-slate-400 uppercase tracking-widest font-sans font-bold">
-                Poids Brut
-              </div>
-              <div className="text-xl font-black text-slate-300">
-                {currentWeight.toFixed(3)} <span className="text-xs">kg</span>
-              </div>
-            </div>
-
-            <div>
-              <div className="text-[10px] text-slate-400 uppercase tracking-widest font-sans font-bold">
-                Tare (T)
-              </div>
-              <div className="text-xl font-black text-amber-400">
-                {tare.toFixed(3)} <span className="text-xs">kg</span>
-              </div>
-            </div>
-
-            <div>
-              <div className="text-[10px] text-slate-400 uppercase tracking-widest font-sans font-bold">
-                Prix / kg
-              </div>
-              <div className="text-xl font-black text-slate-300">
-                {formatNumber(unitPrice)} <span className="text-xs">DH</span>
-              </div>
-            </div>
-          </div>
-
-          {/* POIDS NET & TOTAL À PAYER */}
-          <div className="flex items-center justify-between px-3">
-            <div>
-              <div className="text-xs text-emerald-400/70 font-sans font-bold uppercase tracking-wider">
-                Poids Net Pesé
-              </div>
-              <div className="text-4xl sm:text-5xl font-extrabold tracking-tight text-emerald-400">
-                {netWeight.toFixed(3)}{" "}
-                <span className="text-xl font-normal text-emerald-500 font-sans">kg</span>
-              </div>
-            </div>
-
-            <div className="text-right">
-              <div className="text-xs text-emerald-400/70 font-sans font-bold uppercase tracking-wider">
-                Prix Total TTC
-              </div>
-              <div className="text-4xl sm:text-5xl font-extrabold tracking-tight text-white">
-                {formatNumber(totalPrice)}{" "}
-                <span className="text-xl font-normal text-slate-400 font-sans">DH</span>
-              </div>
-            </div>
-          </div>
-        </Paper>
-
-        {/* COMMANDES TACTILES & TARE */}
-        <Group grow gap="xs">
-          <Button
-            size="sm"
-            variant="outline"
-            color="gray"
-            radius="md"
-            onClick={handleZero}
-            className="font-bold"
-          >
-            &gt;0&lt; Zéro
-          </Button>
-
-          <Button
-            size="sm"
-            variant="outline"
-            color="amber"
-            radius="md"
-            onClick={handleTare}
-            className="font-bold"
-          >
-            &gt;T&lt; Tare ({tare.toFixed(3)} kg)
-          </Button>
-        </Group>
-
-        {/* RACCOURCIS DE PESÉE MANUELLE (SI SIMULATION OU BALANCER MANUELLEMENT) */}
-        {!isConnected && (
-          <div>
-            <Text size="xs" fw={700} c="dimmed" mb={6}>
-              Simulateur de poids (Ajouter sur le plateau) :
-            </Text>
-            <Group gap="xs">
-              {[100, 250, 500, 1000, 2000, 5000].map((g) => (
-                <Button
-                  key={g}
-                  size="xs"
-                  variant="light"
-                  color="cyan"
-                  radius="md"
-                  onClick={() => handleAddWeight(g)}
-                >
-                  +{g >= 1000 ? `${g / 1000} kg` : `${g} g`}
-                </Button>
-              ))}
-            </Group>
-
-            <div className="mt-3">
-              <NumberInput
-                size="xs"
-                label="Saisie directe du poids (kg)"
-                value={currentWeight}
-                onChange={(val) => setCurrentWeight(Math.max(0, Number(val) || 0))}
-                decimalScale={3}
-                step={0.05}
-                min={0}
-                radius="md"
-              />
-            </div>
-          </div>
+        {serialError && (
+          <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-[12px] text-red-700">
+            {serialError}
+          </p>
         )}
 
-        <Divider />
+        {/* Product select */}
+        <Select
+          label="Article à peser"
+          data={weightProducts.map((p) => ({
+            value: String(p.id),
+            label: `${p.designation} (${formatNumber(p.prix_ttc)} DH / ${p.unite || "kg"}) · ${p.ref}${(p as any).code_plu ? ` [PLU ${(p as any).code_plu}]` : ""}`,
+          }))}
+          value={selectedProdId}
+          onChange={(val) => setSelectedProdId(val || "")}
+          searchable
+          placeholder="Chercher un article au poids..."
+          nothingFoundMessage="Aucun article au poids trouvé"
+          size="sm"
+          radius="sm"
+          styles={{
+            label: { fontSize: 12, fontWeight: 500, color: "#334155", marginBottom: 4 },
+            input: { fontSize: 13 },
+          }}
+        />
 
-        {/* VALIDATION FINALE ET AJOUT AU TICKET */}
-        <Group justify="flex-end" gap="xs">
-          <Button variant="subtle" color="gray" onClick={onClose} radius="md">
+        {/* Quiet numeric readout */}
+        <div className="rounded-md border border-slate-200 bg-slate-50/80 p-3.5 space-y-2.5">
+          <div className="flex items-baseline justify-between gap-4">
+            <div>
+              <div className="text-[11px] font-medium text-slate-500">Poids net</div>
+              <div className="text-[24px] font-semibold tracking-tight tabular-nums text-slate-900 leading-tight">
+                {netWeight.toFixed(3)}{" "}
+                <span className="text-[13px] font-normal text-slate-500">kg</span>
+              </div>
+            </div>
+            <div className="text-right">
+              <div className="text-[11px] font-medium text-slate-500">Total TTC</div>
+              <div className="text-[24px] font-semibold tracking-tight tabular-nums text-slate-900 leading-tight">
+                {formatNumber(totalPrice)}{" "}
+                <span className="text-[13px] font-normal text-slate-500">DH</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between border-t border-slate-200/80 pt-2 text-[11px] text-slate-500 tabular-nums">
+            <span>Brut {currentWeight.toFixed(3)} kg</span>
+            <span>Tare {tare.toFixed(3)} kg</span>
+            <span>{formatNumber(unitPrice)} DH/kg</span>
+          </div>
+        </div>
+
+        {/* Manual input + quick controls */}
+        <div className="space-y-2">
+          <div className="flex items-end gap-1.5">
+            {!isConnected && (
+              <div className="flex-1">
+                <NumberInput
+                  size="sm"
+                  radius="sm"
+                  label="Poids brut (kg)"
+                  value={currentWeight}
+                  onChange={(val) => setCurrentWeight(Math.max(0, Number(val) || 0))}
+                  decimalScale={3}
+                  step={0.05}
+                  min={0}
+                  styles={{
+                    label: { fontSize: 12, fontWeight: 500, color: "#334155", marginBottom: 4 },
+                    input: { height: 34, fontSize: 13, fontWeight: 500, fontVariantNumeric: "tabular-nums" },
+                  }}
+                />
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={handleZero}
+              className="h-[34px] rounded-md border border-slate-200 bg-white px-3 text-[12px] font-medium text-slate-700 transition-colors hover:bg-slate-50 whitespace-nowrap"
+            >
+              Zéro
+            </button>
+            <button
+              type="button"
+              onClick={handleTare}
+              className="h-[34px] rounded-md border border-slate-200 bg-white px-3 text-[12px] font-medium text-slate-700 transition-colors hover:bg-slate-50 whitespace-nowrap tabular-nums"
+            >
+              Tare ({tare.toFixed(3)})
+            </button>
+          </div>
+
+          {!isConnected && (
+            <div className="flex items-center gap-1.5">
+              {[100, 250, 500, 1000, 2000].map((g) => (
+                <button
+                  key={g}
+                  type="button"
+                  onClick={() => handleAddWeight(g)}
+                  className="h-7 flex-1 rounded-md border border-slate-200 bg-white text-[12px] font-medium text-slate-600 tabular-nums transition-colors hover:bg-slate-50 hover:text-slate-900"
+                >
+                  +{g >= 1000 ? `${g / 1000} kg` : `${g} g`}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Footer actions */}
+        <div className="flex items-center justify-end gap-2 pt-1">
+          <button
+            type="button"
+            onClick={onClose}
+            className="h-9 rounded-md border border-slate-200 bg-white px-3.5 text-[13px] font-medium text-slate-700 transition-colors hover:bg-slate-50"
+          >
             Annuler
-          </Button>
-          <Button
-            size="md"
-            color="teal"
-            radius="md"
-            leftSection={<Check size={18} />}
+          </button>
+          <button
+            type="button"
             onClick={handleConfirm}
             disabled={!selectedProduct || netWeight <= 0}
-            className="shadow-md shadow-teal-900/20 font-bold"
+            className="inline-flex h-9 items-center gap-1.5 rounded-md bg-slate-900 px-4 text-[13px] font-medium text-white transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 tabular-nums"
           >
-            Valider la Pesée ({netWeight.toFixed(3)} kg · {formatNumber(totalPrice)} DH)
-          </Button>
-        </Group>
-      </Stack>
+            <Check size={14} />
+            Ajouter · {netWeight.toFixed(3)} kg
+          </button>
+        </div>
+      </div>
     </Modal>
   );
 }

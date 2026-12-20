@@ -1,5 +1,6 @@
 @layer theme, base, mantine, components, utilities;
 @import "tailwindcss";
+@custom-variant dark (&:where([data-mantine-color-scheme="dark"], [data-mantine-color-scheme="dark"] *, [data-dark-bg="true"], [data-dark-bg="true"] *, [data-ui-theme="dark-executive"], [data-ui-theme="dark-executive"] *));
 
 @theme inline {
   --color-background: var(--background);
@@ -718,8 +719,8 @@ html[dir="rtl"] button {
 
 @keyframes haloui-sheet-in-right {
   from {
-    transform: translateX(100%);
-    opacity: 0.85;
+    transform: translateX(24px);
+    opacity: 1;
   }
   to {
     transform: translateX(0);
@@ -791,7 +792,7 @@ html[dir="rtl"] button {
 }
 
 .haloui-sheet-content[data-side="right"][data-state="open"] {
-  animation: haloui-sheet-in-right 320ms var(--ease-out-expo) both;
+  animation: haloui-sheet-in-right 180ms var(--ease-out-expo) both;
 }
 
 .haloui-sheet-content[data-side="right"][data-state="closed"] {
@@ -824,8 +825,19 @@ html[dir="rtl"] button {
   animation: haloui-popover-in 180ms var(--ease-out-expo) both;
 }
 
+@keyframes haloui-modal-in {
+  from {
+    opacity: 0.96;
+    transform: translateY(4px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
 .mantine-Modal-content {
-  animation: haloui-popover-in 220ms var(--ease-out-expo) both;
+  animation: haloui-modal-in 140ms var(--ease-out-expo) both;
 }
 
 .mantine-Modal-content,

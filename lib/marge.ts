@@ -33,7 +33,20 @@ export function getMargeStatsGlobales(
     JOIN documents d ON d.id = dl.document_id
     LEFT JOIN produits p ON p.id = dl.produit_id
     WHERE d.company_id = ?
-      AND d.type IN ('facture', 'bl')
+      AND (
+        d.type = 'facture'
+        OR (
+          d.type = 'bl'
+          AND NOT EXISTS (
+            SELECT 1 FROM documents f
+            WHERE f.type = 'facture'
+              AND (
+                f.parent_document_id = d.id
+                OR (d.parent_document_id IS NOT NULL AND f.parent_document_id = d.parent_document_id)
+              )
+          )
+        )
+      )
       AND d.status != 'brouillon'
   `;
 
@@ -174,7 +187,20 @@ export function getMargeParProduit(
     JOIN documents d ON d.id = dl.document_id
     JOIN produits p ON p.id = dl.produit_id
     WHERE d.company_id = ?
-      AND d.type IN ('facture', 'bl')
+      AND (
+        d.type = 'facture'
+        OR (
+          d.type = 'bl'
+          AND NOT EXISTS (
+            SELECT 1 FROM documents f
+            WHERE f.type = 'facture'
+              AND (
+                f.parent_document_id = d.id
+                OR (d.parent_document_id IS NOT NULL AND f.parent_document_id = d.parent_document_id)
+              )
+          )
+        )
+      )
       AND d.status != 'brouillon'
   `;
 
@@ -254,7 +280,20 @@ export function getMargeParFamille(
     JOIN documents d ON d.id = dl.document_id
     JOIN produits p ON p.id = dl.produit_id
     WHERE d.company_id = ?
-      AND d.type IN ('facture', 'bl')
+      AND (
+        d.type = 'facture'
+        OR (
+          d.type = 'bl'
+          AND NOT EXISTS (
+            SELECT 1 FROM documents f
+            WHERE f.type = 'facture'
+              AND (
+                f.parent_document_id = d.id
+                OR (d.parent_document_id IS NOT NULL AND f.parent_document_id = d.parent_document_id)
+              )
+          )
+        )
+      )
       AND d.status != 'brouillon'
   `;
 
@@ -323,7 +362,20 @@ export function getMargeParClient(
     JOIN clients c ON c.id = d.client_id
     LEFT JOIN produits p ON p.id = dl.produit_id
     WHERE d.company_id = ?
-      AND d.type IN ('facture', 'bl')
+      AND (
+        d.type = 'facture'
+        OR (
+          d.type = 'bl'
+          AND NOT EXISTS (
+            SELECT 1 FROM documents f
+            WHERE f.type = 'facture'
+              AND (
+                f.parent_document_id = d.id
+                OR (d.parent_document_id IS NOT NULL AND f.parent_document_id = d.parent_document_id)
+              )
+          )
+        )
+      )
       AND d.status != 'brouillon'
   `;
 
@@ -392,7 +444,20 @@ export function getMargeParBranch(
     JOIN branches b ON b.id = d.branch_id
     LEFT JOIN produits p ON p.id = dl.produit_id
     WHERE d.company_id = ?
-      AND d.type IN ('facture', 'bl')
+      AND (
+        d.type = 'facture'
+        OR (
+          d.type = 'bl'
+          AND NOT EXISTS (
+            SELECT 1 FROM documents f
+            WHERE f.type = 'facture'
+              AND (
+                f.parent_document_id = d.id
+                OR (d.parent_document_id IS NOT NULL AND f.parent_document_id = d.parent_document_id)
+              )
+          )
+        )
+      )
       AND d.status != 'brouillon'
   `;
 
@@ -453,7 +518,20 @@ export function getMargeEvolutionMensuelle(
     JOIN documents d ON d.id = dl.document_id
     LEFT JOIN produits p ON p.id = dl.produit_id
     WHERE d.company_id = ?
-      AND d.type IN ('facture', 'bl')
+      AND (
+        d.type = 'facture'
+        OR (
+          d.type = 'bl'
+          AND NOT EXISTS (
+            SELECT 1 FROM documents f
+            WHERE f.type = 'facture'
+              AND (
+                f.parent_document_id = d.id
+                OR (d.parent_document_id IS NOT NULL AND f.parent_document_id = d.parent_document_id)
+              )
+          )
+        )
+      )
       AND d.status != 'brouillon'
       AND d.date LIKE ?
     GROUP BY SUBSTR(d.date, 1, 7)

@@ -44,15 +44,15 @@ type NotesFraisManagerProps = {
   isRTL?: boolean;
 };
 
-const CATEGORIES_LABELS: Record<NoteFraisCategorie, { label: string; icon: string; color: string }> = {
-  deplacement: { label: "Déplacement & Transport", icon: "🚗", color: "bg-blue-500/10 text-blue-500" },
-  repas: { label: "Repas & Restauration", icon: "🍽️", color: "bg-amber-500/10 text-amber-500" },
-  hotel: { label: "Hébergement / Hôtel", icon: "🏨", color: "bg-purple-500/10 text-purple-500" },
-  peage: { label: "Péage & Stationnement", icon: "🛣️", color: "bg-indigo-500/10 text-indigo-500" },
-  carburant: { label: "Carburant", icon: "⛽", color: "bg-emerald-500/10 text-emerald-500" },
-  frais_km: { label: "Frais Kilométriques (Barème)", icon: "📍", color: "bg-teal-500/10 text-teal-500" },
-  fournitures: { label: "Fournitures & Outillage", icon: "📦", color: "bg-cyan-500/10 text-cyan-500" },
-  autre: { label: "Autre Dépense", icon: "📑", color: "bg-zinc-500/10 text-zinc-500" },
+const CATEGORIES_LABELS: Record<NoteFraisCategorie, { label: string; color: string }> = {
+  deplacement: { label: "Déplacement & Transport", color: "bg-blue-500/10 text-blue-700" },
+  repas: { label: "Repas & Restauration", color: "bg-amber-500/10 text-amber-700" },
+  hotel: { label: "Hébergement / Hôtel", color: "bg-purple-500/10 text-purple-700" },
+  peage: { label: "Péage & Stationnement", color: "bg-indigo-500/10 text-indigo-700" },
+  carburant: { label: "Carburant", color: "bg-emerald-500/10 text-emerald-700" },
+  frais_km: { label: "Frais Kilométriques", color: "bg-teal-500/10 text-teal-700" },
+  fournitures: { label: "Fournitures & Outillage", color: "bg-cyan-500/10 text-cyan-700" },
+  autre: { label: "Autre Dépense", color: "bg-zinc-500/10 text-zinc-700" },
 };
 
 export function NotesFraisManager({
@@ -312,10 +312,10 @@ export function NotesFraisManager({
             className="px-3 py-2 rounded-xl border bg-background text-xs font-medium focus:outline-none"
           >
             <option value="all">Tous les statuts</option>
-            <option value="en_attente">⏳ En attente</option>
-            <option value="approuve">✅ Approuvé</option>
-            <option value="rembourse">💰 Remboursé</option>
-            <option value="refuse">❌ Refusé</option>
+            <option value="en_attente">En attente</option>
+            <option value="approuve">Approuvé</option>
+            <option value="rembourse">Remboursé</option>
+            <option value="refuse">Refusé</option>
           </select>
 
           <select
@@ -324,14 +324,14 @@ export function NotesFraisManager({
             className="px-3 py-2 rounded-xl border bg-background text-xs font-medium focus:outline-none"
           >
             <option value="all">Toutes les catégories</option>
-            <option value="deplacement">🚗 Déplacement</option>
-            <option value="repas">🍽️ Repas</option>
-            <option value="hotel">🏨 Hôtel</option>
-            <option value="frais_km">📍 Frais Km</option>
-            <option value="carburant">⛽ Carburant</option>
-            <option value="peage">🛣️ Péage</option>
-            <option value="fournitures">📦 Fournitures</option>
-            <option value="autre">📑 Autre</option>
+            <option value="deplacement">Déplacement</option>
+            <option value="repas">Repas</option>
+            <option value="hotel">Hôtel</option>
+            <option value="frais_km">Frais Km</option>
+            <option value="carburant">Carburant</option>
+            <option value="peage">Péage</option>
+            <option value="fournitures">Fournitures</option>
+            <option value="autre">Autre</option>
           </select>
         </div>
       </div>
@@ -363,11 +363,11 @@ export function NotesFraisManager({
                   const cat = CATEGORIES_LABELS[note.categorie] || CATEGORIES_LABELS.autre;
                   return (
                     <tr key={note.id} className="hover:bg-muted/30 transition-colors">
-                      <td className="py-3.5 px-4">
+                      <td className="py-3.5 px-4 whitespace-nowrap">
                         <div className="font-semibold text-xs text-primary">{note.numero}</div>
-                        <div className="text-xs text-muted-foreground">{note.date_depense}</div>
+                        <div className="text-xs text-muted-foreground tabular-nums">{note.date_depense}</div>
                       </td>
-                      <td className="py-3.5 px-4">
+                      <td className="py-3.5 px-4 whitespace-nowrap">
                         <div className="font-medium">
                           {note.employe_nom} {note.employe_prenom}
                         </div>
@@ -375,9 +375,8 @@ export function NotesFraisManager({
                           Mat: {note.employe_numero || "-"}
                         </div>
                       </td>
-                      <td className="py-3.5 px-4">
-                        <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium ${cat.color}`}>
-                          <span>{cat.icon}</span>
+                      <td className="py-3.5 px-4 whitespace-nowrap">
+                        <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap ${cat.color}`}>
                           {cat.label}
                         </span>
                         {note.categorie === "frais_km" && (
@@ -538,14 +537,14 @@ export function NotesFraisManager({
                     className="w-full px-3 py-2 rounded-xl border bg-background text-sm focus:outline-none"
                     required
                   >
-                    <option value="deplacement">🚗 Déplacement</option>
-                    <option value="repas">🍽️ Repas / Restaurant</option>
-                    <option value="hotel">🏨 Hôtel / Hébergement</option>
-                    <option value="peage">🛣️ Péage & Parking</option>
-                    <option value="carburant">⛽ Carburant</option>
-                    <option value="frais_km">📍 Frais Km (Barème)</option>
-                    <option value="fournitures">📦 Fournitures</option>
-                    <option value="autre">📑 Autre</option>
+                    <option value="deplacement">Déplacement</option>
+                    <option value="repas">Repas / Restaurant</option>
+                    <option value="hotel">Hôtel / Hébergement</option>
+                    <option value="peage">Péage &amp; Parking</option>
+                    <option value="carburant">Carburant</option>
+                    <option value="frais_km">Frais Km (Barème)</option>
+                    <option value="fournitures">Fournitures</option>
+                    <option value="autre">Autre</option>
                   </select>
                 </div>
               </div>
@@ -692,18 +691,21 @@ export function NotesFraisManager({
 
       {/* Modal Remboursement */}
       {rembourseModalId !== null && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[var(--card)] text-[var(--foreground)] rounded-2xl border border-[var(--border)] shadow-xl w-full max-w-md p-6 space-y-4">
-            <h3 className="text-base font-bold text-emerald-600 flex items-center gap-2">
-              <Check className="w-5 h-5" />
+        <div className="fixed inset-0 z-[1100] bg-slate-950/45 backdrop-blur-[2px] flex items-center justify-center p-4">
+          <div
+            className="rounded-xl border border-[var(--border)] shadow-2xl w-full max-w-md p-5 space-y-4 text-[var(--foreground)]"
+            style={{ backgroundColor: "#ffffff" }}
+          >
+            <h3 className="text-[15px] font-semibold text-slate-900 flex items-center gap-2">
+              <Check className="w-4 h-4 text-emerald-600" />
               Remboursement de la note de frais
             </h3>
             <div>
-              <label className="block text-xs font-semibold text-muted-foreground mb-1">Mode de règlement *</label>
+              <label className="block text-xs font-medium text-slate-700 mb-1">Mode de règlement</label>
               <select
                 value={rembourseMode}
                 onChange={(e) => setRembourseMode(e.target.value as NoteFraisModeRemboursement)}
-                className="w-full px-3 py-2 rounded-xl border bg-background text-sm"
+                className="w-full h-9 px-3 rounded-md border border-slate-300 bg-white text-sm text-slate-900"
               >
                 <option value="virement">Virement bancaire</option>
                 <option value="especes">Espèces (Sortie de caisse)</option>
@@ -715,14 +717,14 @@ export function NotesFraisManager({
               <button
                 type="button"
                 onClick={() => setRembourseModalId(null)}
-                className="px-3 py-1.5 rounded-xl border text-xs font-semibold"
+                className="h-8 px-3 rounded-md border border-slate-200 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50"
               >
                 Annuler
               </button>
               <button
                 type="button"
                 onClick={() => handleRembourser(rembourseModalId)}
-                className="px-4 py-1.5 rounded-xl bg-emerald-600 text-white font-semibold text-xs hover:bg-emerald-700"
+                className="h-8 px-4 rounded-md bg-slate-900 text-white font-medium text-xs hover:bg-slate-800"
               >
                 Valider le remboursement
               </button>

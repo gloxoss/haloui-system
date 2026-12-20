@@ -145,7 +145,8 @@ export function InventaireSessionModal({
     >
       <SheetContent
         side="right"
-        className="flex w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-[540px]"
+        className="flex w-full max-w-[min(520px,100vw)] flex-col gap-0 overflow-hidden bg-[var(--card)] p-0 sm:max-w-[520px]"
+        style={{ backgroundColor: "var(--card)" }}
       >
         <div className="shrink-0 border-b border-[var(--border)] px-5 py-4 pr-14">
           <div className="flex items-center gap-3">

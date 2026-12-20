@@ -148,62 +148,56 @@ export function SessionClotureModal({
       opened={opened}
       onClose={onClose}
       title={
-        <Group gap="xs">
-          <ThemeIcon color="indigo" variant="light" size="lg" radius="md">
-            <Scale size={20} />
-          </ThemeIcon>
-          <div>
-            <Text fw={700} size="sm">
-              Gestion de Caisse : Lecture X & Clôture Z
-            </Text>
-            <Text size="xs" c="dimmed">
-              Session N° <strong>{session.numero_session}</strong> · {session.branch_name}
-            </Text>
+        <div>
+          <div className="text-[15px] font-semibold tracking-tight text-slate-900">
+            Rapport X &amp; Clôture Z
           </div>
-        </Group>
+          <div className="text-[12px] font-normal text-slate-500">
+            {session.numero_session} · {session.branch_name}
+          </div>
+        </div>
       }
-      size="lg"
-      radius="lg"
+      size={520}
+      radius="md"
       centered
+      overlayProps={{ backgroundOpacity: 0.42, blur: 2 }}
+      styles={{
+        content: { backgroundColor: "var(--card)", border: "1px solid var(--border)" },
+        header: { backgroundColor: "var(--card)", paddingBottom: 8 },
+        body: { backgroundColor: "var(--card)", paddingTop: 4 },
+      }}
     >
-      <Tabs value={activeTab} onChange={setActiveTab} radius="md">
-        <Tabs.List mb="md" grow>
-          <Tabs.Tab value="rapport_x" leftSection={<FileText size={16} />}>
-            Rapport X (Lecture continue)
+      <Tabs value={activeTab} onChange={setActiveTab} radius="sm">
+        <Tabs.List mb="sm" grow>
+          <Tabs.Tab value="rapport_x" fz={12} fw={500} leftSection={<FileText size={14} />}>
+            Rapport X
           </Tabs.Tab>
-          <Tabs.Tab value="cloture_z" color="red" leftSection={<Lock size={16} />}>
-            Clôture Définitive (Rapport Z)
+          <Tabs.Tab value="cloture_z" fz={12} fw={500} color="red" leftSection={<Lock size={14} />}>
+            Clôture Z
           </Tabs.Tab>
         </Tabs.List>
 
         {/* TAB 1 : RAPPORT X */}
         <Tabs.Panel value="rapport_x">
-          <Stack gap="md">
-            <Alert icon={<FileText size={16} />} color="blue" variant="light" radius="md">
-              Le <strong>Rapport X</strong> est une lecture d&apos;état instantanée de la caisse. Il n&apos;arrête
-              pas la journée et permet de vérifier les encaissements à tout moment.
-            </Alert>
-
+          <Stack gap="sm">
             {rapportX && (
               <>
                 <SimpleGrid cols={2} spacing="xs">
-                  <Paper p="sm" radius="md" withBorder bg="gray.0">
-                    <Text size="xs" c="dimmed">
-                      Fond de Caisse Initial
-                    </Text>
-                    <Text fw={800} size="md" c="dark.8">
+                  <div className="rounded-md border border-slate-200 bg-slate-50/70 px-3 py-2.5">
+                    <div className="text-[11px] font-medium text-slate-500">Fond initial</div>
+                    <div className="mt-0.5 text-[16px] font-semibold tabular-nums text-slate-900">
                       {formatNumber(rapportX.fond_initial)} DH
-                    </Text>
-                  </Paper>
+                    </div>
+                  </div>
 
-                  <Paper p="sm" radius="md" withBorder bg="gray.0">
-                    <Text size="xs" c="dimmed">
-                      Total Ventes (TTC)
-                    </Text>
-                    <Text fw={800} size="md" c="indigo.8">
-                      {formatNumber(rapportX.total_ventes_ttc)} DH ({rapportX.nb_tickets} tickets)
-                    </Text>
-                  </Paper>
+                  <div className="rounded-md border border-slate-200 bg-slate-50/70 px-3 py-2.5">
+                    <div className="text-[11px] font-medium text-slate-500">
+                      Ventes TTC ({rapportX.nb_tickets})
+                    </div>
+                    <div className="mt-0.5 text-[16px] font-semibold tabular-nums text-slate-900">
+                      {formatNumber(rapportX.total_ventes_ttc)} DH
+                    </div>
+                  </div>
                 </SimpleGrid>
 
                 {/* Répartition par mode de paiement */}
@@ -295,23 +289,21 @@ export function SessionClotureModal({
                 </Paper>
 
                 {/* Théorique Espèces dans le tiroir */}
-                <Paper p="md" radius="md" bg="teal.0" withBorder>
-                  <Group justify="space-between" align="center">
-                    <div>
-                      <Text size="xs" c="teal.9" fw={600}>
-                        Espèces Théoriques dans le Tiroir :
-                      </Text>
-                      <Text size="11px" c="teal.8">
-                        Fond ({formatNumber(rapportX.fond_initial)}) + Ventes Espèces (
-                        {formatNumber(rapportX.par_mode_reglement.especes)}) - Sorties (
-                        {formatNumber(rapportX.total_sorties)})
-                      </Text>
+                <div className="flex items-center justify-between rounded-md border border-slate-200 bg-slate-900 px-3.5 py-2.5 text-white">
+                  <div>
+                    <div className="text-[11px] font-medium text-slate-300">
+                      Espèces théoriques
                     </div>
-                    <Text size="xl" fw={900} c="teal.9">
-                      {formatNumber(rapportX.theorique_especes_en_caisse)} DH
-                    </Text>
-                  </Group>
-                </Paper>
+                    <div className="text-[11px] text-slate-400 tabular-nums">
+                      Fond {formatNumber(rapportX.fond_initial)} + Espèces{" "}
+                      {formatNumber(rapportX.par_mode_reglement.especes)} − Sorties{" "}
+                      {formatNumber(rapportX.total_sorties)}
+                    </div>
+                  </div>
+                  <div className="text-[16px] font-semibold tabular-nums">
+                    {formatNumber(rapportX.theorique_especes_en_caisse)} DH
+                  </div>
+                </div>
               </>
             )}
 
@@ -332,56 +324,58 @@ export function SessionClotureModal({
 
         {/* TAB 2 : CLÔTURE Z DÉFINITIVE */}
         <Tabs.Panel value="cloture_z">
-          <Stack gap="md">
-            <Alert icon={<ShieldAlert size={16} />} color="red" variant="light" radius="md">
-              <strong>Attention :</strong> La clôture Z est une opération irréversible qui verrouille
-              définitivement cette session de caisse et génère le rapport officiel journalier.
-            </Alert>
+          <Stack gap="sm">
+            <p className="text-[12px] text-slate-500">
+              Action définitive : verrouille la session et génère le Rapport Z.
+            </p>
 
             {errorMsg && (
-              <Alert icon={<AlertCircle size={16} />} color="red" variant="filled" radius="md">
+              <Alert icon={<AlertCircle size={14} />} color="red" variant="light" radius="sm" p="xs">
                 {errorMsg}
               </Alert>
             )}
 
             {/* Espèces théoriques */}
-            <Paper p="sm" radius="md" withBorder bg="gray.0">
-              <Group justify="space-between">
-                <div>
-                  <Text size="xs" c="dimmed">
-                    Montant Théorique Attendu en Espèces :
-                  </Text>
-                  <Text size="lg" fw={800} c="dark.8">
-                    {formatNumber(theorique)} DH
-                  </Text>
+            <div className="flex items-center justify-between rounded-md border border-slate-200 bg-slate-50/70 px-3 py-2.5">
+              <div>
+                <div className="text-[11px] font-medium text-slate-500">Attendu en espèces</div>
+                <div className="text-[16px] font-semibold tabular-nums text-slate-900">
+                  {formatNumber(theorique)} DH
                 </div>
-                <Button
-                  size="xs"
-                  variant="subtle"
-                  color="indigo"
-                  leftSection={<Calculator size={14} />}
-                  onClick={() => setUseDetailedDenominations(!useDetailedDenominations)}
-                >
-                  {useDetailedDenominations ? "Saisie directe" : "Comptage par billets/pièces"}
-                </Button>
-              </Group>
-            </Paper>
+              </div>
+              <Button
+                size="xs"
+                variant="default"
+                leftSection={<Calculator size={13} />}
+                onClick={() => setUseDetailedDenominations(!useDetailedDenominations)}
+              >
+                {useDetailedDenominations ? "Saisie directe" : "Détail billets"}
+              </Button>
+            </div>
 
             {/* Formulaire de comptage physique */}
             {!useDetailedDenominations ? (
               <div>
                 <NumberInput
-                  label="Comptage Réel des Espèces (Tiroir-Caisse)"
-                  description="Comptez physiquement tout l'argent liquide présent dans le tiroir"
+                  label="Comptage réel"
                   value={comptageDirect}
                   onChange={setComptageDirect}
                   min={0}
                   step={10}
-                  size="md"
-                  radius="md"
-                  prefix="DH "
+                  size="sm"
+                  radius="sm"
+                  suffix=" DH"
+                  thousandSeparator=" "
+                  decimalScale={2}
                   styles={{
-                    input: { fontSize: "1.2rem", fontWeight: 800, color: "#0f172a" },
+                    label: { fontSize: 12, fontWeight: 500, color: "#334155", marginBottom: 4 },
+                    input: {
+                      height: 38,
+                      fontSize: 15,
+                      fontWeight: 600,
+                      fontVariantNumeric: "tabular-nums",
+                      color: "#0f172a",
+                    },
                   }}
                 />
               </div>
@@ -480,67 +474,63 @@ export function SessionClotureModal({
             )}
 
             {/* CALCUL EN TEMPS RÉEL DE L'ÉCART DE CAISSE */}
-            <Paper
-              p="md"
-              radius="md"
-              withBorder
-              bg={
+            <div
+              className={`flex items-center justify-between rounded-md border px-3 py-2 ${
                 ecartCaisse === 0
-                  ? "teal.0"
+                  ? "border-emerald-200 bg-emerald-50/70"
                   : ecartCaisse > 0
-                  ? "green.0"
-                  : "red.0"
-              }
-              style={{
-                borderColor:
-                  ecartCaisse === 0 ? "#14b8a6" : ecartCaisse > 0 ? "#22c55e" : "#ef4444",
-              }}
+                  ? "border-amber-200 bg-amber-50/70"
+                  : "border-red-200 bg-red-50/70"
+              }`}
             >
-              <Group justify="space-between" align="center">
-                <div>
-                  <Text size="xs" fw={700} c={ecartCaisse === 0 ? "teal.9" : ecartCaisse > 0 ? "green.9" : "red.9"}>
-                    {ecartCaisse === 0
-                      ? "Caisse Parfaitement Équilibrée"
-                      : ecartCaisse > 0
-                      ? "Excédent de Caisse (Surplus)"
-                      : "Déficit de Caisse (Manquant)"}
-                  </Text>
-                  <Text size="xs" c="dimmed">
-                    Compté : {formatNumber(reelComptage)} DH · Attendu : {formatNumber(theorique)} DH
-                  </Text>
+              <div>
+                <div className="text-[12px] font-medium text-slate-800">
+                  {ecartCaisse === 0
+                    ? "Équilibrée"
+                    : ecartCaisse > 0
+                    ? "Excédent"
+                    : "Déficit"}
                 </div>
-
-                <Badge
-                  size="xl"
-                  radius="md"
-                  color={ecartCaisse === 0 ? "teal" : ecartCaisse > 0 ? "green" : "red"}
-                  variant="filled"
-                >
-                  {ecartCaisse > 0 ? `+${formatNumber(ecartCaisse)} DH` : `${formatNumber(ecartCaisse)} DH`}
-                </Badge>
-              </Group>
-            </Paper>
+                <div className="text-[11px] text-slate-500 tabular-nums">
+                  Compté {formatNumber(reelComptage)} · Attendu {formatNumber(theorique)} DH
+                </div>
+              </div>
+              <span
+                className={`text-[14px] font-semibold tabular-nums ${
+                  ecartCaisse === 0
+                    ? "text-emerald-700"
+                    : ecartCaisse > 0
+                    ? "text-amber-700"
+                    : "text-red-700"
+                }`}
+              >
+                {ecartCaisse > 0
+                  ? `+${formatNumber(ecartCaisse)} DH`
+                  : `${formatNumber(ecartCaisse)} DH`}
+              </span>
+            </div>
 
             <Textarea
-              label="Observations / Justification de l'écart (optionnel)"
-              placeholder="Ex: Erreur de rendu de monnaie sur ticket #12, pièces introuvables..."
+              label="Notes (optionnel)"
+              placeholder="Justification si écart..."
               value={notes}
               onChange={(e) => setNotes(e.currentTarget.value)}
-              radius="md"
+              radius="sm"
               size="xs"
               minRows={2}
             />
 
             <Button
               fullWidth
-              size="lg"
-              radius="md"
+              size="sm"
+              h={36}
+              radius="sm"
               color="red"
-              leftSection={<Lock size={18} />}
+              leftSection={<Lock size={14} />}
               loading={isSubmitting}
               onClick={handleCloturerDefinitivement}
             >
-              Valider la Clôture Définitive (Ticket Z)
+              Clôturer la session (Rapport Z)
             </Button>
           </Stack>
         </Tabs.Panel>

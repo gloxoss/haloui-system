@@ -97,63 +97,59 @@ export function MouvementCaisseModal({
       opened={opened}
       onClose={onClose}
       title={
-        <Group gap="xs">
-          <ThemeIcon
-            color={type === "sortie" ? "red" : "teal"}
-            variant="light"
-            size="lg"
-            radius="md"
-          >
-            {type === "sortie" ? <ArrowUpRight size={20} /> : <ArrowDownLeft size={20} />}
-          </ThemeIcon>
-          <div>
-            <Text fw={700} size="sm">
-              Mouvement de Caisse
-            </Text>
-            <Text size="xs" c="dimmed">
-              Entrée d&apos;appoint ou sortie de fonds exceptionnelle
-            </Text>
+        <div>
+          <div className="text-[15px] font-semibold tracking-tight text-slate-900">
+            Mouvement de caisse
           </div>
-        </Group>
+          <div className="text-[12px] font-normal text-slate-500">
+            Entrée ou sortie de tiroir
+          </div>
+        </div>
       }
-      size="md"
-      radius="lg"
+      size={400}
+      radius="md"
       centered
+      overlayProps={{ backgroundOpacity: 0.42, blur: 2 }}
+      styles={{
+        content: { backgroundColor: "var(--card)", border: "1px solid var(--border)" },
+        header: { backgroundColor: "var(--card)", paddingBottom: 8 },
+        body: { backgroundColor: "var(--card)", paddingTop: 4 },
+      }}
     >
-      <Stack gap="md">
+      <Stack gap="sm">
         {errorMsg && (
-          <Alert icon={<ShieldAlert size={16} />} color="red" variant="filled" radius="md">
+          <Alert icon={<ShieldAlert size={14} />} color="red" variant="light" radius="sm" p="xs">
             {errorMsg}
           </Alert>
         )}
 
-        <div>
-          <Text size="xs" fw={600} mb={6}>
-            Sens du mouvement :
-          </Text>
-          <SegmentedControl
-            fullWidth
-            size="sm"
-            radius="md"
-            value={type}
-            onChange={(v) => setType(v as CaisseMouvementType)}
-            data={[
-              { label: "Sortie de Caisse (Dépense)", value: "sortie" },
-              { label: "Entrée de Caisse (Apport)", value: "entree" },
-            ]}
-            color={type === "sortie" ? "red" : "teal"}
-          />
-        </div>
+        <SegmentedControl
+          fullWidth
+          size="xs"
+          radius="sm"
+          value={type}
+          onChange={(v) => setType(v as CaisseMouvementType)}
+          data={[
+            { label: "Sortie (Dépense)", value: "sortie" },
+            { label: "Entrée (Apport)", value: "entree" },
+          ]}
+          color={type === "sortie" ? "red" : "dark"}
+        />
 
         <NumberInput
-          label="Montant (DH)"
+          label="Montant"
           value={montant}
           onChange={setMontant}
           min={1}
-          size="md"
-          radius="md"
-          prefix="DH "
-          styles={{ input: { fontSize: "1.2rem", fontWeight: 700 } }}
+          size="sm"
+          radius="sm"
+          suffix=" DH"
+          thousandSeparator=" "
+          decimalScale={2}
+          styles={{
+            label: { fontSize: 12, fontWeight: 500, color: "#334155", marginBottom: 4 },
+            input: { height: 38, fontSize: 15, fontWeight: 600, fontVariantNumeric: "tabular-nums" },
+          }}
         />
 
         <div>
@@ -176,11 +172,11 @@ export function MouvementCaisseModal({
         </div>
 
         <TextInput
-          label="Motif du mouvement *"
+          label="Motif du mouvement"
           placeholder="Ex: Achat consommables, appoint pièces..."
           value={motif}
           onChange={(e) => setMotif(e.currentTarget.value)}
-          radius="md"
+          radius="sm"
           size="sm"
           required
         />
@@ -196,14 +192,15 @@ export function MouvementCaisseModal({
 
         <Button
           fullWidth
-          size="md"
-          radius="md"
-          color={type === "sortie" ? "red" : "teal"}
+          size="sm"
+          radius="sm"
+          h={36}
+          color={type === "sortie" ? "red" : "brand"}
           loading={isSubmitting}
           onClick={handleSubmit}
-          mt="xs"
+          mt={4}
         >
-          Enregistrer le mouvement ({type === "sortie" ? "Sortie" : "Entrée"})
+          Enregistrer la {type === "sortie" ? "sortie" : "entrée"}
         </Button>
       </Stack>
     </Modal>

@@ -1,25 +1,17 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import {
-  Alert,
-  Badge,
-  Button,
-  Divider,
-  Group,
   Modal,
   NumberInput,
-  Paper,
-  SimpleGrid,
-  Stack,
-  Text,
-  ThemeIcon,
-  Title,
+  Alert,
+  Collapse,
 } from "@mantine/core";
-import { Banknote, Calculator, Coins, DoorOpen, Info, ShieldAlert } from "lucide-react";
+import { Calculator, AlertCircle } from "lucide-react";
+
 import { ouvrirSessionCaisseAction } from "@/app/actions";
-import { type CaisseSessionRecord, type DenominationsComptage } from "@/lib/types";
 import { formatNumber } from "@/lib/utils";
+import type { CaisseSessionRecord, DenominationsComptage } from "@/lib/types";
 
 interface SessionOuvertureModalProps {
   opened: boolean;
@@ -31,7 +23,6 @@ interface SessionOuvertureModalProps {
 
 export function SessionOuvertureModal({
   opened,
-  onClose,
   branchId,
   branchName,
   onSessionOpened,
@@ -39,34 +30,33 @@ export function SessionOuvertureModal({
   const [fondDirect, setFondDirect] = useState<number | string>(500);
   const [showDenominations, setShowDenominations] = useState(false);
   const [denominations, setDenominations] = useState<DenominationsComptage>({
-    billets200: 1,
+    billets200: 0,
     billets100: 2,
-    billets50: 2,
-    billets20: 0,
+    billets50: 4,
+    billets20: 5,
     pieces10: 0,
     pieces5: 0,
     pieces2: 0,
     pieces1: 0,
+    autre: 0,
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
 
-  // Calcul du total via les dénominations
-  const totalDenominations = useMemo(() => {
-    return (
-      (denominations.billets200 || 0) * 200 +
-      (denominations.billets100 || 0) * 100 +
-      (denominations.billets50 || 0) * 50 +
-      (denominations.billets20 || 0) * 20 +
-      (denominations.pieces10 || 0) * 10 +
-      (denominations.pieces5 || 0) * 5 +
-      (denominations.pieces2 || 0) * 2 +
-      (denominations.pieces1 || 0) * 1 +
-      (denominations.autre || 0)
-    );
-  }, [denominations]);
+  const totalDenominations =
+    (denominations.billets200 || 0) * 200 +
+    (denominations.billets100 || 0) * 100 +
+    (denominations.billets50 || 0) * 50 +
+    (denominations.billets20 || 0) * 20 +
+    (denominations.pieces10 || 0) * 10 +
+    (denominations.pieces5 || 0) * 5 +
+    (denominations.pieces2 || 0) * 2 +
+    (denominations.pieces1 || 0) * 1 +
+    (denominations.autre || 0);
 
-  const finalFondInitial = showDenominations ? totalDenominations : Number(fondDirect) || 0;
+  const finalFondInitial = showDenominations
+    ? totalDenominations
+    : Number(fondDirect) || 0;
 
   const handleQuickPreset = (amount: number) => {
     setFondDirect(amount);
@@ -76,7 +66,7 @@ export function SessionOuvertureModal({
   const handleSubmit = async () => {
     setErrorMsg("");
     if (finalFondInitial < 0) {
-      setErrorMsg("Le fond de caisse initial ne peut pas être négatif.");
+      setErrorMsg("Le fond de caisse ne peut pas être négatif.");
       return;
     }
 
@@ -85,12 +75,11 @@ export function SessionOuvertureModal({
       const res = await ouvrirSessionCaisseAction({
         branchId,
         fondInitial: finalFondInitial,
-        detailsFondJson: showDenominations ? JSON.stringify(denominations) : undefined,
+        detailsFondJson: showDenominations ? JSON.stringify(denominations) : "",
       });
 
       if (res.success && res.session) {
         onSessionOpened(res.session);
-        onClose();
       } else {
         setErrorMsg(res.error || "Impossible d'ouvrir la session.");
       }
@@ -108,202 +97,196 @@ export function SessionOuvertureModal({
       withCloseButton={false}
       closeOnClickOutside={false}
       closeOnEscape={false}
-      title={
-        <Group gap="xs">
-          <ThemeIcon color="teal" variant="light" size="lg" radius="md">
-            <DoorOpen size={20} />
-          </ThemeIcon>
-          <div>
-            <Text fw={700} size="sm">
-              Ouverture de Session de Caisse
-            </Text>
-            <Text size="xs" c="dimmed">
-              Point de vente : <strong>{branchName}</strong>
-            </Text>
-          </div>
-        </Group>
-      }
-      size="md"
-      radius="lg"
+      size={400}
+      radius="md"
       centered
+      padding={20}
+      overlayProps={{ backgroundOpacity: 0.42, blur: 2 }}
+      styles={{
+        content: {
+          backgroundColor: "var(--card)",
+          border: "1px solid var(--border)",
+          boxShadow: "var(--shadow-lg)",
+        },
+        body: { backgroundColor: "var(--card)", padding: 20 },
+      }}
     >
-      <Stack gap="md">
-        <Alert icon={<Info size={16} />} color="blue" variant="light" radius="md">
-          Veuillez déclarer le <strong>fond de caisse initial</strong> présent dans le tiroir-caisse
-          pour débuter la journée de vente.
-        </Alert>
+      <div className="space-y-4">
+        <div className="space-y-0.5">
+          <h2 className="text-[15px] font-semibold tracking-tight text-slate-900">
+            Ouverture de caisse
+          </h2>
+          <p className="text-[12px] text-slate-500">{branchName}</p>
+        </div>
 
         {errorMsg && (
-          <Alert icon={<ShieldAlert size={16} />} color="red" variant="filled" radius="md">
+          <Alert
+            icon={<AlertCircle size={14} />}
+            color="red"
+            variant="light"
+            radius="sm"
+            p="xs"
+            styles={{ message: { fontSize: 12 } }}
+          >
             {errorMsg}
           </Alert>
         )}
 
-        {/* Raccourcis Rapides de Fond de Caisse */}
-        <div>
-          <Text size="xs" fw={600} mb={6} c="dimmed">
-            Montants prédéfinis courants :
-          </Text>
-          <Group gap="xs">
-            {[200, 300, 500, 1000].map((amt) => (
-              <Button
-                key={amt}
-                size="xs"
-                variant={!showDenominations && Number(fondDirect) === amt ? "filled" : "light"}
-                color="teal"
-                onClick={() => handleQuickPreset(amt)}
-              >
-                {amt} DH
-              </Button>
-            ))}
-            <Button
-              size="xs"
-              variant={showDenominations ? "filled" : "subtle"}
-              color="indigo"
-              leftSection={<Calculator size={14} />}
-              onClick={() => setShowDenominations(!showDenominations)}
+        <div className="space-y-2.5">
+          <NumberInput
+            label="Fond de caisse initial"
+            value={showDenominations ? totalDenominations : fondDirect}
+            onChange={setFondDirect}
+            disabled={showDenominations}
+            min={0}
+            step={50}
+            size="sm"
+            radius="sm"
+            suffix=" DH"
+            thousandSeparator=" "
+            decimalScale={2}
+            styles={{
+              label: { fontSize: 12, fontWeight: 500, color: "#334155", marginBottom: 6 },
+              input: {
+                height: 40,
+                fontSize: 15,
+                fontWeight: 600,
+                fontVariantNumeric: "tabular-nums",
+                color: "#0f172a",
+              },
+            }}
+          />
+
+          <div className="flex items-center gap-1.5">
+            {[200, 300, 500, 1000].map((amt) => {
+              const active = !showDenominations && Number(fondDirect) === amt;
+              return (
+                <button
+                  key={amt}
+                  type="button"
+                  onClick={() => handleQuickPreset(amt)}
+                  className={`h-7 flex-1 rounded-md border text-[12px] font-medium tabular-nums transition-colors ${
+                    active
+                      ? "border-slate-900 bg-slate-900 text-white"
+                      : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                  }`}
+                >
+                  {amt === 1000 ? "1 000" : amt}
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              onClick={() => setShowDenominations((v) => !v)}
+              className={`inline-flex h-7 items-center gap-1 rounded-md border px-2.5 text-[12px] font-medium transition-colors whitespace-nowrap ${
+                showDenominations
+                  ? "border-slate-900 bg-slate-900 text-white"
+                  : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+              }`}
+              title="Comptage par billets et pièces"
             >
-              Comptage détaillé
-            </Button>
-          </Group>
+              <Calculator size={12} />
+              Détail
+            </button>
+          </div>
         </div>
 
-        {!showDenominations ? (
-          <div>
-            <NumberInput
-              label="Montant Total du Fond de Caisse (DH)"
-              description="Saisissez la valeur totale des espèces au démarrage"
-              value={fondDirect}
-              onChange={setFondDirect}
-              min={0}
-              step={50}
-              size="md"
-              radius="md"
-              prefix="DH "
-              styles={{
-                input: { fontSize: "1.2rem", fontWeight: 700, color: "#0f172a" },
-              }}
-            />
-          </div>
-        ) : (
-          /* Décompte tactile détaillé par coupures */
-          <Paper p="sm" radius="md" withBorder bg="gray.0">
-            <Stack gap="xs">
-              <Group justify="space-between">
-                <Text size="xs" fw={700} c="dark.7">
-                  Décompte des Billets & Pièces
-                </Text>
-                <Badge size="md" color="teal" variant="filled">
-                  Total : {formatNumber(totalDenominations)} DH
-                </Badge>
-              </Group>
-
-              <SimpleGrid cols={2} spacing="xs">
-                <NumberInput
-                  size="xs"
-                  label="Billets 200 DH"
-                  value={denominations.billets200 || 0}
-                  min={0}
-                  onChange={(v) =>
-                    setDenominations((prev) => ({ ...prev, billets200: Number(v) || 0 }))
-                  }
-                />
-                <NumberInput
-                  size="xs"
-                  label="Billets 100 DH"
-                  value={denominations.billets100 || 0}
-                  min={0}
-                  onChange={(v) =>
-                    setDenominations((prev) => ({ ...prev, billets100: Number(v) || 0 }))
-                  }
-                />
-                <NumberInput
-                  size="xs"
-                  label="Billets 50 DH"
-                  value={denominations.billets50 || 0}
-                  min={0}
-                  onChange={(v) =>
-                    setDenominations((prev) => ({ ...prev, billets50: Number(v) || 0 }))
-                  }
-                />
-                <NumberInput
-                  size="xs"
-                  label="Billets 20 DH"
-                  value={denominations.billets20 || 0}
-                  min={0}
-                  onChange={(v) =>
-                    setDenominations((prev) => ({ ...prev, billets20: Number(v) || 0 }))
-                  }
-                />
-                <NumberInput
-                  size="xs"
-                  label="Pièces 10 DH"
-                  value={denominations.pieces10 || 0}
-                  min={0}
-                  onChange={(v) =>
-                    setDenominations((prev) => ({ ...prev, pieces10: Number(v) || 0 }))
-                  }
-                />
-                <NumberInput
-                  size="xs"
-                  label="Pièces 5 DH"
-                  value={denominations.pieces5 || 0}
-                  min={0}
-                  onChange={(v) =>
-                    setDenominations((prev) => ({ ...prev, pieces5: Number(v) || 0 }))
-                  }
-                />
-                <NumberInput
-                  size="xs"
-                  label="Pièces 1 & 2 DH"
-                  value={(denominations.pieces1 || 0) + (denominations.pieces2 || 0) * 2}
-                  min={0}
-                  onChange={(v) =>
-                    setDenominations((prev) => ({ ...prev, pieces1: Number(v) || 0, pieces2: 0 }))
-                  }
-                />
-                <NumberInput
-                  size="xs"
-                  label="Autre monnaie"
-                  value={denominations.autre || 0}
-                  min={0}
-                  onChange={(v) =>
-                    setDenominations((prev) => ({ ...prev, autre: Number(v) || 0 }))
-                  }
-                />
-              </SimpleGrid>
-            </Stack>
-          </Paper>
-        )}
-
-        <Paper p="md" radius="md" bg="teal.0" withBorder>
-          <Group justify="space-between" align="center">
-            <div>
-              <Text size="xs" c="teal.9" fw={600}>
-                Fond Initial Enregistré :
-              </Text>
-              <Text size="xl" fw={900} c="teal.9">
-                {formatNumber(finalFondInitial)} DH
-              </Text>
+        <Collapse in={showDenominations}>
+          <div className="rounded-md border border-slate-200 bg-slate-50/70 p-3 space-y-2.5">
+            <div className="flex items-center justify-between text-[11px] font-medium text-slate-600">
+              <span>Billets &amp; pièces</span>
+              <span className="tabular-nums font-semibold text-slate-900">
+                {formatNumber(totalDenominations)} DH
+              </span>
             </div>
-            <ThemeIcon color="teal" size={44} radius="xl" variant="filled">
-              <Banknote size={24} />
-            </ThemeIcon>
-          </Group>
-        </Paper>
+            <div className="grid grid-cols-2 gap-2">
+              <NumberInput
+                size="xs"
+                label="200 DH"
+                value={denominations.billets200 || 0}
+                min={0}
+                onChange={(v) =>
+                  setDenominations((prev) => ({ ...prev, billets200: Number(v) || 0 }))
+                }
+              />
+              <NumberInput
+                size="xs"
+                label="100 DH"
+                value={denominations.billets100 || 0}
+                min={0}
+                onChange={(v) =>
+                  setDenominations((prev) => ({ ...prev, billets100: Number(v) || 0 }))
+                }
+              />
+              <NumberInput
+                size="xs"
+                label="50 DH"
+                value={denominations.billets50 || 0}
+                min={0}
+                onChange={(v) =>
+                  setDenominations((prev) => ({ ...prev, billets50: Number(v) || 0 }))
+                }
+              />
+              <NumberInput
+                size="xs"
+                label="20 DH"
+                value={denominations.billets20 || 0}
+                min={0}
+                onChange={(v) =>
+                  setDenominations((prev) => ({ ...prev, billets20: Number(v) || 0 }))
+                }
+              />
+              <NumberInput
+                size="xs"
+                label="10 DH"
+                value={denominations.pieces10 || 0}
+                min={0}
+                onChange={(v) =>
+                  setDenominations((prev) => ({ ...prev, pieces10: Number(v) || 0 }))
+                }
+              />
+              <NumberInput
+                size="xs"
+                label="5 DH"
+                value={denominations.pieces5 || 0}
+                min={0}
+                onChange={(v) =>
+                  setDenominations((prev) => ({ ...prev, pieces5: Number(v) || 0 }))
+                }
+              />
+              <NumberInput
+                size="xs"
+                label="1 & 2 DH"
+                value={(denominations.pieces1 || 0) + (denominations.pieces2 || 0) * 2}
+                min={0}
+                onChange={(v) =>
+                  setDenominations((prev) => ({ ...prev, pieces1: Number(v) || 0, pieces2: 0 }))
+                }
+              />
+              <NumberInput
+                size="xs"
+                label="Autre"
+                value={denominations.autre || 0}
+                min={0}
+                onChange={(v) =>
+                  setDenominations((prev) => ({ ...prev, autre: Number(v) || 0 }))
+                }
+              />
+            </div>
+          </div>
+        </Collapse>
 
-        <Button
-          fullWidth
-          size="lg"
-          radius="md"
-          color="teal"
-          leftSection={<DoorOpen size={20} />}
-          loading={isSubmitting}
+        <button
+          type="button"
+          disabled={isSubmitting}
           onClick={handleSubmit}
+          className="h-9 w-full rounded-md bg-slate-900 text-[13px] font-medium text-white transition-colors hover:bg-slate-800 disabled:opacity-60 tabular-nums"
         >
-          Valider & Ouvrir la Caisse
-        </Button>
-      </Stack>
+          {isSubmitting
+            ? "Ouverture..."
+            : `Ouvrir la caisse · ${formatNumber(finalFondInitial)} DH`}
+        </button>
+      </div>
     </Modal>
   );
 }

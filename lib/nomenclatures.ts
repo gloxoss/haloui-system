@@ -260,7 +260,7 @@ export function listKits(companyId: number = 1, branchId?: number): Nomenclature
 /**
  * Récupère les KPIs globaux des nomenclatures & fabrications.
  */
-export function getNomenclaturesKPIs(companyId: number = 1): NomenclaturesKPIs {
+export function getNomenclaturesKPIs(companyId: number = 1, branchId?: number): NomenclaturesKPIs {
   const db = getDb();
 
   const totalKits = (
@@ -289,16 +289,27 @@ export function getNomenclaturesKPIs(companyId: number = 1): NomenclaturesKPIs {
       .get(companyId) as any
   )?.count || 0;
 
-  const valeurStockKitsHT = (
-    db
-      .prepare(
-        `SELECT COALESCE(SUM(p.prix_ht * sd.quantite), 0) AS total
-         FROM produits p
-         JOIN stock_depots sd ON sd.produit_id = p.id
-         WHERE p.company_id = ? AND p.nature_produit = 'kit'`
-      )
-      .get(companyId) as any
-  )?.total || 0;
+  const valeurStockKitsHT = branchId
+    ? ((
+        db
+          .prepare(
+            `SELECT COALESCE(SUM(p.prix_ht * sd.quantite), 0) AS total
+             FROM produits p
+             JOIN stock_depots sd ON sd.produit_id = p.id
+             WHERE p.company_id = ? AND p.nature_produit = 'kit' AND sd.branch_id = ?`
+          )
+          .get(companyId, branchId) as any
+      )?.total || 0)
+    : ((
+        db
+          .prepare(
+            `SELECT COALESCE(SUM(p.prix_ht * sd.quantite), 0) AS total
+             FROM produits p
+             JOIN stock_depots sd ON sd.produit_id = p.id
+             WHERE p.company_id = ? AND p.nature_produit = 'kit'`
+          )
+          .get(companyId) as any
+      )?.total || 0);
 
   return {
     totalKits,

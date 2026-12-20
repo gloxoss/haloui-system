@@ -351,39 +351,39 @@ export function PaieManager({
                   ) : (
                     filteredBulletins.map((b) => (
                       <Table.Tr key={b.id}>
-                        <Table.Td className="font-mono text-xs font-bold text-neutral-600 dark:text-neutral-400">
+                        <Table.Td className="font-mono text-xs font-bold text-neutral-600 whitespace-nowrap">
                           {b.numero_bulletin}
                         </Table.Td>
-                        <Table.Td className="font-semibold">
+                        <Table.Td className="font-semibold whitespace-nowrap">
                           {b.employe_prenom} {b.employe_nom}
                         </Table.Td>
-                        <Table.Td className="font-mono">{formatCurrency(b.salaire_base)}</Table.Td>
-                        <Table.Td>
+                        <Table.Td className="font-mono whitespace-nowrap">{formatCurrency(b.salaire_base)}</Table.Td>
+                        <Table.Td className="whitespace-nowrap">
                           {b.heures_sup > 0 ? (
-                            <Badge color="orange" variant="light" size="sm">
+                            <Badge color="orange" variant="light" size="sm" styles={{ root: { maxWidth: "none", overflow: "visible" } }}>
                               +{b.heures_sup}h ({formatCurrency(b.montant_heures_sup)})
                             </Badge>
                           ) : (
                             <Text size="xs" c="dimmed">0h</Text>
                           )}
                         </Table.Td>
-                        <Table.Td className="font-mono font-medium">{formatCurrency(b.salaire_brut)}</Table.Td>
-                        <Table.Td className="font-mono text-xs text-red-500">
+                        <Table.Td className="font-mono font-medium whitespace-nowrap">{formatCurrency(b.salaire_brut)}</Table.Td>
+                        <Table.Td className="font-mono text-xs text-red-600 whitespace-nowrap">
                           -{formatCurrency(b.retenue_cnss + b.retenue_amo)}
                         </Table.Td>
-                        <Table.Td>
+                        <Table.Td className="whitespace-nowrap">
                           {b.retenue_prets_avances > 0 ? (
-                            <Badge color="red" variant="filled" size="sm">
+                            <Badge color="red" variant="filled" size="sm" styles={{ root: { maxWidth: "none", overflow: "visible" } }}>
                               -{formatCurrency(b.retenue_prets_avances)}
                             </Badge>
                           ) : (
                             <Text size="xs" c="dimmed">-</Text>
                           )}
                         </Table.Td>
-                        <Table.Td className="font-mono font-black text-teal-600 dark:text-teal-400">
+                        <Table.Td className="font-mono font-black text-teal-700 whitespace-nowrap">
                           {formatCurrency(b.salaire_net)}
                         </Table.Td>
-                        <Table.Td>
+                        <Table.Td className="whitespace-nowrap">
                           <Badge
                             color={
                               b.statut === "paye"
@@ -392,6 +392,7 @@ export function PaieManager({
                                 ? "blue"
                                 : "yellow"
                             }
+                            styles={{ root: { maxWidth: "none", overflow: "visible" } }}
                           >
                             {b.statut === "paye"
                               ? "Payé"
