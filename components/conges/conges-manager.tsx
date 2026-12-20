@@ -37,6 +37,8 @@ import {
   XCircle,
 } from "lucide-react";
 
+import { KpiTile } from "@/components/app-ui/kpi-tile";
+import { PageHeading } from "@/components/page-heading";
 import {
   creerDemandeCongeAction,
   validerDemandeCongeAction,
@@ -199,97 +201,56 @@ export function CongesManager({
   };
 
   return (
-    <Stack gap="lg">
-      <Group justify="space-between" align="center" wrap="wrap">
-        <div>
-          <Title order={2} className="tracking-tight">
-            Gestion des Congés & Absences
-          </Title>
-          <Text c="dimmed" size="sm">
-            Circuit hiérarchique de validation des absences et suivi du solde légal de congés payés
-          </Text>
-        </div>
-        <Group>
+    <div className="space-y-4">
+      <PageHeading
+        title="Congés & Absences"
+        description="Validation des demandes et suivi du solde légal de congés payés."
+        actions={
           <Button
-            leftSection={<Plus size={16} />}
-            color="indigo"
+            leftSection={<Plus size={15} />}
+            color="brand"
+            size="sm"
+            radius="sm"
             onClick={() => setModalOpen(true)}
           >
             Nouvelle demande
           </Button>
-        </Group>
-      </Group>
+        }
+      />
 
       {/* KPI Stats */}
-      <SimpleGrid cols={{ base: 2, sm: 4 }}>
-        <Card withBorder radius="md" p="md" className="bg-amber-500/5 border-amber-500/20">
-          <Group justify="space-between">
-            <Text size="xs" fw={700} c="dimmed">
-              En Attente de Validation
-            </Text>
-            <Clock size={18} className="text-amber-500" />
-          </Group>
-          <Title order={2} mt="xs" c="amber">
-            {demandes.filter((d) => d.statut === "en_attente").length}
-          </Title>
-          <Text size="xs" c="dimmed">
-            Demandes à traiter
-          </Text>
-        </Card>
-
-        <Card withBorder radius="md" p="md" className="bg-teal-500/5 border-teal-500/20">
-          <Group justify="space-between">
-            <Text size="xs" fw={700} c="dimmed">
-              Congés Validés
-            </Text>
-            <CheckCircle2 size={18} className="text-teal-500" />
-          </Group>
-          <Title order={2} mt="xs" c="teal">
-            {demandes.filter((d) => d.statut === "approuve").length}
-          </Title>
-          <Text size="xs" c="dimmed">
-            Approbations accordées
-          </Text>
-        </Card>
-
-        <Card withBorder radius="md" p="md" className="bg-indigo-500/5 border-indigo-500/20">
-          <Group justify="space-between">
-            <Text size="xs" fw={700} c="dimmed">
-              Jours Posés (Total)
-            </Text>
-            <CalendarDays size={18} className="text-indigo-500" />
-          </Group>
-          <Title order={2} mt="xs">
-            {demandes
-              .filter((d) => d.statut === "approuve")
-              .reduce((acc, d) => acc + d.nb_jours, 0)}{" "}
-            j
-          </Title>
-          <Text size="xs" c="dimmed">
-            Cumul collaborateurs
-          </Text>
-        </Card>
-
-        <Card withBorder radius="md" p="md" className="bg-blue-500/5 border-blue-500/20">
-          <Group justify="space-between">
-            <Text size="xs" fw={700} c="dimmed">
-              Solde Moyen Restant
-            </Text>
-            <UserCheck size={18} className="text-blue-500" />
-          </Group>
-          <Title order={2} mt="xs" c="blue">
-            {soldes.length > 0
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <KpiTile
+          variant="featured"
+          label="En attente"
+          value={`${demandes.filter((d) => d.statut === "en_attente").length}`}
+          meta="Demandes à traiter"
+        />
+        <KpiTile
+          label="Congés validés"
+          value={`${demandes.filter((d) => d.statut === "approuve").length}`}
+          meta="Approbations accordées"
+        />
+        <KpiTile
+          label="Jours posés"
+          value={`${demandes
+            .filter((d) => d.statut === "approuve")
+            .reduce((acc, d) => acc + d.nb_jours, 0)} j`}
+          meta="Cumul collaborateurs"
+        />
+        <KpiTile
+          label="Solde moyen"
+          value={
+            soldes.length > 0
               ? `${Math.round((soldes.reduce((acc, s) => acc + s.solde_restant, 0) / soldes.length) * 10) / 10} j`
-              : "18.0 j"}
-          </Title>
-          <Text size="xs" c="dimmed">
-            Droit annuel : 18 jours/salarié
-          </Text>
-        </Card>
-      </SimpleGrid>
+              : "18.0 j"
+          }
+          meta="Droit annuel : 18 jours / salarié"
+        />
+      </div>
 
       {/* Tabs */}
-      <Card withBorder radius="md" padding="md">
+      <section className="haloui-card motion-enter overflow-hidden p-4 sm:p-5">
         <Tabs value={activeTab} onChange={setActiveTab}>
           <Tabs.List mb="md">
             <Tabs.Tab value="demandes" leftSection={<CalendarCheck size={16} />}>
@@ -475,7 +436,7 @@ export function CongesManager({
             </Stack>
           </Tabs.Panel>
         </Tabs>
-      </Card>
+      </section>
 
       {/* Modal Nouvelle Demande */}
       <Modal
@@ -604,6 +565,6 @@ export function CongesManager({
           </Group>
         </Stack>
       </Modal>
-    </Stack>
+    </div>
   );
 }

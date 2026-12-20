@@ -32,6 +32,8 @@ import {
   X,
 } from "lucide-react";
 
+import { KpiTile } from "@/components/app-ui/kpi-tile";
+import { PageHeading } from "@/components/page-heading";
 import {
   envoyerNotificationMessageAction,
   updateMessagerieConfigAction,
@@ -164,100 +166,54 @@ export function MessagerieHub({ config: initialConfig, logs: initialLogs, client
   };
 
   return (
-    <Stack gap="lg">
-      <Group justify="space-between" align="center" wrap="wrap">
-        <div>
-          <Title order={2} className="tracking-tight">
-            Messagerie Intégrée & WhatsApp Business
-          </Title>
-          <Text c="dimmed" size="sm">
-            Notifications automatisées de commandes, confirmations de livraison et envoi de factures
-          </Text>
-        </div>
-        <Group>
+    <div className="space-y-4">
+      <PageHeading
+        title="Messagerie & WhatsApp"
+        description="Notifications de commandes, livraisons et envoi de factures."
+        actions={
           <Button
-            leftSection={<Send size={16} />}
-            color="teal"
+            leftSection={<Send size={15} />}
+            color="brand"
+            size="sm"
+            radius="sm"
             onClick={() => setModalOpen(true)}
           >
             Nouveau message
           </Button>
-        </Group>
-      </Group>
+        }
+      />
 
       {/* KPI Cards */}
-      <Grid>
-        <Grid.Col span={{ base: 12, sm: 6, md: 3 }}>
-          <Card padding="md" radius="md" withBorder className="bg-emerald-500/5 border-emerald-500/20">
-            <Group justify="space-between">
-              <Text size="xs" fw={700} c="dimmed" tt="uppercase">
-                WhatsApp Business
-              </Text>
-              <Badge color={config.whatsapp_actif ? "teal" : "gray"}>
-                {config.whatsapp_actif ? "Connecté" : "Désactivé"}
-              </Badge>
-            </Group>
-            <Title order={3} mt="xs">
-              {logs.filter((l) => l.canal === "whatsapp").length} envois
-            </Title>
-            <Text size="xs" c="dimmed" mt={4}>
-              Direct Cloud API & liens wa.me
-            </Text>
-          </Card>
-        </Grid.Col>
-
-        <Grid.Col span={{ base: 12, sm: 6, md: 3 }}>
-          <Card padding="md" radius="md" withBorder className="bg-blue-500/5 border-blue-500/20">
-            <Group justify="space-between">
-              <Text size="xs" fw={700} c="dimmed" tt="uppercase">
-                Passerelle SMS
-              </Text>
-              <Badge color={config.sms_actif ? "blue" : "gray"}>
-                {config.sms_actif ? "Actif" : "Inactif"}
-              </Badge>
-            </Group>
-            <Title order={3} mt="xs">
-              {logs.filter((l) => l.canal === "sms").length} SMS
-            </Title>
-            <Text size="xs" c="dimmed" mt={4}>
-              Expéditeur : {config.sms_sender_id || "HALOUI"}
-            </Text>
-          </Card>
-        </Grid.Col>
-
-        <Grid.Col span={{ base: 12, sm: 6, md: 3 }}>
-          <Card padding="md" radius="md" withBorder className="bg-violet-500/5 border-violet-500/20">
-            <Text size="xs" fw={700} c="dimmed" tt="uppercase">
-              Taux de Délivrabilité
-            </Text>
-            <Title order={3} mt="xs">
-              {logs.length > 0
-                ? `${Math.round((logs.filter((l) => l.statut !== "echec").length / logs.length) * 100)} %`
-                : "100 %"}
-            </Title>
-            <Text size="xs" c="dimmed" mt={4}>
-              {logs.filter((l) => l.statut === "echec").length} échecs constatés
-            </Text>
-          </Card>
-        </Grid.Col>
-
-        <Grid.Col span={{ base: 12, sm: 6, md: 3 }}>
-          <Card padding="md" radius="md" withBorder className="bg-amber-500/5 border-amber-500/20">
-            <Text size="xs" fw={700} c="dimmed" tt="uppercase">
-              Automatisations
-            </Text>
-            <Title order={3} mt="xs">
-              {[config.auto_notify_commande, config.auto_notify_livraison, config.auto_notify_facture].filter(Boolean).length} / 3
-            </Title>
-            <Text size="xs" c="dimmed" mt={4}>
-              Commandes, BL et Factures
-            </Text>
-          </Card>
-        </Grid.Col>
-      </Grid>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <KpiTile
+          variant="featured"
+          label="WhatsApp Business"
+          value={`${logs.filter((l) => l.canal === "whatsapp").length} envois`}
+          meta={config.whatsapp_actif ? "Connecté · Cloud API & wa.me" : "Désactivé"}
+        />
+        <KpiTile
+          label="Passerelle SMS"
+          value={`${logs.filter((l) => l.canal === "sms").length} SMS`}
+          meta={`${config.sms_actif ? "Actif" : "Inactif"} · ${config.sms_sender_id || "HALOUI"}`}
+        />
+        <KpiTile
+          label="Délivrabilité"
+          value={
+            logs.length > 0
+              ? `${Math.round((logs.filter((l) => l.statut !== "echec").length / logs.length) * 100)} %`
+              : "100 %"
+          }
+          meta={`${logs.filter((l) => l.statut === "echec").length} échec(s)`}
+        />
+        <KpiTile
+          label="Automatisations"
+          value={`${[config.auto_notify_commande, config.auto_notify_livraison, config.auto_notify_facture].filter(Boolean).length} / 3`}
+          meta="Commandes, BL et Factures"
+        />
+      </div>
 
       {/* Tabs */}
-      <Card withBorder radius="md" padding="md">
+      <section className="haloui-card motion-enter overflow-hidden p-4 sm:p-5">
         <Tabs value={activeTab} onChange={setActiveTab}>
           <Tabs.List mb="md">
             <Tabs.Tab value="logs" leftSection={<MessageSquare size={16} />}>
@@ -565,7 +521,7 @@ export function MessagerieHub({ config: initialConfig, logs: initialLogs, client
             </Stack>
           </Tabs.Panel>
         </Tabs>
-      </Card>
+      </section>
 
       {/* Modal Envoi Message Direct */}
       <Modal
@@ -668,6 +624,6 @@ export function MessagerieHub({ config: initialConfig, logs: initialLogs, client
           </Group>
         </Stack>
       </Modal>
-    </Stack>
+    </div>
   );
 }

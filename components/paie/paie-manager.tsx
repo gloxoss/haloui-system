@@ -42,6 +42,8 @@ import {
   Wallet,
 } from "lucide-react";
 
+import { KpiTile } from "@/components/app-ui/kpi-tile";
+import { PageHeading } from "@/components/page-heading";
 import {
   changerStatutBulletinAction,
   creerPretAvanceAction,
@@ -198,101 +200,62 @@ export function PaieManager({
   }, [prets]);
 
   return (
-    <Stack gap="lg">
-      <Group justify="space-between" align="center" wrap="wrap">
-        <div>
-          <Title order={2} className="tracking-tight">
-            Paie, Prêts & Amortissements Mensuels
-          </Title>
-          <Text c="dimmed" size="sm">
-            Génération des fiches de paie avec décompte automatique des heures sup et retenues de prêts
-          </Text>
-        </div>
-        <Group>
-          <Button
-            leftSection={<HandCoins size={16} />}
-            variant="light"
-            color="indigo"
-            onClick={() => setPretModalOpen(true)}
-          >
-            Accorder un prêt / avance
-          </Button>
-          <Button
-            leftSection={<Receipt size={16} />}
-            color="teal"
-            loading={isPending}
-            onClick={handleGenererBulletins}
-          >
-            Calculer les bulletins ({selectedMonth})
-          </Button>
-        </Group>
-      </Group>
+    <div className="space-y-4">
+      <PageHeading
+        title="Paie & Prêts"
+        description="Bulletins mensuels, heures sup. et amortissement automatique des prêts."
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              leftSection={<HandCoins size={15} />}
+              variant="default"
+              size="sm"
+              radius="sm"
+              onClick={() => setPretModalOpen(true)}
+            >
+              Prêt / avance
+            </Button>
+            <Button
+              leftSection={<Receipt size={15} />}
+              color="brand"
+              size="sm"
+              radius="sm"
+              loading={isPending}
+              onClick={handleGenererBulletins}
+            >
+              Calculer ({selectedMonth})
+            </Button>
+          </div>
+        }
+      />
 
       {/* KPI Cards */}
-      <SimpleGrid cols={{ base: 2, sm: 4 }}>
-        <Card withBorder radius="md" p="md" className="bg-teal-500/5 border-teal-500/20">
-          <Group justify="space-between">
-            <Text size="xs" fw={700} c="dimmed">
-              Masse Salariale Nette
-            </Text>
-            <Wallet size={18} className="text-teal-500" />
-          </Group>
-          <Title order={2} mt="xs" c="teal">
-            {formatCurrency(totalMasseSalariale)}
-          </Title>
-          <Text size="xs" c="dimmed">
-            {filteredBulletins.length} salariés sur {selectedMonth}
-          </Text>
-        </Card>
-
-        <Card withBorder radius="md" p="md" className="bg-orange-500/5 border-orange-500/20">
-          <Group justify="space-between">
-            <Text size="xs" fw={700} c="dimmed">
-              Retenues Prêts & Avances
-            </Text>
-            <HandCoins size={18} className="text-orange-500" />
-          </Group>
-          <Title order={2} mt="xs" c="orange">
-            {formatCurrency(totalPrelevementsPrets)}
-          </Title>
-          <Text size="xs" c="dimmed">
-            Amorti automatiquement
-          </Text>
-        </Card>
-
-        <Card withBorder radius="md" p="md" className="bg-indigo-500/5 border-indigo-500/20">
-          <Group justify="space-between">
-            <Text size="xs" fw={700} c="dimmed">
-              Heures Supplémentaires
-            </Text>
-            <Clock size={18} className="text-indigo-500" />
-          </Group>
-          <Title order={2} mt="xs" c="indigo">
-            {Math.round(totalHeuresSup * 10) / 10} h
-          </Title>
-          <Text size="xs" c="dimmed">
-            Importées de la pointeuse
-          </Text>
-        </Card>
-
-        <Card withBorder radius="md" p="md" className="bg-blue-500/5 border-blue-500/20">
-          <Group justify="space-between">
-            <Text size="xs" fw={700} c="dimmed">
-              Encours Total des Prêts
-            </Text>
-            <CreditCard size={18} className="text-blue-500" />
-          </Group>
-          <Title order={2} mt="xs" c="blue">
-            {formatCurrency(totalEncoursPrets)}
-          </Title>
-          <Text size="xs" c="dimmed">
-            {prets.filter((p) => p.statut === "actif").length} prêts en cours
-          </Text>
-        </Card>
-      </SimpleGrid>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <KpiTile
+          variant="featured"
+          label="Masse salariale nette"
+          value={formatCurrency(totalMasseSalariale)}
+          meta={`${filteredBulletins.length} salarié(s) · ${selectedMonth}`}
+        />
+        <KpiTile
+          label="Retenues prêts"
+          value={formatCurrency(totalPrelevementsPrets)}
+          meta="Amorti automatiquement"
+        />
+        <KpiTile
+          label="Heures sup."
+          value={`${Math.round(totalHeuresSup * 10) / 10} h`}
+          meta="Importées de la pointeuse"
+        />
+        <KpiTile
+          label="Encours prêts"
+          value={formatCurrency(totalEncoursPrets)}
+          meta={`${prets.filter((p) => p.statut === "actif").length} prêt(s) en cours`}
+        />
+      </div>
 
       {/* Tabs */}
-      <Card withBorder radius="md" padding="md">
+      <section className="haloui-card motion-enter overflow-hidden p-4 sm:p-5">
         <Tabs value={activeTab} onChange={setActiveTab}>
           <Tabs.List mb="md">
             <Tabs.Tab value="bulletins" leftSection={<FileText size={16} />}>
@@ -525,7 +488,7 @@ export function PaieManager({
             </Stack>
           </Tabs.Panel>
         </Tabs>
-      </Card>
+      </section>
 
       {/* Drawer Échéancier */}
       <Drawer
@@ -846,6 +809,6 @@ export function PaieManager({
           </Stack>
         )}
       </Modal>
-    </Stack>
+    </div>
   );
 }

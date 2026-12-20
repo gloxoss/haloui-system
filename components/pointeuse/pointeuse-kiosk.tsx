@@ -33,6 +33,7 @@ import {
   Users,
 } from "lucide-react";
 
+import { KpiTile } from "@/components/app-ui/kpi-tile";
 import { pointerHeureAction } from "@/app/actions";
 import { type EmployeeRecord, type PointageRecord, type PointageStatsJournalieres } from "@/lib/types";
 
@@ -169,67 +170,29 @@ export function PointeuseKiosk({
       </Card>
 
       {/* KPI Stats Journée */}
-      <SimpleGrid cols={{ base: 2, sm: 4 }}>
-        <Card withBorder radius="md" p="md">
-          <Group justify="space-between">
-            <Text size="xs" fw={700} c="dimmed">
-              Actuellement Présents
-            </Text>
-            <UserCheck size={18} className="text-teal-500" />
-          </Group>
-          <Title order={2} mt="xs" c="teal">
-            {pointages.filter((p) => p.statut === "en_cours").length}
-          </Title>
-          <Text size="xs" c="dimmed">
-            sur {employes.length} collaborateurs
-          </Text>
-        </Card>
-
-        <Card withBorder radius="md" p="md">
-          <Group justify="space-between">
-            <Text size="xs" fw={700} c="dimmed">
-              Journées Clôturées
-            </Text>
-            <LogOut size={18} className="text-blue-500" />
-          </Group>
-          <Title order={2} mt="xs" c="blue">
-            {pointages.filter((p) => p.statut === "valide").length}
-          </Title>
-          <Text size="xs" c="dimmed">
-            Pointages complets
-          </Text>
-        </Card>
-
-        <Card withBorder radius="md" p="md">
-          <Group justify="space-between">
-            <Text size="xs" fw={700} c="dimmed">
-              Total Heures Aujourd'hui
-            </Text>
-            <Clock size={18} className="text-indigo-500" />
-          </Group>
-          <Title order={2} mt="xs">
-            {Math.round(pointages.reduce((acc, p) => acc + (p.total_heures || 0), 0) * 10) / 10} h
-          </Title>
-          <Text size="xs" c="dimmed">
-            Cumul de présence
-          </Text>
-        </Card>
-
-        <Card withBorder radius="md" p="md">
-          <Group justify="space-between">
-            <Text size="xs" fw={700} c="dimmed">
-              Heures Supplémentaires
-            </Text>
-            <Badge color="orange">Majorées 125%</Badge>
-          </Group>
-          <Title order={2} mt="xs" c="orange">
-            {Math.round(pointages.reduce((acc, p) => acc + (p.heures_sup || 0), 0) * 10) / 10} h
-          </Title>
-          <Text size="xs" c="dimmed">
-            Au-delà de 8h/jour
-          </Text>
-        </Card>
-      </SimpleGrid>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <KpiTile
+          variant="featured"
+          label="Présents"
+          value={`${pointages.filter((p) => p.statut === "en_cours").length}`}
+          meta={`sur ${employes.length} collaborateurs`}
+        />
+        <KpiTile
+          label="Journées clôturées"
+          value={`${pointages.filter((p) => p.statut === "valide").length}`}
+          meta="Pointages complets"
+        />
+        <KpiTile
+          label="Heures du jour"
+          value={`${Math.round(pointages.reduce((acc, p) => acc + (p.total_heures || 0), 0) * 10) / 10} h`}
+          meta="Cumul de présence"
+        />
+        <KpiTile
+          label="Heures sup."
+          value={`${Math.round(pointages.reduce((acc, p) => acc + (p.heures_sup || 0), 0) * 10) / 10} h`}
+          meta="Majorées 125% (> 8h/jour)"
+        />
+      </div>
 
       {/* Interface Principale de Pointage */}
       <Grid>

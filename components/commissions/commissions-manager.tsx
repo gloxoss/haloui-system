@@ -41,6 +41,7 @@ import {
   Users,
 } from "lucide-react";
 
+import { KpiTile } from "@/components/app-ui/kpi-tile";
 import { PageHeading } from "@/components/page-heading";
 import { CATEGORIES_PRODUIT } from "@/lib/constants";
 import {
@@ -205,97 +206,57 @@ export function CommissionsManager({
   return (
     <Stack gap="lg">
       <PageHeading
-        eyebrow="COMMERCIAL"
-        title="Commissionnement des Commerciaux & Vendeurs"
-        description="Définissez les taux de commission sur le chiffre d'affaires HT ou la marge brute réalisée. Générez et validez les fiches de commissions mensuelles consolidant factures et tickets de caisse."
+        title="Commissions"
+        description="Taux sur CA HT ou marge brute et fiches mensuelles consolidées."
         actions={
           <Group gap="xs">
             <Button
               variant="default"
-              leftSection={<RefreshCw className={`h-4 w-4 ${isPending ? "animate-spin" : ""}`} />}
+              size="sm"
+              radius="sm"
+              leftSection={<RefreshCw className={`h-3.5 w-3.5 ${isPending ? "animate-spin" : ""}`} />}
               onClick={refreshFiches}
             >
               Actualiser
             </Button>
             <Button
               variant="filled"
-              leftSection={<Plus className="h-4 w-4" />}
+              color="brand"
+              size="sm"
+              radius="sm"
+              leftSection={<Plus className="h-3.5 w-3.5" />}
               onClick={() => setGenModalOpen(true)}
             >
-              Générer Fiche Mensuelle
+              Générer fiche
             </Button>
           </Group>
         }
       />
 
       {/* KPI Cards */}
-      <Grid>
-        <Grid.Col span={{ base: 12, sm: 6, md: 3 }}>
-          <Paper p="md" radius="md" withBorder className="bg-card">
-            <Group justify="space-between" mb="xs">
-              <Text size="xs" c="dimmed" fw={600} tt="uppercase">
-                Commerciaux Actifs
-              </Text>
-              <ThemeIcon variant="light" color="blue" size="sm" radius="md">
-                <Users className="h-4 w-4" />
-              </ThemeIcon>
-            </Group>
-            <Text fw={700} size="xl">
-              {commerciaux.length}
-            </Text>
-          </Paper>
-        </Grid.Col>
-
-        <Grid.Col span={{ base: 12, sm: 6, md: 3 }}>
-          <Paper p="md" radius="md" withBorder className="bg-card">
-            <Group justify="space-between" mb="xs">
-              <Text size="xs" c="dimmed" fw={600} tt="uppercase">
-                Règles de Calcul
-              </Text>
-              <ThemeIcon variant="light" color="cyan" size="sm" radius="md">
-                <Percent className="h-4 w-4" />
-              </ThemeIcon>
-            </Group>
-            <Text fw={700} size="xl">
-              {regles.length}
-            </Text>
-          </Paper>
-        </Grid.Col>
-
-        <Grid.Col span={{ base: 12, sm: 6, md: 3 }}>
-          <Paper p="md" radius="md" withBorder className="bg-card">
-            <Group justify="space-between" mb="xs">
-              <Text size="xs" c="dimmed" fw={600} tt="uppercase">
-                Commissions En Attente
-              </Text>
-              <ThemeIcon variant="light" color="amber" size="sm" radius="md">
-                <Clock className="h-4 w-4 text-amber-500" />
-              </ThemeIcon>
-            </Group>
-            <Text fw={700} size="xl" className="text-amber-500">
-              {totalCommissionEnAttente.toLocaleString("fr-FR", { minimumFractionDigits: 2 })}{" "}
-              <Text span size="xs">DH</Text>
-            </Text>
-          </Paper>
-        </Grid.Col>
-
-        <Grid.Col span={{ base: 12, sm: 6, md: 3 }}>
-          <Paper p="md" radius="md" withBorder className="bg-card border-primary/30">
-            <Group justify="space-between" mb="xs">
-              <Text size="xs" c="primary" fw={700} tt="uppercase">
-                Commissions Payées
-              </Text>
-              <ThemeIcon variant="filled" color="emerald" size="sm" radius="md">
-                <Banknote className="h-4 w-4" />
-              </ThemeIcon>
-            </Group>
-            <Text fw={800} size="xl" className="text-emerald-500">
-              {totalCommissionPayee.toLocaleString("fr-FR", { minimumFractionDigits: 2 })}{" "}
-              <Text span size="xs">DH</Text>
-            </Text>
-          </Paper>
-        </Grid.Col>
-      </Grid>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <KpiTile
+          variant="featured"
+          label="Commissions payées"
+          value={`${totalCommissionPayee.toLocaleString("fr-FR", { minimumFractionDigits: 2 })} DH`}
+          meta="Versées aux commerciaux"
+        />
+        <KpiTile
+          label="En attente"
+          value={`${totalCommissionEnAttente.toLocaleString("fr-FR", { minimumFractionDigits: 2 })} DH`}
+          meta="À valider ou régler"
+        />
+        <KpiTile
+          label="Commerciaux actifs"
+          value={`${commerciaux.length}`}
+          meta="Équipe commerciale"
+        />
+        <KpiTile
+          label="Règles de calcul"
+          value={`${regles.length}`}
+          meta="Barèmes configurés"
+        />
+      </div>
 
       {/* Tabs */}
       <Tabs value={activeTab} onChange={(v) => setActiveTab(v || "fiches")}>

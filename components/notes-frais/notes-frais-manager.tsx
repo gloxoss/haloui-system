@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { KpiTile } from "@/components/app-ui/kpi-tile";
+import { PageHeading } from "@/components/page-heading";
 import {
   type NoteFraisCategorie,
   type NoteFraisModeRemboursement,
@@ -212,84 +214,44 @@ export function NotesFraisManager({
   return (
     <div className="space-y-6" dir={isRTL ? "rtl" : "ltr"}>
       {/* Header & Primary Action */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2.5">
-            <ReceiptText className="w-7 h-7 text-primary" />
-            Notes de Frais & Frais Kilométriques
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Gestion, approbation hiérarchique et remboursement des frais professionnels selon le barème fiscal marocain (2.50 DH/km).
-          </p>
-        </div>
-        <button
-          onClick={() => setIsModalOpen(true)}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold shadow-sm hover:opacity-95 transition-all text-sm"
-        >
-          <Plus className="w-4 h-4" />
-          Nouvelle Note de Frais
-        </button>
-      </div>
+      <PageHeading
+        title="Notes de frais"
+        description="Approbation et remboursement des frais professionnels (2,50 DH/km)."
+        actions={
+          <button
+            type="button"
+            onClick={() => setIsModalOpen(true)}
+            className="motion-press inline-flex h-9 items-center gap-1.5 rounded-md bg-[var(--accent)] px-3.5 text-[13px] font-medium text-[var(--accent-foreground)] hover:opacity-95"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            Nouvelle note
+          </button>
+        }
+      />
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="p-5 rounded-2xl border bg-card/60 backdrop-blur-sm shadow-sm flex flex-col justify-between">
-          <div className="flex items-center justify-between text-muted-foreground mb-2">
-            <span className="text-xs font-semibold uppercase tracking-wider">Total Dépenses</span>
-            <div className="p-2 rounded-xl bg-blue-500/10 text-blue-500">
-              <ReceiptText className="w-4 h-4" />
-            </div>
-          </div>
-          <div>
-            <div className="text-2xl font-extrabold">{stats.totalDepenses.toLocaleString("fr-FR", { minimumFractionDigits: 2 })} DH</div>
-            <p className="text-xs text-muted-foreground mt-1">{notes.length} notes enregistrées</p>
-          </div>
-        </div>
-
-        <div className="p-5 rounded-2xl border bg-card/60 backdrop-blur-sm shadow-sm flex flex-col justify-between">
-          <div className="flex items-center justify-between text-muted-foreground mb-2">
-            <span className="text-xs font-semibold uppercase tracking-wider">En Attente Validation</span>
-            <div className="p-2 rounded-xl bg-amber-500/10 text-amber-500">
-              <Clock className="w-4 h-4" />
-            </div>
-          </div>
-          <div>
-            <div className="text-2xl font-extrabold text-amber-600 dark:text-amber-400">
-              {stats.enAttenteTotal.toLocaleString("fr-FR", { minimumFractionDigits: 2 })} DH
-            </div>
-            <p className="text-xs text-muted-foreground mt-1">{stats.enAttenteCount} demande(s) à valider</p>
-          </div>
-        </div>
-
-        <div className="p-5 rounded-2xl border bg-card/60 backdrop-blur-sm shadow-sm flex flex-col justify-between">
-          <div className="flex items-center justify-between text-muted-foreground mb-2">
-            <span className="text-xs font-semibold uppercase tracking-wider">Approuvées / À Rembourser</span>
-            <div className="p-2 rounded-xl bg-teal-500/10 text-teal-500">
-              <CheckCircle2 className="w-4 h-4" />
-            </div>
-          </div>
-          <div>
-            <div className="text-2xl font-extrabold text-teal-600 dark:text-teal-400">
-              {stats.approuveTotal.toLocaleString("fr-FR", { minimumFractionDigits: 2 })} DH
-            </div>
-            <p className="text-xs text-muted-foreground mt-1">{stats.approuveCount} prêtes pour règlement</p>
-          </div>
-        </div>
-
-        <div className="p-5 rounded-2xl border bg-card/60 backdrop-blur-sm shadow-sm flex flex-col justify-between">
-          <div className="flex items-center justify-between text-muted-foreground mb-2">
-            <span className="text-xs font-semibold uppercase tracking-wider">Total Remboursé</span>
-            <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-500">
-              <CreditCard className="w-4 h-4" />
-            </div>
-          </div>
-          <div>
-            <div className="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">
-              {stats.rembourseTotal.toLocaleString("fr-FR", { minimumFractionDigits: 2 })} DH
-            </div>
-            <p className="text-xs text-muted-foreground mt-1">{stats.rembourseCount} notes réglées</p>
-          </div>
-        </div>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <KpiTile
+          variant="featured"
+          label="Total dépenses"
+          value={`${stats.totalDepenses.toLocaleString("fr-FR", { minimumFractionDigits: 2 })} DH`}
+          meta={`${notes.length} note(s) enregistrée(s)`}
+        />
+        <KpiTile
+          label="En attente"
+          value={`${stats.enAttenteTotal.toLocaleString("fr-FR", { minimumFractionDigits: 2 })} DH`}
+          meta={`${stats.enAttenteCount} demande(s) à valider`}
+        />
+        <KpiTile
+          label="À rembourser"
+          value={`${stats.approuveTotal.toLocaleString("fr-FR", { minimumFractionDigits: 2 })} DH`}
+          meta={`${stats.approuveCount} prête(s) pour règlement`}
+        />
+        <KpiTile
+          label="Total remboursé"
+          value={`${stats.rembourseTotal.toLocaleString("fr-FR", { minimumFractionDigits: 2 })} DH`}
+          meta={`${stats.rembourseCount} note(s) réglée(s)`}
+        />
       </div>
 
       {/* Filters Bar */}

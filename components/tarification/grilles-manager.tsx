@@ -217,16 +217,18 @@ export function GrillesManager({
   return (
     <Stack gap="lg">
       <PageHeading
-        eyebrow="TARIFICATION"
-        title="Tarification Personnalisée & Grilles Tarifaires"
-        description="Gérez les barèmes de prix par groupe de clients (Grossistes, Détaillants, Particuliers, VIP) et les contrats négociés avec dates de validité. Testez la résolution des prix en direct."
+        title="Grilles tarifaires"
+        description="Barèmes par groupe client et contrats négociés avec simulateur en direct."
         actions={
           <Button
             variant="filled"
-            leftSection={<Plus className="h-4 w-4" />}
+            color="brand"
+            size="sm"
+            radius="sm"
+            leftSection={<Plus className="h-3.5 w-3.5" />}
             onClick={() => setModalOpen(true)}
           >
-            Nouvelle Grille Tarifaire
+            Nouvelle grille
           </Button>
         }
       />
