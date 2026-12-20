@@ -259,24 +259,55 @@ export function CommissionsManager({
       </div>
 
       {/* Tabs */}
-      <Tabs value={activeTab} onChange={(v) => setActiveTab(v || "fiches")}>
-        <Tabs.List mb="md">
-          <Tabs.Tab value="fiches" leftSection={<FileText className="h-4 w-4" />}>
-            Fiches de Paie & Commissions Mensuelles ({fiches.length})
-          </Tabs.Tab>
-          <Tabs.Tab value="regles" leftSection={<Percent className="h-4 w-4" />}>
-            Règles & Taux de Commissionnement ({regles.length})
-          </Tabs.Tab>
-        </Tabs.List>
+      <Tabs value={activeTab} onChange={(v) => setActiveTab(v || "fiches")} unstyled>
+        <div className="mb-3 inline-flex flex-wrap items-center gap-1 rounded-lg bg-slate-100 p-1">
+          {[
+            { value: "fiches", label: `Fiches mensuelles (${fiches.length})`, icon: FileText },
+            { value: "regles", label: `Règles & taux (${regles.length})`, icon: Percent },
+          ].map(({ value, label, icon: Icon }) => {
+            const isActive = activeTab === value;
+            return (
+              <button
+                key={value}
+                type="button"
+                onClick={() => setActiveTab(value)}
+                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[12px] font-medium transition-colors whitespace-nowrap ${
+                  isActive
+                    ? "bg-white text-slate-900 shadow-2xs"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5" />
+                {label}
+              </button>
+            );
+          })}
+        </div>
 
         {/* Tab 1: Fiches */}
         <Tabs.Panel value="fiches">
-          <Paper radius="md" withBorder className="overflow-hidden bg-card">
+          <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
             {fiches.length === 0 ? (
-              <div className="p-8 text-center">
-                <Text c="dimmed">
-                  Aucune fiche de commission générée. Cliquez sur "Générer Fiche Mensuelle" pour calculer le relevé d'un commercial.
-                </Text>
+              <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
+                <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-400">
+                  <FileText className="h-4 w-4" />
+                </div>
+                <div className="text-[13.5px] font-semibold text-slate-900">
+                  Aucune fiche de commission
+                </div>
+                <p className="mt-1 max-w-sm text-[12px] text-slate-500">
+                  Générez une fiche mensuelle pour calculer le relevé d&apos;un commercial.
+                </p>
+                <Button
+                  mt="md"
+                  size="xs"
+                  radius="md"
+                  color="dark"
+                  leftSection={<Plus className="h-3.5 w-3.5" />}
+                  onClick={() => setGenModalOpen(true)}
+                >
+                  Générer fiche
+                </Button>
               </div>
             ) : (
               <Table striped highlightOnHover>
@@ -372,7 +403,7 @@ export function CommissionsManager({
                 </Table.Tbody>
               </Table>
             )}
-          </Paper>
+          </section>
         </Tabs.Panel>
 
         {/* Tab 2: Rules */}

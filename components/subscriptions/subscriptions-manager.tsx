@@ -43,6 +43,7 @@ import {
   Zap,
 } from "lucide-react";
 
+import { KpiTile } from "@/components/app-ui/kpi-tile";
 import { PageHeading } from "@/components/page-heading";
 import { SubscriptionModal } from "./subscription-modal";
 import { SubscriptionHistoryDrawer } from "./subscription-history-drawer";
@@ -333,183 +334,42 @@ export function SubscriptionsManager({
         }
       />
 
-      {/* 4 Clean, Human-Friendly KPI Cards */}
-      <SimpleGrid cols={{ base: 1, sm: 2, lg: 4 }} spacing="md">
-        {/* Card 1: Revenu Mensuel Régulier */}
-        <Paper
-          radius="xl"
-          withBorder
-          p="md"
-          style={{
-            background: "var(--card)",
-            borderColor: "var(--border-strong)",
-            transition: "all 200ms ease",
-          }}
-          className="hover:-translate-y-0.5 hover:shadow-xs"
-        >
-          <Group justify="space-between" align="flex-start">
-            <Stack gap={4}>
-              <Text size="xs" fw={700} tt="uppercase" c="teal" style={{ letterSpacing: "0.05em" }}>
-                {locale === "ar" ? "المداخيل الشهرية" : "Revenu régulier / mois"}
-              </Text>
-              <Text size="xl" fw={900} style={{ letterSpacing: "-0.03em", color: "#059669" }}>
-                {formatCurrency(stats.total_mrr)}
-              </Text>
-              <Text size="11px" c="dimmed">
-                {locale === "ar" ? "مجموع العقود النشطة شهرياً" : "Total calculé par mois"}
-              </Text>
-            </Stack>
-            <div
-              style={{
-                width: 42,
-                height: 42,
-                borderRadius: 12,
-                background: "rgba(16, 185, 129, 0.12)",
-                color: "#059669",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <CircleDollarSign size={20} strokeWidth={1.8} />
-            </div>
-          </Group>
-        </Paper>
-
-        {/* Card 2: Revenu Annuel Estimé */}
-        <Paper
-          radius="xl"
-          withBorder
-          p="md"
-          style={{
-            background: "var(--card)",
-            borderColor: "var(--border-strong)",
-            transition: "all 200ms ease",
-          }}
-          className="hover:-translate-y-0.5 hover:shadow-xs"
-        >
-          <Group justify="space-between" align="flex-start">
-            <Stack gap={4}>
-              <Text size="xs" fw={700} tt="uppercase" c="indigo" style={{ letterSpacing: "0.05em" }}>
-                {locale === "ar" ? "المداخيل السنوية المتوقعة" : "Revenu annuel estimé"}
-              </Text>
-              <Text size="xl" fw={900} style={{ letterSpacing: "-0.03em", color: "#4f46e5" }}>
-                {formatCurrency(stats.total_arr)}
-              </Text>
-              <Text size="11px" c="dimmed">
-                {locale === "ar" ? "تقدير على 12 شهراً" : "Projection sur 12 mois"}
-              </Text>
-            </Stack>
-            <div
-              style={{
-                width: 42,
-                height: 42,
-                borderRadius: 12,
-                background: "rgba(99, 102, 241, 0.12)",
-                color: "#4f46e5",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <TrendingUp size={20} strokeWidth={1.8} />
-            </div>
-          </Group>
-        </Paper>
-
-        {/* Card 3: Contrats Actifs */}
-        <Paper
-          radius="xl"
-          withBorder
-          p="md"
-          style={{
-            background: "var(--card)",
-            borderColor: "var(--border-strong)",
-            transition: "all 200ms ease",
-          }}
-          className="hover:-translate-y-0.5 hover:shadow-xs"
-        >
-          <Group justify="space-between" align="flex-start">
-            <Stack gap={4}>
-              <Text size="xs" fw={700} tt="uppercase" c="blue" style={{ letterSpacing: "0.05em" }}>
-                {locale === "ar" ? "العقود الجارية" : "Contrats en cours"}
-              </Text>
-              <Text size="xl" fw={900} style={{ letterSpacing: "-0.03em", color: "#2563eb" }}>
-                {stats.actifs_count}
-              </Text>
-              <Text size="11px" c="dimmed">
-                {stats.total_count} {locale === "ar" ? "عقد مسجل" : "contrat(s) au total"}
-              </Text>
-            </Stack>
-            <div
-              style={{
-                width: 42,
-                height: 42,
-                borderRadius: 12,
-                background: "rgba(59, 130, 246, 0.12)",
-                color: "#2563eb",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <CalendarClock size={20} strokeWidth={1.8} />
-            </div>
-          </Group>
-        </Paper>
-
-        {/* Card 4: Factures à Émettre */}
-        <Paper
-          radius="xl"
-          withBorder
-          p="md"
-          style={{
-            background: "var(--card)",
-            borderColor: "var(--border-strong)",
-            transition: "all 200ms ease",
-          }}
-          className="hover:-translate-y-0.5 hover:shadow-xs"
-        >
-          <Group justify="space-between" align="flex-start">
-            <Stack gap={4}>
-              <Text size="xs" fw={700} tt="uppercase" c={stats.echus_count > 0 ? "amber.7" : "teal"} style={{ letterSpacing: "0.05em" }}>
-                {locale === "ar" ? "فواتير بانتظار الإصدار" : "Factures à émettre"}
-              </Text>
-              <Text
-                size="xl"
-                fw={900}
-                style={{
-                  letterSpacing: "-0.03em",
-                  color: stats.echus_count > 0 ? "#d97706" : "#059669",
-                }}
-              >
-                {stats.echus_count > 0
-                  ? `${stats.echus_count} ${locale === "ar" ? "مستحقة" : "prête(s)"}`
-                  : (locale === "ar" ? "كل شيء محين" : "À jour")}
-              </Text>
-              <Text size="11px" c="dimmed">
-                {stats.echus_count > 0
-                  ? `${formatCurrency(stats.total_echu_ttc)} à facturer`
-                  : (locale === "ar" ? "لا توجد أي فواتير متأخرة" : "Aucune facture en attente")}
-              </Text>
-            </Stack>
-            <div
-              style={{
-                width: 42,
-                height: 42,
-                borderRadius: 12,
-                background: stats.echus_count > 0 ? "rgba(245, 158, 11, 0.12)" : "rgba(16, 185, 129, 0.12)",
-                color: stats.echus_count > 0 ? "#d97706" : "#059669",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              {stats.echus_count > 0 ? <AlertCircle size={20} strokeWidth={1.8} /> : <CheckCircle2 size={20} strokeWidth={1.8} />}
-            </div>
-          </Group>
-        </Paper>
-      </SimpleGrid>
+      {/* 4 Locked Design-System KPI Tiles */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <KpiTile
+          variant="featured"
+          label={locale === "ar" ? "المداخيل الشهرية" : "Revenu régulier / mois"}
+          value={formatCurrency(stats.total_mrr)}
+          meta={locale === "ar" ? "مجموع العقود النشطة شهرياً" : "Total calculé par mois"}
+        />
+        <KpiTile
+          label={locale === "ar" ? "المداخيل السنوية المتوقعة" : "Revenu annuel estimé"}
+          value={formatCurrency(stats.total_arr)}
+          meta={locale === "ar" ? "تقدير على 12 شهراً" : "Projection sur 12 mois"}
+        />
+        <KpiTile
+          label={locale === "ar" ? "العقود الجارية" : "Contrats en cours"}
+          value={String(stats.actifs_count)}
+          meta={`${stats.total_count} ${locale === "ar" ? "عقد مسجل" : "contrat(s) au total"}`}
+        />
+        <KpiTile
+          label={locale === "ar" ? "فواتير بانتظار الإصدار" : "Factures à émettre"}
+          value={
+            stats.echus_count > 0
+              ? `${stats.echus_count} ${locale === "ar" ? "مستحقة" : "prête(s)"}`
+              : locale === "ar"
+              ? "كل شيء محين"
+              : "À jour"
+          }
+          meta={
+            stats.echus_count > 0
+              ? `${formatCurrency(stats.total_echu_ttc)} à facturer`
+              : locale === "ar"
+              ? "لا توجد أي فواتير متأخرة"
+              : "Aucune facture en attente"
+          }
+        />
+      </div>
 
       {/* Helpful Action Banner (Appears only when invoices are due) */}
       {stats.echus_count > 0 && (

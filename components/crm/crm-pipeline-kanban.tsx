@@ -45,6 +45,7 @@ import {
   XCircle,
 } from "lucide-react";
 
+import { KpiTile } from "@/components/app-ui/kpi-tile";
 import { PageHeading } from "@/components/page-heading";
 import { CRM_ETAPES_CONFIG } from "@/lib/constants";
 import {
@@ -276,94 +277,35 @@ export function CRMPipelineKanban({
         }
       />
 
-      {/* KPI Cards */}
-      <Grid>
-        <Grid.Col span={{ base: 12, sm: 6, md: 2.4 }}>
-          <Paper p="md" radius="md" withBorder className="bg-card h-full flex flex-col justify-between">
-            <Group justify="space-between" mb="xs">
-              <Text size="xs" c="dimmed" fw={600} tt="uppercase">
-                Pistes Actives
-              </Text>
-              <ThemeIcon variant="light" color="blue" size="sm" radius="md">
-                <Briefcase className="h-4 w-4" />
-              </ThemeIcon>
-            </Group>
-            <Text fw={700} size="xl">
-              {kpis.opportunitesActives}{" "}
-              <Text span size="xs" c="dimmed" fw={500}>
-                / {kpis.totalOpportunites} total
-              </Text>
-            </Text>
-          </Paper>
-        </Grid.Col>
-
-        <Grid.Col span={{ base: 12, sm: 6, md: 2.4 }}>
-          <Paper p="md" radius="md" withBorder className="bg-card h-full flex flex-col justify-between">
-            <Group justify="space-between" mb="xs">
-              <Text size="xs" c="dimmed" fw={600} tt="uppercase">
-                Pipeline Brut HT
-              </Text>
-              <ThemeIcon variant="light" color="cyan" size="sm" radius="md">
-                <TrendingUp className="h-4 w-4" />
-              </ThemeIcon>
-            </Group>
-            <Text fw={700} size="xl" c="cyan.6">
-              {kpis.montantTotalPipelineHT.toLocaleString("fr-FR", { minimumFractionDigits: 0 })}{" "}
-              <Text span size="xs">DH</Text>
-            </Text>
-          </Paper>
-        </Grid.Col>
-
-        <Grid.Col span={{ base: 12, sm: 6, md: 2.4 }}>
-          <Paper p="md" radius="md" withBorder className="bg-card border-primary/30 h-full flex flex-col justify-between">
-            <Group justify="space-between" mb="xs">
-              <Text size="xs" c="primary" fw={700} tt="uppercase">
-                CA Prévisionnel Pondéré
-              </Text>
-              <ThemeIcon variant="filled" color="blue" size="sm" radius="md">
-                <Tag className="h-4 w-4" />
-              </ThemeIcon>
-            </Group>
-            <Text fw={800} size="xl" className="text-primary">
-              {kpis.montantPonderePipelineHT.toLocaleString("fr-FR", { minimumFractionDigits: 0 })}{" "}
-              <Text span size="xs">DH HT</Text>
-            </Text>
-          </Paper>
-        </Grid.Col>
-
-        <Grid.Col span={{ base: 12, sm: 6, md: 2.4 }}>
-          <Paper p="md" radius="md" withBorder className="bg-card h-full flex flex-col justify-between">
-            <Group justify="space-between" mb="xs">
-              <Text size="xs" c="dimmed" fw={600} tt="uppercase">
-                Affaires Gagnées HT
-              </Text>
-              <ThemeIcon variant="light" color="emerald" size="sm" radius="md">
-                <CheckCircle2 className="h-4 w-4 text-emerald-500" />
-              </ThemeIcon>
-            </Group>
-            <Text fw={700} size="xl" className="text-emerald-500">
-              {kpis.montantGagneHT.toLocaleString("fr-FR", { minimumFractionDigits: 0 })}{" "}
-              <Text span size="xs">DH</Text>
-            </Text>
-          </Paper>
-        </Grid.Col>
-
-        <Grid.Col span={{ base: 12, sm: 6, md: 2.4 }}>
-          <Paper p="md" radius="md" withBorder className="bg-card h-full flex flex-col justify-between">
-            <Group justify="space-between" mb="xs">
-              <Text size="xs" c="dimmed" fw={600} tt="uppercase">
-                Taux de Transformation
-              </Text>
-              <ThemeIcon variant="light" color="teal" size="sm" radius="md">
-                <FileCheck className="h-4 w-4" />
-              </ThemeIcon>
-            </Group>
-            <Text fw={700} size="xl">
-              {kpis.tauxConversion}%
-            </Text>
-          </Paper>
-        </Grid.Col>
-      </Grid>
+      {/* KPI Tiles */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <KpiTile
+          variant="featured"
+          label="CA prévisionnel pondéré"
+          value={`${kpis.montantPonderePipelineHT.toLocaleString("fr-FR", { minimumFractionDigits: 0 })} DH`}
+          meta="Pipeline pondéré HT"
+        />
+        <KpiTile
+          label="Pistes actives"
+          value={`${kpis.opportunitesActives}`}
+          meta={`sur ${kpis.totalOpportunites} au total`}
+        />
+        <KpiTile
+          label="Pipeline brut HT"
+          value={`${kpis.montantTotalPipelineHT.toLocaleString("fr-FR", { minimumFractionDigits: 0 })} DH`}
+          meta="Montant cumulé"
+        />
+        <KpiTile
+          label="Affaires gagnées HT"
+          value={`${kpis.montantGagneHT.toLocaleString("fr-FR", { minimumFractionDigits: 0 })} DH`}
+          meta="Conclues"
+        />
+        <KpiTile
+          label="Transformation"
+          value={`${kpis.tauxConversion}%`}
+          meta="Taux de conversion"
+        />
+      </div>
 
       {/* Filter Bar */}
       <Paper p="sm" radius="md" withBorder className="bg-card">
@@ -393,7 +335,7 @@ export function CRMPipelineKanban({
       </Paper>
 
       {/* Kanban Board */}
-      <div className="flex gap-4 overflow-x-auto pb-4 items-stretch">
+      <div className="grid grid-cols-1 gap-3 pb-4 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
         {STAGES_ORDER.map((stageKey, stageIdx) => {
           const config = CRM_ETAPES_CONFIG[stageKey] || CRM_ETAPES_CONFIG.nouveau_contact;
           const stageOpps = groupedOpportunities[stageKey] || [];
@@ -402,7 +344,7 @@ export function CRMPipelineKanban({
           return (
             <div
               key={stageKey}
-              className="flex flex-col rounded-xl border bg-card/60 p-3 w-[280px] shrink-0 shadow-sm transition-all hover:border-primary/40"
+              className="flex min-w-0 flex-col rounded-xl border border-slate-200 bg-white p-3"
             >
               {/* Column Header */}
               <div className="flex items-center justify-between pb-2 border-b mb-3">
@@ -507,7 +449,10 @@ export function CRMPipelineKanban({
 
                         {/* Linked Devis badge if exists */}
                         {opp.devis_numero && (
-                          <Link href="/devis" className="no-underline">
+                          <Link
+                            href={opp.devis_document_id ? `/devis/${opp.devis_document_id}/edit` : "/devis"}
+                            className="no-underline"
+                          >
                             <Badge
                               variant="light"
                               color="teal"

@@ -31,6 +31,8 @@ import {
   UploadCloud,
   Zap,
 } from "lucide-react";
+import { KpiTile } from "@/components/app-ui/kpi-tile";
+import { PageHeading } from "@/components/page-heading";
 import { useTranslation } from "@/lib/i18n";
 import { autoReconcileAction, deleteBankStatementAction } from "@/app/actions";
 import { BankImportModal } from "./bank-import-modal";
@@ -130,76 +132,64 @@ export function ReconciliationDashboard({
 
   return (
     <div className="space-y-6 pb-12" dir={isRtl ? "rtl" : "ltr"}>
-      {/* Top Header & Account Switcher */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-neutral-200/80 pb-5">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="p-2 rounded-lg bg-neutral-900 text-white shadow-xs">
-              <Landmark size={20} />
-            </span>
-            <div>
-              <h1 className="text-xl font-bold tracking-tight text-neutral-900">
-                {isRtl ? "المطابقة والتسوية البنكية" : "Rapprochement Bancaire Automatisé"}
-              </h1>
-              <p className="text-xs text-neutral-500">
-                {isRtl
-                  ? "مطابقة كشوفات الحسابات البنكية (OFX, QIF, CSV) مع الفواتير والمصاريف الداخلية"
-                  : "Réconciliation continue entre les relevés bancaires (OFX, QIF, CSV) et les écritures commerciales"}
-              </p>
-            </div>
+      {/* Top Header */}
+      <PageHeading
+        title={isRtl ? "المطابقة والتسوية البنكية" : "Rapprochement Bancaire"}
+        description={
+          isRtl
+            ? "مطابقة كشوفات الحسابات البنكية (OFX, QIF, CSV) مع الفواتير والمصاريف الداخلية"
+            : "Réconciliation continue entre les relevés bancaires (OFX, QIF, CSV) et les écritures commerciales."
+        }
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              size="sm"
+              variant="default"
+              radius="md"
+              onClick={() => setAccountsModalOpened(true)}
+              leftSection={<Building2 size={15} />}
+            >
+              {isRtl ? "الحسابات البنكية" : "Comptes bancaires"}
+            </Button>
+
+            <Button
+              size="sm"
+              color="dark"
+              radius="md"
+              onClick={() => setImportModalOpened(true)}
+              leftSection={<UploadCloud size={15} />}
+            >
+              {isRtl ? "استيراد كشف بنكي" : "Importer un relevé"}
+            </Button>
+
+            {activeStatement && (
+              <>
+                <Button
+                  size="sm"
+                  variant="light"
+                  color="dark"
+                  radius="md"
+                  loading={autoReconcileLoading}
+                  onClick={handleRunAutoReconcile}
+                  leftSection={<Zap size={15} />}
+                >
+                  {isRtl ? "مطابقة تلقائية (85%+)" : "Rapprochement auto"}
+                </Button>
+
+                <Button
+                  size="sm"
+                  variant="default"
+                  radius="md"
+                  onClick={handlePrintReport}
+                  leftSection={<Printer size={15} />}
+                >
+                  {isRtl ? "طباعة المحضر (PV)" : "Imprimer l'état"}
+                </Button>
+              </>
+            )}
           </div>
-        </div>
-
-        {/* Global Action Buttons */}
-        <div className="flex items-center gap-2 flex-wrap">
-          <Button
-            size="sm"
-            variant="default"
-            onClick={() => setAccountsModalOpened(true)}
-            leftSection={<Building2 size={16} />}
-            className="rounded-lg shadow-2xs"
-          >
-            {isRtl ? "الحسابات البنكية" : "Comptes bancaires"}
-          </Button>
-
-          <Button
-            size="sm"
-            variant="light"
-            color="dark"
-            onClick={() => setImportModalOpened(true)}
-            leftSection={<UploadCloud size={16} />}
-            className="rounded-lg"
-          >
-            {isRtl ? "استيراد كشف بنكي" : "+ Importer un relevé"}
-          </Button>
-
-          {activeStatement && (
-            <>
-              <Button
-                size="sm"
-                variant="filled"
-                color="teal"
-                loading={autoReconcileLoading}
-                onClick={handleRunAutoReconcile}
-                leftSection={<Zap size={16} />}
-                className="rounded-lg shadow-xs"
-              >
-                {isRtl ? "مطابقة تلقائية (85%+)" : "Rapprochement auto"}
-              </Button>
-
-              <Button
-                size="sm"
-                variant="default"
-                onClick={handlePrintReport}
-                leftSection={<Printer size={16} />}
-                className="rounded-lg shadow-2xs"
-              >
-                {isRtl ? "طباعة المحضر (PV)" : "Imprimer l'état"}
-              </Button>
-            </>
-          )}
-        </div>
-      </div>
+        }
+      />
 
       {/* Notifications */}
       {notification && (
@@ -275,9 +265,9 @@ export function ReconciliationDashboard({
                 className="w-64"
               />
             ) : (
-              <Badge variant="outline" color="gray" size="md">
+              <span className="text-[11.5px] text-slate-500">
                 Aucun relevé importé sur ce compte
-              </Badge>
+              </span>
             )}
 
             {activeStatement && (
@@ -295,119 +285,54 @@ export function ReconciliationDashboard({
         </div>
       </Paper>
 
-      {/* 5 Executive KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
-        {/* 1. Solde Relevé Bancaire */}
-        <Paper p="md" radius="lg" withBorder className="bg-white shadow-xs">
-          <Text size="xs" c="dimmed" fw={600} tt="uppercase" className="tracking-wider">
-            {isRtl ? "رصيد الكشف البنكي" : "Solde Relevé Bancaire"}
-          </Text>
-          <div className="mt-2 flex items-baseline gap-1">
-            <span className="text-xl font-bold text-neutral-900">
-              {stats.soldeReleve.toLocaleString("fr-FR", { minimumFractionDigits: 2 })}
-            </span>
-            <span className="text-xs text-neutral-400 font-medium">MAD</span>
-          </div>
-          <Text size="xs" c="dimmed" mt={4}>
-            {activeStatement
-              ? `Au terme du relevé (${activeStatement.format_fichier})`
-              : "Solde actuel en compte"}
-          </Text>
-        </Paper>
-
-        {/* 2. Solde Rapproché */}
-        <Paper p="md" radius="lg" withBorder className="bg-white shadow-xs">
-          <Text size="xs" c="dimmed" fw={600} tt="uppercase" className="tracking-wider">
-            {isRtl ? "الرصيد المطابق (Comptable)" : "Solde Rapproché"}
-          </Text>
-          <div className="mt-2 flex items-baseline gap-1">
-            <span className="text-xl font-bold text-emerald-800">
-              {stats.soldeRapproche.toLocaleString("fr-FR", { minimumFractionDigits: 2 })}
-            </span>
-            <span className="text-xs text-neutral-400 font-medium">MAD</span>
-          </div>
-          <Text size="xs" c="dimmed" mt={4}>
-            Écritures et factures confirmées
-          </Text>
-        </Paper>
-
-        {/* 3. Écart de Rapprochement (Key Metric) */}
-        <Paper
-          p="md"
-          radius="lg"
-          withBorder
-          className={`shadow-xs transition-colors ${
+      {/* 5 Locked Design-System KPI Tiles */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <KpiTile
+          variant="featured"
+          label={isRtl ? "رصيد الكشف البنكي" : "Solde relevé"}
+          value={`${stats.soldeReleve.toLocaleString("fr-FR", { minimumFractionDigits: 2 })} MAD`}
+          meta={
+            activeStatement
+              ? `Au terme (${activeStatement.format_fichier})`
+              : "Solde actuel en compte"
+          }
+        />
+        <KpiTile
+          label={isRtl ? "الرصيد المطابق (Comptable)" : "Solde rapproché"}
+          value={`${stats.soldeRapproche.toLocaleString("fr-FR", { minimumFractionDigits: 2 })} MAD`}
+          meta="Écritures confirmées"
+        />
+        <KpiTile
+          label={isRtl ? "فارق المطابقة" : "Écart de rapprochement"}
+          value={`${stats.ecartRapprochement.toLocaleString("fr-FR", { minimumFractionDigits: 2 })} MAD`}
+          meta={
             isBalanced
-              ? "bg-emerald-50/50 border-emerald-200"
-              : "bg-amber-50/50 border-amber-200"
-          }`}
-        >
-          <Group justify="space-between" align="center">
-            <Text size="xs" fw={700} tt="uppercase" className={isBalanced ? "text-emerald-800" : "text-amber-800"}>
-              {isRtl ? "فارق المطابقة" : "Écart de Rapprochement"}
-            </Text>
-            {isBalanced ? (
-              <CheckCircle2 size={16} className="text-emerald-600" />
-            ) : (
-              <AlertCircle size={16} className="text-amber-600" />
-            )}
-          </Group>
-          <div className="mt-2 flex items-baseline gap-1">
-            <span className={`text-xl font-bold ${isBalanced ? "text-emerald-700" : "text-amber-700"}`}>
-              {stats.ecartRapprochement.toLocaleString("fr-FR", { minimumFractionDigits: 2 })}
-            </span>
-            <span className="text-xs text-neutral-400 font-medium">MAD</span>
-          </div>
-          <Text size="xs" className={`mt-1 font-medium ${isBalanced ? "text-emerald-700" : "text-amber-700"}`}>
-            {isBalanced
-              ? isRtl ? "✓ متطابق تماماً بدون أي فارق" : "✓ Parfaitement Équilibré"
-              : isRtl ? "يوجد فارق يحتاج إلى تسوية" : "Écart à réconcilier"}
-          </Text>
-        </Paper>
-
-        {/* 4. Taux de Réconciliation */}
-        <Paper p="md" radius="lg" withBorder className="bg-white shadow-xs">
-          <Text size="xs" c="dimmed" fw={600} tt="uppercase" className="tracking-wider">
-            {isRtl ? "نسبة المطابقة" : "Taux de Lettrage"}
-          </Text>
-          <div className="mt-2 flex items-baseline justify-between">
-            <span className="text-xl font-bold text-neutral-900">
-              {stats.tauxRapprochementPercent}%
-            </span>
-            <Text size="xs" c="dimmed">
-              {stats.nbRapprochees} / {stats.totalOperations}
-            </Text>
-          </div>
-          <Progress
-            value={stats.tauxRapprochementPercent}
-            color={stats.tauxRapprochementPercent === 100 ? "teal" : "blue"}
-            size="sm"
-            radius="xl"
-            mt="xs"
-          />
-        </Paper>
-
-        {/* 5. Opérations en Attente */}
-        <Paper p="md" radius="lg" withBorder className="bg-white shadow-xs">
-          <Text size="xs" c="dimmed" fw={600} tt="uppercase" className="tracking-wider">
-            {isRtl ? "عمليات قيد الانتظار" : "En Attente de Lettrage"}
-          </Text>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-xl font-bold text-neutral-900">
-              {stats.nbEnAttente}
-            </span>
-            {stats.nbSuggeres > 0 && (
-              <Badge size="xs" variant="light" color="orange">
-                {stats.nbSuggeres} {isRtl ? "مقترحة" : "suggérées"}
-              </Badge>
-            )}
-          </div>
-          <Text size="xs" c="dimmed" mt={4}>
-            {stats.nbEnAttente === 0
-              ? isRtl ? "جميع العمليات مطابقة بنجاح" : "Toutes les opérations sont lettrées"
-              : isRtl ? "عمليات بحاجة للمراجعة أو الإسناد" : "Lignes à rapprocher ou affecter"}
-          </Text>
-        </Paper>
+              ? isRtl
+                ? "متطابق تماماً"
+                : "Équilibré"
+              : isRtl
+              ? "يحتاج تسوية"
+              : "À réconcilier"
+          }
+        />
+        <KpiTile
+          label={isRtl ? "نسبة المطابقة" : "Taux de lettrage"}
+          value={`${stats.tauxRapprochementPercent}%`}
+          meta={`${stats.nbRapprochees} / ${stats.totalOperations} opérations`}
+        />
+        <KpiTile
+          label={isRtl ? "عمليات قيد الانتظار" : "En attente"}
+          value={String(stats.nbEnAttente)}
+          meta={
+            stats.nbEnAttente === 0
+              ? isRtl
+                ? "الكل مطابق"
+                : "Tout est lettré"
+              : stats.nbSuggeres > 0
+              ? `${stats.nbSuggeres} suggérée(s)`
+              : "À rapprocher"
+          }
+        />
       </div>
 
       {/* Main Reconciliation Split View */}

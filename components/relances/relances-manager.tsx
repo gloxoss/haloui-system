@@ -40,6 +40,7 @@ import {
   Sliders,
 } from "lucide-react";
 
+import { KpiTile } from "@/components/app-ui/kpi-tile";
 import { PageHeading } from "@/components/page-heading";
 import { RelanceActionModal } from "./relance-action-modal";
 import { RelanceHistoryDrawer } from "./relance-history-drawer";
@@ -235,172 +236,30 @@ export function RelancesManager({
         }
       />
 
-      {/* KPI Stats Grid matching Dashboard Paper styling */}
-      <SimpleGrid cols={{ base: 1, sm: 2, lg: 4 }} spacing="md">
-        {/* Total à recouvrer */}
-        <Paper
-          radius="xl"
-          withBorder
-          p="md"
-          style={{
-            background: "var(--card)",
-            borderColor: "var(--border-strong)",
-            transition: "all 200ms ease",
-          }}
-          className="hover:-translate-y-0.5 hover:shadow-xs"
-        >
-          <Group justify="space-between" align="flex-start">
-            <Stack gap={4}>
-              <Text size="xs" fw={700} tt="uppercase" c="dimmed" style={{ letterSpacing: "0.08em" }}>
-                {locale === "ar" ? "إجمالي الديون" : "Total à recouvrer"}
-              </Text>
-              <Text size="xl" fw={900} style={{ letterSpacing: "-0.03em", color: "var(--foreground)" }}>
-                {formatCurrency(totalCreances)}
-              </Text>
-              <Text size="11px" c="dimmed">
-                {invoices.length} {locale === "ar" ? "فاتورة غير مسددة" : "facture(s) en cours"}
-              </Text>
-            </Stack>
-            <div
-              style={{
-                width: 42,
-                height: 42,
-                borderRadius: 12,
-                background: "rgba(59, 130, 246, 0.12)",
-                color: "#2563eb",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <CircleDollarSign size={20} strokeWidth={1.8} />
-            </div>
-          </Group>
-        </Paper>
-
-        {/* Créances échues */}
-        <Paper
-          radius="xl"
-          withBorder
-          p="md"
-          style={{
-            background: "var(--card)",
-            borderColor: "var(--border-strong)",
-            transition: "all 200ms ease",
-          }}
-          className="hover:-translate-y-0.5 hover:shadow-xs"
-        >
-          <Group justify="space-between" align="flex-start">
-            <Stack gap={4}>
-              <Text size="xs" fw={700} tt="uppercase" c="dimmed" style={{ letterSpacing: "0.08em" }}>
-                {locale === "ar" ? "متأخرات (Échues)" : "Créances échues"}
-              </Text>
-              <Text size="xl" fw={900} style={{ letterSpacing: "-0.03em", color: "#e11d48" }}>
-                {formatCurrency(totalEchu)}
-              </Text>
-              <Text size="11px" c="dimmed">
-                {pctEchu}% {locale === "ar" ? "من إجمالي الديون" : "du total des impayés"}
-              </Text>
-            </Stack>
-            <div
-              style={{
-                width: 42,
-                height: 42,
-                borderRadius: 12,
-                background: "rgba(239, 68, 68, 0.12)",
-                color: "#dc2626",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <AlertTriangle size={20} strokeWidth={1.8} />
-            </div>
-          </Group>
-        </Paper>
-
-        {/* Échéances à venir */}
-        <Paper
-          radius="xl"
-          withBorder
-          p="md"
-          style={{
-            background: "var(--card)",
-            borderColor: "var(--border-strong)",
-            transition: "all 200ms ease",
-          }}
-          className="hover:-translate-y-0.5 hover:shadow-xs"
-        >
-          <Group justify="space-between" align="flex-start">
-            <Stack gap={4}>
-              <Text size="xs" fw={700} tt="uppercase" c="dimmed" style={{ letterSpacing: "0.08em" }}>
-                {locale === "ar" ? "قيد الأجل (Non échues)" : "Échéances à venir"}
-              </Text>
-              <Text size="xl" fw={900} style={{ letterSpacing: "-0.03em", color: "#059669" }}>
-                {formatCurrency(totalNonEchu)}
-              </Text>
-              <Text size="11px" c="dimmed">
-                {balanceAgee.tranches.non_echu.count} {locale === "ar" ? "فاتورة غير مستحقة" : "facture(s) non échue(s)"}
-              </Text>
-            </Stack>
-            <div
-              style={{
-                width: 42,
-                height: 42,
-                borderRadius: 12,
-                background: "rgba(16, 185, 129, 0.12)",
-                color: "#059669",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <Clock size={20} strokeWidth={1.8} />
-            </div>
-          </Group>
-        </Paper>
-
-        {/* Relances effectuées */}
-        <Paper
-          radius="xl"
-          withBorder
-          p="md"
-          style={{
-            background: "var(--card)",
-            borderColor: "var(--border-strong)",
-            transition: "all 200ms ease",
-          }}
-          className="hover:-translate-y-0.5 hover:shadow-xs"
-        >
-          <Group justify="space-between" align="flex-start">
-            <Stack gap={4}>
-              <Text size="xs" fw={700} tt="uppercase" c="dimmed" style={{ letterSpacing: "0.08em" }}>
-                {locale === "ar" ? "تذكيرات هذا الشهر" : "Relances effectuées"}
-              </Text>
-              <Text size="xl" fw={900} style={{ letterSpacing: "-0.03em", color: "#4f46e5" }}>
-                {balanceAgee.relances_ce_mois}
-              </Text>
-              <Text size="11px" c="dimmed">
-                {locale === "ar" ? "إجراءات تذكير مسجلة" : "interventions ce mois-ci"}
-              </Text>
-            </Stack>
-            <div
-              style={{
-                width: 42,
-                height: 42,
-                borderRadius: 12,
-                background: "rgba(99, 102, 241, 0.12)",
-                color: "#4f46e5",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <Send size={20} strokeWidth={1.8} />
-            </div>
-          </Group>
-        </Paper>
-      </SimpleGrid>
+      {/* 4 Locked Design-System KPI Tiles */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <KpiTile
+          variant="featured"
+          label={locale === "ar" ? "إجمالي الديون" : "Total à recouvrer"}
+          value={formatCurrency(totalCreances)}
+          meta={`${invoices.length} ${locale === "ar" ? "فاتورة غير مسددة" : "facture(s) en cours"}`}
+        />
+        <KpiTile
+          label={locale === "ar" ? "متأخرات (Échues)" : "Créances échues"}
+          value={formatCurrency(totalEchu)}
+          meta={`${pctEchu}% ${locale === "ar" ? "من إجمالي الديون" : "du total des impayés"}`}
+        />
+        <KpiTile
+          label={locale === "ar" ? "قيد الأجل (Non échues)" : "Échéances à venir"}
+          value={formatCurrency(totalNonEchu)}
+          meta={`${balanceAgee.tranches.non_echu.count} ${locale === "ar" ? "فاتورة غير مستحقة" : "facture(s) non échue(s)"}`}
+        />
+        <KpiTile
+          label={locale === "ar" ? "تذكيرات هذا الشهر" : "Relances effectuées"}
+          value={String(balanceAgee.relances_ce_mois)}
+          meta={locale === "ar" ? "إجراءات تذكير مسجلة" : "interventions ce mois-ci"}
+        />
+      </div>
 
       {/* Balance Âgée Visual Track in Paper */}
       {totalCreances > 0 ? (

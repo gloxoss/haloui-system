@@ -190,31 +190,56 @@ export function BankImportModal({
           required
         />
 
-        <Tabs value={activeTab} onChange={setActiveTab}>
-          <Tabs.List>
-            <Tabs.Tab value="file" leftSection={<FileUp size={15} />}>
-              {isRtl ? "ملف من الحاسوب (OFX, QIF, CSV)" : "Fichier (OFX, QIF, CSV)"}
-            </Tabs.Tab>
-            <Tabs.Tab value="paste" leftSection={<Sparkles size={15} />}>
-              {isRtl ? "لصق مباشر للنص" : "Copier-Coller le contenu"}
-            </Tabs.Tab>
-          </Tabs.List>
+        <Tabs value={activeTab} onChange={setActiveTab} unstyled>
+          <div className="mb-3 inline-flex rounded-lg bg-slate-100 p-1">
+            <button
+              type="button"
+              onClick={() => setActiveTab("file")}
+              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[12px] font-medium transition-colors ${
+                activeTab === "file"
+                  ? "bg-white text-slate-900 shadow-2xs"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              <FileUp size={13} />
+              {isRtl ? "ملف (OFX, QIF, CSV)" : "Fichier (OFX, QIF, CSV)"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("paste")}
+              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[12px] font-medium transition-colors ${
+                activeTab === "paste"
+                  ? "bg-white text-slate-900 shadow-2xs"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              <Sparkles size={13} />
+              {isRtl ? "لصق مباشر للنص" : "Copier-coller"}
+            </button>
+          </div>
 
-          <Tabs.Panel value="file" pt="sm">
-            <FileInput
-              label={isRtl ? "اختر ملف الكشف البنكي" : "Sélectionner le fichier du relevé"}
-              placeholder="Ex: releve_fevrier_2026.ofx ou .csv"
-              accept=".ofx,.qif,.csv,.txt"
-              value={file}
-              onChange={handleFileChange}
-              clearable
-              description="Formats acceptés : .ofx (Standard XML/SGML), .qif (Quicken), .csv (Tableur bancaire)"
-            />
+          <Tabs.Panel value="file">
+            <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50/70 p-4">
+              <FileInput
+                size="xs"
+                radius="md"
+                label={isRtl ? "اختر ملف الكشف البنكي" : "Sélectionner le fichier du relevé"}
+                placeholder="Ex: releve_fevrier_2026.ofx ou .csv"
+                accept=".ofx,.qif,.csv,.txt"
+                value={file}
+                onChange={handleFileChange}
+                clearable
+                leftSection={<FileUp size={14} className="text-slate-500" />}
+                description="Formats acceptés : .ofx, .qif, .csv"
+              />
+            </div>
           </Tabs.Panel>
 
-          <Tabs.Panel value="paste" pt="sm">
+          <Tabs.Panel value="paste">
             <Textarea
-              label={isRtl ? "الصق نص الكشف البنكي هنا" : "Collez ici les lignes de votre relevé CSV ou texte"}
+              size="xs"
+              radius="md"
+              label={isRtl ? "الصق نص الكشف البنكي هنا" : "Lignes du relevé CSV ou texte"}
               placeholder={"Date;Libellé;Débit;Crédit\n15/02/2026;VIR SEPA CLIENT SKOURA FAC-0004;;15000.00\n16/02/2026;FRAIS DE TENUE DE COMPTE;45.00;"}
               minRows={5}
               maxRows={10}

@@ -97,11 +97,11 @@ export function RateModal({ opened, onClose, rate, locale = "fr" }: RateModalPro
       onClose={onClose}
       title={
         <Group gap="xs">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
-            <Coins size={18} strokeWidth={2} />
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-700">
+            <Coins size={16} strokeWidth={1.75} />
           </div>
           <div>
-            <Text fw={700} size="sm">
+            <Text fw={600} size="sm" c="dark.9">
               {rate
                 ? (isAr ? `تعديل سعر صرف ${rate.code}` : `Modifier le taux : ${rate.code}`)
                 : (isAr ? "إضافة عملة أجنبية جديدة" : "Ajouter une devise étrangère")}
@@ -191,7 +191,8 @@ export function RateModal({ opened, onClose, rate, locale = "fr" }: RateModalPro
             <Switch
               checked={estActif}
               onChange={(e) => setEstActif(e.currentTarget.checked)}
-              color="emerald"
+              color="dark"
+              size="sm"
             />
           </div>
 

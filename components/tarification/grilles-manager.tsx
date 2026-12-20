@@ -234,28 +234,28 @@ export function GrillesManager({
       />
 
       {/* Simulator Widget */}
-      <Paper p="md" radius="md" withBorder className="bg-card border-primary/20">
-        <Group justify="space-between" mb="xs">
-          <Group gap="xs">
-            <ThemeIcon variant="light" color="blue">
-              <Calculator className="h-4 w-4" />
-            </ThemeIcon>
-            <Text fw={700} size="sm">
-              Simulateur de Prix en Temps Réel
-            </Text>
-          </Group>
-          <Badge variant="outline" color="blue" size="xs">
-            Moteur de Résolution Automatique
-          </Badge>
-        </Group>
+      <section className="rounded-xl border border-slate-200 bg-white p-4">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Calculator className="h-4 w-4 text-slate-600" />
+            <h2 className="text-[13.5px] font-semibold text-slate-900">
+              Simulateur de prix en temps réel
+            </h2>
+          </div>
+          <span className="text-[11px] text-slate-500">
+            Résolution automatique
+          </span>
+        </div>
 
         <Grid align="flex-end">
           <Grid.Col span={{ base: 12, sm: 4 }}>
             <Select
-              label="Sélectionner un Client (Optionnel)"
-              placeholder="Tous / Client Comptoir..."
+              label="Client (optionnel)"
+              placeholder="Tous / Client comptoir..."
               searchable
               clearable
+              size="xs"
+              radius="md"
               data={clientOptions}
               value={simClient}
               onChange={(v) => {
@@ -266,9 +266,11 @@ export function GrillesManager({
           </Grid.Col>
           <Grid.Col span={{ base: 12, sm: 5 }}>
             <Select
-              label="Sélectionner un Produit *"
+              label="Produit"
               placeholder="Rechercher un article..."
               searchable
+              size="xs"
+              radius="md"
               data={productOptions}
               value={simProduit}
               onChange={(v) => {
@@ -280,12 +282,14 @@ export function GrillesManager({
           <Grid.Col span={{ base: 12, sm: 3 }}>
             <Button
               fullWidth
-              variant="light"
+              size="xs"
+              radius="md"
+              color="dark"
               onClick={handleSimulatePrice}
               disabled={!simProduit || simLoading}
               loading={simLoading}
             >
-              Calculer le Tarif Net
+              Calculer le tarif net
             </Button>
           </Grid.Col>
         </Grid>
@@ -333,96 +337,106 @@ export function GrillesManager({
             </Group>
           </Paper>
         )}
-      </Paper>
+      </section>
 
       {/* Tabs & Search */}
-      <Tabs value={activeTab} onChange={(v) => setActiveTab(v || "categories")}>
-        <Group justify="space-between" mb="md">
-          <Tabs.List>
-            <Tabs.Tab
-              value="categories"
-              leftSection={<Layers className="h-4 w-4" />}
-            >
-              Grilles par Catégorie Client
-            </Tabs.Tab>
-            <Tabs.Tab
-              value="contrats"
-              leftSection={<Users className="h-4 w-4" />}
-            >
-              Contrats Spécifiques Négociés
-            </Tabs.Tab>
-          </Tabs.List>
+      <Tabs value={activeTab} onChange={(v) => setActiveTab(v || "categories")} unstyled>
+        <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="inline-flex flex-wrap items-center gap-1 rounded-lg bg-slate-100 p-1 w-fit">
+            {[
+              { value: "categories", label: "Par catégorie client", icon: Layers },
+              { value: "contrats", label: "Contrats négociés", icon: Users },
+            ].map(({ value, label, icon: Icon }) => {
+              const isActive = activeTab === value;
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => setActiveTab(value)}
+                  className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[12px] font-medium transition-colors whitespace-nowrap ${
+                    isActive
+                      ? "bg-white text-slate-900 shadow-2xs"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                  {label}
+                </button>
+              );
+            })}
+          </div>
 
           <TextInput
+            size="xs"
+            radius="md"
             placeholder="Filtrer les grilles tarifaires..."
-            leftSection={<Search className="h-4 w-4 text-muted-foreground" />}
+            leftSection={<Search className="h-3.5 w-3.5 text-slate-400" />}
             value={search}
             onChange={(e) => setSearch(e.currentTarget.value)}
-            style={{ width: 280 }}
+            className="w-full sm:w-[260px]"
           />
-        </Group>
+        </div>
 
         {/* Categories Tab Content */}
         <Tabs.Panel value="categories">
-          <Grid>
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
             {filteredGrilles.length === 0 ? (
-              <Grid.Col span={12}>
-                <Paper p="xl" radius="md" withBorder className="text-center bg-card">
-                  <Text c="dimmed">Aucune grille par catégorie configurée.</Text>
-                </Paper>
-              </Grid.Col>
+              <div className="col-span-full rounded-xl border border-slate-200 bg-white px-6 py-12 text-center text-[12.5px] text-slate-500">
+                Aucune grille par catégorie configurée.
+              </div>
             ) : (
               filteredGrilles.map((g) => (
-                <Grid.Col key={g.id} span={{ base: 12, md: 6, lg: 4 }}>
-                  <Card padding="md" radius="md" withBorder className="bg-card hover:border-primary/40 transition-colors">
-                    <Stack gap="xs">
-                      <Group justify="space-between">
-                        <Badge variant="light" color="blue" styles={{ root: { maxWidth: "none", overflow: "visible" } }}>
-                          {g.code}
-                        </Badge>
-                        <Group gap={4}>
-                          <Button
-                            size="compact-xs"
-                            variant="subtle"
-                            onClick={() => handleViewGrille(g.id)}
-                          >
-                            Détails & Tarifs
-                          </Button>
-                          <ActionIcon
-                            variant="subtle"
-                            color="gray"
-                            size="sm"
-                            onClick={() => handleDeleteGrille(g.id)}
-                          >
-                            <Trash2 className="h-4 w-4 text-destructive" />
-                          </ActionIcon>
-                        </Group>
-                      </Group>
+                <div
+                  key={g.id}
+                  className="flex flex-col justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 transition-colors hover:border-slate-300"
+                >
+                  <div className="space-y-1.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="font-mono text-[11px] font-medium text-slate-500">
+                        {g.code}
+                      </span>
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => handleViewGrille(g.id)}
+                          className="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11.5px] font-medium text-slate-700 hover:bg-slate-50"
+                        >
+                          Détails
+                        </button>
+                        <ActionIcon
+                          variant="subtle"
+                          color="gray"
+                          size="sm"
+                          onClick={() => handleDeleteGrille(g.id)}
+                          title="Supprimer"
+                        >
+                          <Trash2 className="h-3.5 w-3.5 text-slate-400 hover:text-red-600" />
+                        </ActionIcon>
+                      </div>
+                    </div>
 
-                      <Text fw={700} size="md">
-                        {g.nom}
-                      </Text>
+                    <div className="text-[14px] font-semibold text-slate-900">
+                      {g.nom}
+                    </div>
 
-                      <Group gap="xs">
-                        <Badge size="sm" variant="outline" color="cyan">
-                          Catégorie : {g.categorie_cible?.toUpperCase() || "TOUS"}
-                        </Badge>
-                        <Badge size="sm" variant="light" color="teal">
-                          {g.lignes_count || 0} article(s) dérogatoire(s)
-                        </Badge>
-                      </Group>
+                    <div className="text-[11.5px] text-slate-500 tabular-nums">
+                      Catégorie :{" "}
+                      <span className="font-medium text-slate-700">
+                        {g.categorie_cible || "Tous"}
+                      </span>{" "}
+                      · {g.lignes_count || 0} article{(g.lignes_count || 0) > 1 ? "s" : ""} dérogatoire{(g.lignes_count || 0) > 1 ? "s" : ""}
+                    </div>
 
-                      {g.notes && (
-                        <Text size="xs" c="dimmed" lineClamp={2}>
-                          {g.notes}
-                        </Text>
-                      )}
-                    </Stack>
-                  </Card>
-                </Grid.Col>
+                    {g.notes ? (
+                      <p className="line-clamp-2 pt-0.5 text-[11.5px] text-slate-500">
+                        {g.notes}
+                      </p>
+                    ) : null}
+                  </div>
+                </div>
               ))
             )}
-          </Grid>
+          </div>
         </Tabs.Panel>
 
         {/* Contracts Tab Content */}

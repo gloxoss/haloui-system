@@ -102,188 +102,145 @@ export function MargeRentabiliteDashboard({
       </div>
 
       {/* Tabs Navigation */}
-      <div className="flex items-center gap-2 border-b border-border overflow-x-auto pb-px">
-        <button
-          onClick={() => setActiveTab("produits")}
-          className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold border-b-2 transition-colors shrink-0 ${
-            activeTab === "produits"
-              ? "border-primary text-primary"
-              : "border-transparent text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          <Package className="w-4 h-4" />
-          <span>Produits ({produits.length})</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab("familles")}
-          className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold border-b-2 transition-colors shrink-0 ${
-            activeTab === "familles"
-              ? "border-primary text-primary"
-              : "border-transparent text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          <Layers className="w-4 h-4" />
-          <span>Familles ({familles.length})</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab("clients")}
-          className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold border-b-2 transition-colors shrink-0 ${
-            activeTab === "clients"
-              ? "border-primary text-primary"
-              : "border-transparent text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          <Users className="w-4 h-4" />
-          <span>Clients ({clients.length})</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab("branches")}
-          className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold border-b-2 transition-colors shrink-0 ${
-            activeTab === "branches"
-              ? "border-primary text-primary"
-              : "border-transparent text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          <Building2 className="w-4 h-4" />
-          <span>Magasins ({branchesData.length})</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab("evolution")}
-          className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold border-b-2 transition-colors shrink-0 ${
-            activeTab === "evolution"
-              ? "border-primary text-primary"
-              : "border-transparent text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          <Calendar className="w-4 h-4" />
-          <span>Mensuel ({evolution.length})</span>
-        </button>
+      <div className="flex flex-wrap items-center gap-1 rounded-lg bg-slate-100 p-1 w-fit max-w-full">
+        {[
+          { key: "produits" as const, label: `Produits (${produits.length})`, icon: Package },
+          { key: "familles" as const, label: `Familles (${familles.length})`, icon: Layers },
+          { key: "clients" as const, label: `Clients (${clients.length})`, icon: Users },
+          { key: "branches" as const, label: `Magasins (${branchesData.length})`, icon: Building2 },
+          { key: "evolution" as const, label: `Mensuel (${evolution.length})`, icon: Calendar },
+        ].map(({ key, label, icon: Icon }) => {
+          const active = activeTab === key;
+          return (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setActiveTab(key)}
+              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[12px] font-medium transition-colors whitespace-nowrap ${
+                active
+                  ? "bg-white text-slate-900 shadow-2xs"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              <Icon className="h-3.5 w-3.5" />
+              <span>{label}</span>
+            </button>
+          );
+        })}
       </div>
 
       {/* TAB 1 : RENTABILITÉ PAR PRODUIT */}
       {activeTab === "produits" && (
-        <div className="space-y-4">
-          <div className="flex flex-col sm:flex-row gap-3 items-center justify-between">
-            <div className="flex items-center gap-2 w-full sm:w-80 relative">
-              <Search className="w-4 h-4 text-muted-foreground absolute left-3 pointer-events-none" />
+        <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+          <div className="flex flex-col gap-3 border-b border-slate-200 p-3.5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="relative w-full sm:w-72">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
               <input
                 type="text"
-                placeholder="Filtrer un produit par réf, nom, famille..."
+                placeholder="Filtrer par réf., nom, famille..."
                 value={searchProduit}
                 onChange={(e) => setSearchProduit(e.target.value)}
-                className="w-full pl-9 pr-3 py-2 rounded-xl border bg-background text-xs focus:outline-none"
+                className="w-full rounded-md border border-slate-200 bg-white py-1.5 pl-8 pr-3 text-[12px] text-slate-900 placeholder:text-slate-400 focus:border-slate-400 focus:outline-none"
               />
             </div>
 
-            <div className="flex items-center gap-2 text-xs">
-              <span className="text-muted-foreground">Trier par :</span>
-              <button
-                onClick={() => setSortField("marge_brute")}
-                className={`px-3 py-1.5 rounded-lg border text-xs font-semibold ${
-                  sortField === "marge_brute" ? "bg-primary text-primary-foreground border-primary" : "bg-card"
-                }`}
-              >
-                Marge (DH)
-              </button>
-              <button
-                onClick={() => setSortField("taux_marge")}
-                className={`px-3 py-1.5 rounded-lg border text-xs font-semibold ${
-                  sortField === "taux_marge" ? "bg-primary text-primary-foreground border-primary" : "bg-card"
-                }`}
-              >
-                Taux Marge (%)
-              </button>
-              <button
-                onClick={() => setSortField("ca_ht")}
-                className={`px-3 py-1.5 rounded-lg border text-xs font-semibold ${
-                  sortField === "ca_ht" ? "bg-primary text-primary-foreground border-primary" : "bg-card"
-                }`}
-              >
-                Chiffre d'Affaires
-              </button>
+            <div className="flex flex-wrap items-center gap-2 text-[11.5px]">
+              <span className="text-slate-500">Trier :</span>
+              <div className="inline-flex rounded-md border border-slate-200 bg-slate-50 p-0.5">
+                {[
+                  { key: "marge_brute" as const, label: "Marge" },
+                  { key: "taux_marge" as const, label: "Taux (%)" },
+                  { key: "ca_ht" as const, label: "CA HT" },
+                ].map((opt) => (
+                  <button
+                    key={opt.key}
+                    type="button"
+                    onClick={() => setSortField(opt.key)}
+                    className={`rounded px-2.5 py-1 text-[11.5px] font-medium transition-colors whitespace-nowrap ${
+                      sortField === opt.key
+                        ? "bg-white text-slate-900 shadow-2xs"
+                        : "text-slate-600 hover:text-slate-900"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
 
-          <div className="rounded-2xl border bg-card/60 backdrop-blur-sm overflow-hidden shadow-sm">
+          {filteredProduits.length === 0 ? (
+            <div className="flex flex-col items-center justify-center px-6 py-14 text-center">
+              <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-400">
+                <Package className="h-4 w-4" />
+              </div>
+              <div className="text-[13.5px] font-semibold text-slate-900">
+                Aucun produit à analyser
+              </div>
+              <p className="mt-1 max-w-sm text-[12px] text-slate-500">
+                Les marges par article apparaîtront dès que des ventes facturées ou encaissées seront enregistrées.
+              </p>
+            </div>
+          ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="bg-muted/50 text-xs font-semibold text-muted-foreground uppercase border-b">
-                  <tr>
-                    <th className="py-3 px-4">Article</th>
-                    <th className="py-3 px-4">Famille</th>
-                    <th className="py-3 px-4 text-right">Qté Vendue</th>
-                    <th className="py-3 px-4 text-right">CA Ventes HT</th>
-                    <th className="py-3 px-4 text-right">Coût Achat Total</th>
-                    <th className="py-3 px-4 text-right">Marge Brute</th>
-                    <th className="py-3 px-4 text-right">Taux Marge</th>
-                    <th className="py-3 px-4 text-center">Niveau</th>
+              <table className="w-full border-collapse text-left text-[12px]">
+                <thead className="bg-slate-50 text-[11px] font-medium text-slate-500">
+                  <tr className="border-b border-slate-200">
+                    <th className="whitespace-nowrap px-4 py-2.5">Article</th>
+                    <th className="whitespace-nowrap px-3 py-2.5">Famille</th>
+                    <th className="whitespace-nowrap px-3 py-2.5 text-right">Qté</th>
+                    <th className="whitespace-nowrap px-3 py-2.5 text-right">CA HT</th>
+                    <th className="whitespace-nowrap px-3 py-2.5 text-right">Coût achat</th>
+                    <th className="whitespace-nowrap px-3 py-2.5 text-right">Marge brute</th>
+                    <th className="whitespace-nowrap px-3 py-2.5 text-right">Taux</th>
+                    <th className="whitespace-nowrap px-4 py-2.5 text-right">Niveau</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border/60">
-                  {filteredProduits.length === 0 ? (
-                    <tr>
-                      <td colSpan={8} className="py-8 text-center text-muted-foreground text-xs">
-                        Aucun produit trouvé.
-                      </td>
-                    </tr>
-                  ) : (
-                    filteredProduits.map((p) => {
-                      const isHigh = p.taux_marge >= 35;
-                      const isMedium = p.taux_marge >= 15 && p.taux_marge < 35;
-                      return (
-                        <tr key={p.produit_id} className="hover:bg-muted/30 transition-colors">
-                          <td className="py-3 px-4">
-                            <div className="font-semibold text-xs">{p.designation}</div>
-                            <div className="text-[11px] text-muted-foreground font-mono">{p.ref}</div>
-                          </td>
-                          <td className="py-3 px-4">
-                            <span className="px-2 py-0.5 rounded-md bg-muted text-[11px] font-medium">
-                              {p.categorie}
-                            </span>
-                          </td>
-                          <td className="py-3 px-4 text-right font-medium text-xs">
-                            {p.quantite_vendue}
-                          </td>
-                          <td className="py-3 px-4 text-right font-medium text-xs">
-                            {p.ca_ht.toLocaleString("fr-FR", { minimumFractionDigits: 2 })} DH
-                          </td>
-                          <td className="py-3 px-4 text-right text-xs text-muted-foreground">
-                            {p.cout_total_achat.toLocaleString("fr-FR", { minimumFractionDigits: 2 })} DH
-                          </td>
-                          <td className="py-3 px-4 text-right font-bold text-xs text-emerald-600 dark:text-emerald-400">
-                            +{p.marge_brute.toLocaleString("fr-FR", { minimumFractionDigits: 2 })} DH
-                          </td>
-                          <td className="py-3 px-4 text-right font-extrabold text-xs">
-                            {p.taux_marge}%
-                          </td>
-                          <td className="py-3 px-4 text-center">
-                            {isHigh ? (
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-600">
-                                Forte (★)
-                              </span>
-                            ) : isMedium ? (
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/10 text-blue-600">
-                                Standard
-                              </span>
-                            ) : (
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-600">
-                                Faible
-                              </span>
-                            )}
-                          </td>
-                        </tr>
-                      );
-                    })
-                  )}
+                <tbody className="divide-y divide-slate-100">
+                  {filteredProduits.map((p) => {
+                    const isHigh = p.taux_marge >= 35;
+                    const isMedium = p.taux_marge >= 15 && p.taux_marge < 35;
+                    return (
+                      <tr key={p.produit_id} className="hover:bg-slate-50/70">
+                        <td className="px-4 py-2.5">
+                          <div className="font-medium text-slate-900">{p.designation}</div>
+                          <div className="text-[11px] font-mono text-slate-500">{p.ref}</div>
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-2.5 text-slate-600">
+                          {p.categorie}
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-2.5 text-right text-slate-700 tabular-nums">
+                          {p.quantite_vendue}
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-2.5 text-right text-slate-800 tabular-nums">
+                          {p.ca_ht.toLocaleString("fr-FR", { minimumFractionDigits: 2 })} DH
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-2.5 text-right text-slate-500 tabular-nums">
+                          {p.cout_total_achat.toLocaleString("fr-FR", { minimumFractionDigits: 2 })} DH
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-2.5 text-right font-semibold text-emerald-700 tabular-nums">
+                          +{p.marge_brute.toLocaleString("fr-FR", { minimumFractionDigits: 2 })} DH
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-2.5 text-right font-semibold text-slate-900 tabular-nums">
+                          {p.taux_marge}%
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-2.5 text-right text-[11.5px] font-medium">
+                          {isHigh ? (
+                            <span className="text-emerald-700">Forte</span>
+                          ) : isMedium ? (
+                            <span className="text-slate-600">Standard</span>
+                          ) : (
+                            <span className="text-amber-700">Faible</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
-          </div>
-        </div>
+          )}
+        </section>
       )}
 
       {/* TAB 2 : PAR FAMILLE DE PRODUITS */}

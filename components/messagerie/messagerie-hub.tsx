@@ -213,31 +213,48 @@ export function MessagerieHub({ config: initialConfig, logs: initialLogs, client
       </div>
 
       {/* Tabs */}
-      <section className="haloui-card motion-enter overflow-hidden p-4 sm:p-5">
-        <Tabs value={activeTab} onChange={setActiveTab}>
-          <Tabs.List mb="md">
-            <Tabs.Tab value="logs" leftSection={<MessageSquare size={16} />}>
-              Historique des Envois ({logs.length})
-            </Tabs.Tab>
-            <Tabs.Tab value="templates" leftSection={<Smartphone size={16} />}>
-              Modèles de Messages
-            </Tabs.Tab>
-            <Tabs.Tab value="config" leftSection={<Settings size={16} />}>
-              Passerelle & Configuration API
-            </Tabs.Tab>
-          </Tabs.List>
+      <Tabs value={activeTab} onChange={setActiveTab} unstyled>
+        <div className="mb-3 flex flex-wrap items-center gap-1 rounded-lg bg-slate-100 p-1 w-fit">
+          {[
+            { value: "logs", label: `Historique (${logs.length})`, icon: MessageSquare },
+            { value: "templates", label: "Modèles de messages", icon: Smartphone },
+            { value: "config", label: "Passerelle & API", icon: Settings },
+          ].map(({ value, label, icon: Icon }) => {
+            const isActive = activeTab === value;
+            return (
+              <button
+                key={value}
+                type="button"
+                onClick={() => setActiveTab(value)}
+                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[12px] font-medium transition-colors ${
+                  isActive
+                    ? "bg-white text-slate-900 shadow-2xs"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                <Icon size={13} />
+                {label}
+              </button>
+            );
+          })}
+        </div>
 
+        <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
           {/* TAB 1: LOGS */}
           <Tabs.Panel value="logs">
-            <Stack gap="md">
-              <Group justify="space-between">
+            <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-200 px-4 py-3">
+              <div className="flex flex-1 flex-wrap items-center gap-2">
                 <TextInput
-                  placeholder="Rechercher par destinataire, téléphone, document..."
+                  size="xs"
+                  radius="md"
+                  placeholder="Rechercher destinataire, téléphone, document..."
                   value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  style={{ width: 320 }}
+                  onChange={(e) => setSearch(e.currentTarget.value)}
+                  className="w-full sm:w-[300px]"
                 />
                 <Select
+                  size="xs"
+                  radius="md"
                   value={canalFilter}
                   onChange={setCanalFilter}
                   data={[
@@ -245,283 +262,409 @@ export function MessagerieHub({ config: initialConfig, logs: initialLogs, client
                     { value: "whatsapp", label: "WhatsApp" },
                     { value: "sms", label: "SMS" },
                   ]}
-                  style={{ width: 180 }}
+                  className="w-[155px]"
                 />
-              </Group>
+              </div>
+              <span className="text-[11.5px] text-slate-500 tabular-nums">
+                {filteredLogs.length} message{filteredLogs.length > 1 ? "s" : ""}
+              </span>
+            </div>
 
-              <Table striped highlightOnHover verticalSpacing="sm">
-                <Table.Thead>
-                  <Table.Tr>
-                    <Table.Th>Canal</Table.Th>
-                    <Table.Th>Type</Table.Th>
-                    <Table.Th>Destinataire</Table.Th>
-                    <Table.Th>Téléphone</Table.Th>
-                    <Table.Th>Document</Table.Th>
-                    <Table.Th>Message</Table.Th>
-                    <Table.Th>Statut</Table.Th>
-                    <Table.Th>Date</Table.Th>
-                    <Table.Th>Action</Table.Th>
-                  </Table.Tr>
-                </Table.Thead>
-                <Table.Tbody>
-                  {filteredLogs.length === 0 ? (
-                    <Table.Tr>
-                      <Table.Td colSpan={9} className="text-center py-6 text-neutral-400">
-                        Aucun message envoyé pour le moment.
-                      </Table.Td>
-                    </Table.Tr>
-                  ) : (
-                    filteredLogs.map((l) => (
-                      <Table.Tr key={l.id}>
-                        <Table.Td>
-                          <Badge color={l.canal === "whatsapp" ? "teal" : "blue"} variant="light">
-                            {l.canal === "whatsapp" ? "WhatsApp" : "SMS"}
-                          </Badge>
-                        </Table.Td>
-                        <Table.Td>
-                          <Badge variant="outline" size="sm">
-                            {l.type_notification}
-                          </Badge>
-                        </Table.Td>
-                        <Table.Td className="font-semibold">{l.destinataire_nom}</Table.Td>
-                        <Table.Td className="font-mono text-xs">{l.destinataire_telephone}</Table.Td>
-                        <Table.Td>
-                          {l.document_numero ? (
-                            <Badge variant="dot" color="indigo">
-                              {l.document_numero}
-                            </Badge>
-                          ) : (
-                            <Text size="xs" c="dimmed">-</Text>
-                          )}
-                        </Table.Td>
-                        <Table.Td style={{ maxWidth: 280 }}>
-                          <Text size="xs" lineClamp={2} title={l.message}>
+            {filteredLogs.length === 0 ? (
+              <div className="flex flex-col items-center justify-center px-6 py-14 text-center">
+                <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-400">
+                  <MessageSquare size={18} />
+                </div>
+                <div className="text-[13.5px] font-semibold text-slate-900">
+                  Aucun message envoyé
+                </div>
+                <p className="mt-1 max-w-sm text-[12px] text-slate-500">
+                  Vos notifications WhatsApp et SMS (commandes, livraisons, factures) apparaîtront ici.
+                </p>
+                <Button
+                  mt="md"
+                  size="xs"
+                  radius="md"
+                  color="dark"
+                  leftSection={<Send size={13} />}
+                  onClick={() => setModalOpen(true)}
+                >
+                  Envoyer un message
+                </Button>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse text-left text-[12px]">
+                  <thead className="bg-slate-50 text-[11px] font-medium text-slate-500">
+                    <tr className="border-b border-slate-200">
+                      <th className="px-4 py-2.5">Canal</th>
+                      <th className="px-3 py-2.5">Type</th>
+                      <th className="px-3 py-2.5">Destinataire</th>
+                      <th className="px-3 py-2.5">Téléphone</th>
+                      <th className="px-3 py-2.5">Document</th>
+                      <th className="px-3 py-2.5">Message</th>
+                      <th className="px-3 py-2.5">Statut</th>
+                      <th className="px-3 py-2.5">Date</th>
+                      <th className="px-4 py-2.5 text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {filteredLogs.map((l) => (
+                      <tr key={l.id} className="hover:bg-slate-50/70">
+                        <td className="whitespace-nowrap px-4 py-2.5 font-medium text-slate-800">
+                          {l.canal === "whatsapp" ? "WhatsApp" : "SMS"}
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-2.5 text-slate-600">
+                          {l.type_notification}
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-2.5 font-medium text-slate-900">
+                          {l.destinataire_nom}
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-2.5 font-mono text-[11px] text-slate-600">
+                          {l.destinataire_telephone}
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-2.5 text-[11.5px] text-slate-600 tabular-nums">
+                          {l.document_numero || "—"}
+                        </td>
+                        <td className="max-w-[260px] px-3 py-2.5 text-[11.5px] text-slate-600">
+                          <div className="line-clamp-2" title={l.message}>
                             {l.message}
-                          </Text>
-                        </Table.Td>
-                        <Table.Td>
-                          <Badge
-                            color={
+                          </div>
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-2.5 text-[11.5px] font-medium">
+                          <span
+                            className={
                               l.statut === "envoye" || l.statut === "delivre"
-                                ? "teal"
+                                ? "text-emerald-700"
                                 : l.statut === "echec"
-                                ? "red"
-                                : "yellow"
+                                ? "text-red-600"
+                                : "text-amber-700"
                             }
-                            size="sm"
                           >
                             {l.statut}
-                          </Badge>
-                        </Table.Td>
-                        <Table.Td className="text-xs text-neutral-500 whitespace-nowrap">
+                          </span>
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-2.5 text-[11px] text-slate-500 tabular-nums">
                           {formatDateLong(l.created_at)}
-                        </Table.Td>
-                        <Table.Td>
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-2.5 text-right">
                           {l.canal === "whatsapp" && (
                             <ActionIcon
                               variant="subtle"
-                              color="teal"
+                              color="dark"
+                              size="sm"
                               title="Ouvrir WhatsApp Web"
                               onClick={() => {
                                 const url = `https://wa.me/${l.destinataire_telephone}?text=${encodeURIComponent(l.message)}`;
                                 window.open(url, "_blank");
                               }}
                             >
-                              <ExternalLink size={14} />
+                              <ExternalLink size={13} />
                             </ActionIcon>
                           )}
-                        </Table.Td>
-                      </Table.Tr>
-                    ))
-                  )}
-                </Table.Tbody>
-              </Table>
-            </Stack>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </Tabs.Panel>
 
           {/* TAB 2: TEMPLATES */}
           <Tabs.Panel value="templates">
-            <Grid>
-              <Grid.Col span={{ base: 12, md: 4 }}>
-                <Stack gap="xs">
-                  <Text fw={600} size="sm">
-                    Modèles Automatiques
-                  </Text>
-                  {[
-                    { key: "commande", label: "Confirmation de Commande (BC)" },
-                    { key: "livraison", label: "Avis d'Expédition / Livraison (BL)" },
-                    { key: "facture", label: "Facture Client & Lien de Paiement" },
-                    { key: "devis", label: "Devis Personnalisé" },
-                  ].map((t) => (
-                    <Button
-                      key={t.key}
-                      variant={activeTemplateKey === t.key ? "filled" : "light"}
-                      color="indigo"
-                      justify="flex-start"
-                      onClick={() => setActiveTemplateKey(t.key)}
-                    >
-                      {t.label}
-                    </Button>
-                  ))}
-                  <Card withBorder radius="md" p="xs" mt="md" className="bg-neutral-50 dark:bg-neutral-900">
-                    <Text size="xs" fw={700} c="dimmed">
-                      Variables disponibles :
-                    </Text>
-                    <Text size="xs" c="dimmed" mt={4}>
-                      • <code>{"{client_nom}"}</code> : Nom complet du client<br />
-                      • <code>{"{numero_document}"}</code> : N° Facture, BL ou Devis<br />
-                      • <code>{"{total_ttc}"}</code> : Montant total TTC en DH<br />
-                      • <code>{"{reste}"}</code> : Solde restant dû<br />
-                      • <code>{"{lien_document}"}</code> : Lien direct de consultation<br />
-                      • <code>{"{company_name}"}</code> : Nom de votre établissement
-                    </Text>
-                  </Card>
-                </Stack>
-              </Grid.Col>
+            <div className="grid grid-cols-1 divide-y divide-slate-200 lg:grid-cols-12 lg:divide-x lg:divide-y-0">
+              {/* Left list */}
+              <div className="p-4 lg:col-span-4 space-y-4">
+                <div>
+                  <h3 className="text-[13px] font-semibold text-slate-900">
+                    Modèles automatiques
+                  </h3>
+                  <div className="mt-2.5 space-y-1">
+                    {[
+                      { key: "commande", label: "Confirmation de commande (BC)" },
+                      { key: "livraison", label: "Avis d'expédition / livraison (BL)" },
+                      { key: "facture", label: "Facture client & lien de paiement" },
+                      { key: "devis", label: "Devis personnalisé" },
+                    ].map((t) => {
+                      const active = activeTemplateKey === t.key;
+                      return (
+                        <button
+                          key={t.key}
+                          type="button"
+                          onClick={() => setActiveTemplateKey(t.key)}
+                          className={`w-full rounded-md px-3 py-2 text-left text-[12.5px] font-medium transition-colors ${
+                            active
+                              ? "bg-slate-900 text-white"
+                              : "text-slate-700 hover:bg-slate-50"
+                          }`}
+                        >
+                          {t.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
 
-              <Grid.Col span={{ base: 12, md: 8 }}>
-                <Card withBorder radius="md" p="md">
-                  <Stack gap="md">
-                    <Group justify="space-between">
-                      <Text fw={600}>
-                        Édition du message : {activeTemplateKey.toUpperCase()}
-                      </Text>
-                    </Group>
+                <div className="border-t border-slate-200 pt-3">
+                  <div className="mb-2 text-[11px] font-medium text-slate-500">
+                    Variables (cliquez pour insérer)
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {[
+                      "{client_nom}",
+                      "{numero_document}",
+                      "{total_ttc}",
+                      "{reste}",
+                      "{lien_document}",
+                      "{company_name}",
+                    ].map((token) => (
+                      <button
+                        key={token}
+                        type="button"
+                        onClick={() =>
+                          setTemplates({
+                            ...templates,
+                            [activeTemplateKey]: `${templates[activeTemplateKey] || ""}${
+                              templates[activeTemplateKey] ? " " : ""
+                            }${token}`,
+                          })
+                        }
+                        className="rounded border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono text-[11px] text-slate-700 hover:bg-slate-100"
+                      >
+                        {token}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
 
-                    <Textarea
-                      rows={6}
-                      value={templates[activeTemplateKey] || ""}
-                      onChange={(e) =>
-                        setTemplates({
-                          ...templates,
-                          [activeTemplateKey]: e.target.value,
-                        })
-                      }
-                      placeholder="Saisissez le texte du modèle..."
-                    />
+              {/* Right editor & preview */}
+              <div className="p-4 sm:p-5 lg:col-span-8 space-y-4">
+                <div className="flex items-baseline justify-between gap-2">
+                  <h3 className="text-[13.5px] font-semibold text-slate-900">
+                    Message : {activeTemplateKey}
+                  </h3>
+                  <span className="text-[11px] text-slate-500">WhatsApp & SMS</span>
+                </div>
 
-                    <Card withBorder radius="md" p="md" className="bg-emerald-50 dark:bg-emerald-950/20 border-emerald-500/30">
-                      <Text size="xs" fw={700} c="teal" tt="uppercase">
-                        Aperçu simulé sur WhatsApp :
-                      </Text>
-                      <Text size="sm" style={{ whiteSpace: "pre-wrap" }} mt="xs">
-                        {(templates[activeTemplateKey] || "")
-                          .replace(/{client_nom}/g, "Société Skoura Voyage")
-                          .replace(/{numero_document}/g, "FAC-2026-0042")
-                          .replace(/{total_ttc}/g, "14 500.00")
-                          .replace(/{reste}/g, "4 500.00")
-                          .replace(/{lien_document}/g, "https://haloui.ma/portal/p/token")
-                          .replace(/{company_name}/g, "Pâtisserie & Station Haloui")}
-                      </Text>
-                    </Card>
+                <Textarea
+                  rows={6}
+                  radius="md"
+                  size="xs"
+                  value={templates[activeTemplateKey] || ""}
+                  onChange={(e) =>
+                    setTemplates({
+                      ...templates,
+                      [activeTemplateKey]: e.target.value,
+                    })
+                  }
+                  placeholder="Saisissez le texte du modèle..."
+                />
 
-                    <Group justify="flex-end">
-                      <Button loading={isPending} onClick={handleSaveConfig} color="indigo">
-                        Enregistrer les modèles
-                      </Button>
-                    </Group>
-                  </Stack>
-                </Card>
-              </Grid.Col>
-            </Grid>
+                <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
+                  <div className="text-[10.5px] font-medium text-slate-500">
+                    Aperçu du message
+                  </div>
+                  <div className="mt-2 whitespace-pre-wrap text-[12.5px] leading-relaxed text-slate-800">
+                    {(templates[activeTemplateKey] || "")
+                      .replace(/{client_nom}/g, "Société Skoura Voyage")
+                      .replace(/{numero_document}/g, "FAC-2026-0042")
+                      .replace(/{total_ttc}/g, "14 500.00")
+                      .replace(/{reste}/g, "4 500.00")
+                      .replace(/{lien_document}/g, "https://haloui.ma/portal/p/token")
+                      .replace(/{company_name}/g, "Votre société")}
+                  </div>
+                </div>
+
+                <div className="flex justify-end">
+                  <Button
+                    size="sm"
+                    radius="md"
+                    color="dark"
+                    loading={isPending}
+                    onClick={handleSaveConfig}
+                  >
+                    Enregistrer les modèles
+                  </Button>
+                </div>
+              </div>
+            </div>
           </Tabs.Panel>
 
           {/* TAB 3: CONFIG */}
           <Tabs.Panel value="config">
-            <Stack gap="lg" style={{ maxWidth: 680 }}>
-              <Card withBorder radius="md" p="md">
-                <Title order={4} mb="md">
-                  Configuration WhatsApp Business
-                </Title>
-                <Stack gap="md">
-                  <Switch
-                    label="Activer l'envoi WhatsApp Business"
-                    checked={config.whatsapp_actif}
-                    onChange={(e) => setConfig({ ...config, whatsapp_actif: e.currentTarget.checked })}
-                  />
-                  <TextInput
-                    label="Phone Number ID (Meta Graph API)"
-                    placeholder="ex: 104829104928192"
-                    value={config.whatsapp_phone_number_id || ""}
-                    onChange={(e) => setConfig({ ...config, whatsapp_phone_number_id: e.target.value })}
-                  />
-                  <TextInput
-                    label="System User Access Token (Permanent)"
-                    type="password"
-                    placeholder="EAAG..."
-                    value={config.whatsapp_access_token || ""}
-                    onChange={(e) => setConfig({ ...config, whatsapp_access_token: e.target.value })}
-                  />
-                  <TextInput
-                    label="WhatsApp Business Account ID (WABA ID)"
-                    placeholder="ex: 9840281940284"
-                    value={config.whatsapp_business_account_id || ""}
-                    onChange={(e) => setConfig({ ...config, whatsapp_business_account_id: e.target.value })}
-                  />
-                  <Text size="xs" c="dimmed">
-                    Note : Si les identifiants API ne sont pas configurés, le système ouvre automatiquement un lien <code>wa.me</code> optimisé avec le texte pré-rempli pour envoi en 1 clic.
-                  </Text>
-                </Stack>
-              </Card>
+            <div className="p-4 sm:p-5 space-y-5">
+              <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+                {/* WhatsApp */}
+                <div className="space-y-4 rounded-lg border border-slate-200 p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <h3 className="text-[13.5px] font-semibold text-slate-900">
+                        WhatsApp Business
+                      </h3>
+                      <p className="mt-0.5 text-[11.5px] text-slate-500">
+                        Meta Graph API. Sans identifiants, ouvre un lien <code className="font-mono">wa.me</code> pré-rempli.
+                      </p>
+                    </div>
+                    <Switch
+                      size="xs"
+                      color="dark"
+                      checked={config.whatsapp_actif}
+                      onChange={(e) =>
+                        setConfig({ ...config, whatsapp_actif: e.currentTarget.checked })
+                      }
+                    />
+                  </div>
 
-              <Card withBorder radius="md" p="md">
-                <Title order={4} mb="md">
-                  Passerelle SMS
-                </Title>
-                <Stack gap="md">
-                  <Switch
-                    label="Activer l'envoi direct de SMS"
-                    checked={config.sms_actif}
-                    onChange={(e) => setConfig({ ...config, sms_actif: e.currentTarget.checked })}
-                  />
-                  <TextInput
-                    label="Nom d'expéditeur (Sender ID)"
-                    placeholder="ex: HALOUI"
-                    value={config.sms_sender_id || ""}
-                    onChange={(e) => setConfig({ ...config, sms_sender_id: e.target.value })}
-                  />
-                  <TextInput
-                    label="Clé d'API SMS (Twilio / SMS Gateway Maroc)"
-                    type="password"
-                    placeholder="api_key_live_..."
-                    value={config.sms_api_key || ""}
-                    onChange={(e) => setConfig({ ...config, sms_api_key: e.target.value })}
-                  />
-                </Stack>
-              </Card>
+                  <div className="space-y-3">
+                    <TextInput
+                      size="xs"
+                      radius="md"
+                      label="Phone Number ID"
+                      placeholder="ex: 104829104928192"
+                      value={config.whatsapp_phone_number_id || ""}
+                      onChange={(e) =>
+                        setConfig({ ...config, whatsapp_phone_number_id: e.target.value })
+                      }
+                    />
+                    <TextInput
+                      size="xs"
+                      radius="md"
+                      label="System User Access Token"
+                      type="password"
+                      placeholder="EAAG..."
+                      value={config.whatsapp_access_token || ""}
+                      onChange={(e) =>
+                        setConfig({ ...config, whatsapp_access_token: e.target.value })
+                      }
+                    />
+                    <TextInput
+                      size="xs"
+                      radius="md"
+                      label="WhatsApp Business Account ID (WABA)"
+                      placeholder="ex: 9840281940284"
+                      value={config.whatsapp_business_account_id || ""}
+                      onChange={(e) =>
+                        setConfig({
+                          ...config,
+                          whatsapp_business_account_id: e.target.value,
+                        })
+                      }
+                    />
+                  </div>
+                </div>
 
-              <Card withBorder radius="md" p="md">
-                <Title order={4} mb="md">
-                  Déclencheurs Automatiques
-                </Title>
-                <Stack gap="sm">
-                  <Switch
-                    label="Notifier automatiquement lors de la validation d'une commande (BC)"
-                    checked={config.auto_notify_commande}
-                    onChange={(e) => setConfig({ ...config, auto_notify_commande: e.currentTarget.checked })}
-                  />
-                  <Switch
-                    label="Notifier automatiquement lors de l'expédition d'un bon de livraison (BL)"
-                    checked={config.auto_notify_livraison}
-                    onChange={(e) => setConfig({ ...config, auto_notify_livraison: e.currentTarget.checked })}
-                  />
-                  <Switch
-                    label="Notifier automatiquement avec lien de consultation lors de l'émission d'une facture"
-                    checked={config.auto_notify_facture}
-                    onChange={(e) => setConfig({ ...config, auto_notify_facture: e.currentTarget.checked })}
-                  />
-                </Stack>
-              </Card>
+                {/* SMS */}
+                <div className="space-y-4 rounded-lg border border-slate-200 p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <h3 className="text-[13.5px] font-semibold text-slate-900">
+                        Passerelle SMS
+                      </h3>
+                      <p className="mt-0.5 text-[11.5px] text-slate-500">
+                        Envoi direct via Twilio ou passerelle SMS locale.
+                      </p>
+                    </div>
+                    <Switch
+                      size="xs"
+                      color="dark"
+                      checked={config.sms_actif}
+                      onChange={(e) =>
+                        setConfig({ ...config, sms_actif: e.currentTarget.checked })
+                      }
+                    />
+                  </div>
 
-              <Group justify="flex-end">
-                <Button loading={isPending} onClick={handleSaveConfig} color="teal">
-                  Sauvegarder les paramètres
+                  <div className="space-y-3">
+                    <TextInput
+                      size="xs"
+                      radius="md"
+                      label="Nom d'expéditeur (Sender ID)"
+                      placeholder="ex: HALOUI"
+                      value={config.sms_sender_id || ""}
+                      onChange={(e) =>
+                        setConfig({ ...config, sms_sender_id: e.target.value })
+                      }
+                    />
+                    <TextInput
+                      size="xs"
+                      radius="md"
+                      label="Clé d'API SMS"
+                      type="password"
+                      placeholder="api_key_live_..."
+                      value={config.sms_api_key || ""}
+                      onChange={(e) =>
+                        setConfig({ ...config, sms_api_key: e.target.value })
+                      }
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Automations full width */}
+              <div className="rounded-lg border border-slate-200 p-4">
+                <h3 className="text-[13.5px] font-semibold text-slate-900">
+                  Déclencheurs automatiques
+                </h3>
+                <div className="mt-3 divide-y divide-slate-100">
+                  <div className="flex items-center justify-between gap-4 py-2.5">
+                    <span className="text-[12.5px] text-slate-700">
+                      Validation d&apos;une commande (BC)
+                    </span>
+                    <Switch
+                      size="xs"
+                      color="dark"
+                      checked={config.auto_notify_commande}
+                      onChange={(e) =>
+                        setConfig({ ...config, auto_notify_commande: e.currentTarget.checked })
+                      }
+                    />
+                  </div>
+                  <div className="flex items-center justify-between gap-4 py-2.5">
+                    <span className="text-[12.5px] text-slate-700">
+                      Expédition d&apos;un bon de livraison (BL)
+                    </span>
+                    <Switch
+                      size="xs"
+                      color="dark"
+                      checked={config.auto_notify_livraison}
+                      onChange={(e) =>
+                        setConfig({ ...config, auto_notify_livraison: e.currentTarget.checked })
+                      }
+                    />
+                  </div>
+                  <div className="flex items-center justify-between gap-4 py-2.5">
+                    <span className="text-[12.5px] text-slate-700">
+                      Émission d&apos;une facture (avec lien de consultation)
+                    </span>
+                    <Switch
+                      size="xs"
+                      color="dark"
+                      checked={config.auto_notify_facture}
+                      onChange={(e) =>
+                        setConfig({ ...config, auto_notify_facture: e.currentTarget.checked })
+                      }
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex justify-end">
+                <Button
+                  size="sm"
+                  radius="md"
+                  color="dark"
+                  loading={isPending}
+                  onClick={handleSaveConfig}
+                >
+                  Enregistrer la configuration
                 </Button>
-              </Group>
-            </Stack>
+              </div>
+            </div>
           </Tabs.Panel>
-        </Tabs>
-      </section>
+        </section>
+      </Tabs>
 
       {/* Modal Envoi Message Direct */}
       <Modal

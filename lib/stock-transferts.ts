@@ -305,22 +305,28 @@ export function expedierStockTransfert(
       // Source Depot Stock
       const sourceStock = db
         .prepare(
-          "SELECT quantite FROM stock_depots WHERE branch_id = ? AND produit_id = ?"
+          "SELECT quantite FROM stock_depots WHERE company_id = ? AND branch_id = ? AND produit_id = ?"
         )
-        .get(transfert.source_branch_id, ligne.produit_id) as { quantite: number } | undefined;
+        .get(transfert.company_id, transfert.source_branch_id, ligne.produit_id) as
+        | { quantite: number }
+        | undefined;
 
       const stockAvant = sourceStock ? Number(sourceStock.quantite) : 0;
+      if (stockAvant < qte) {
+        throw new Error(
+          `Stock insuffisant au dépôt source pour "${ligne.designation}" (disponible : ${stockAvant}, demandé : ${qte}).`
+        );
+      }
       const stockApres = stockAvant - qte;
 
-      // Update or insert source stock
+      // Update source stock (already verified >= qte inside transaction)
       db.prepare(
         `
-          INSERT INTO stock_depots (company_id, branch_id, produit_id, quantite, quantite_en_transit)
-          VALUES (?, ?, ?, ?, 0)
-          ON CONFLICT(company_id, branch_id, produit_id)
-          DO UPDATE SET quantite = quantite - ?, updated_at = CURRENT_TIMESTAMP
+          UPDATE stock_depots
+          SET quantite = quantite - ?, updated_at = CURRENT_TIMESTAMP
+          WHERE company_id = ? AND branch_id = ? AND produit_id = ?
         `
-      ).run(transfert.company_id, transfert.source_branch_id, ligne.produit_id, Math.max(0, stockApres), qte);
+      ).run(qte, transfert.company_id, transfert.source_branch_id, ligne.produit_id);
 
       // Increment in-transit for destination depot
       db.prepare(
