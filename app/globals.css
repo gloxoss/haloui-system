@@ -405,8 +405,10 @@
   --layout-gap: 12px;
 }
 
-* {
-  border-color: var(--border);
+@layer base {
+  * {
+    border-color: var(--border);
+  }
 }
 
 html,

@@ -88,8 +88,8 @@ export default function BonLivraisonTemplate({
         </header>
 
         {/* Recipient Block */}
-        <section className="border-b border-slate-400/80 pb-3">
-          <div className="mb-1 text-[10px] text-slate-500">Destinataire (Client)</div>
+        <section className="border-b border-slate-600 pb-3">
+          <div className="mb-1 text-[10px] font-medium text-slate-600">Destinataire (Client)</div>
           <div className="grid grid-cols-2 items-start gap-6">
             <div>
               <div className="text-[13px] font-semibold text-slate-900">
@@ -123,31 +123,31 @@ export default function BonLivraisonTemplate({
               <col className="w-[17%]" />
               <col className="w-[17%]" />
             </colgroup>
-            <thead className="bg-white text-[10.5px] font-semibold text-slate-600">
+            <thead className="bg-slate-50/80 text-[10.5px] font-semibold text-slate-800">
               <tr>
                 <th
-                  className={`border-b border-slate-900 ${
+                  className={`border-b border-r border-slate-800 ${
                     isCompact ? "px-2 py-1.5" : "px-3 py-2"
                   } text-left`}
                 >
                   Désignation
                 </th>
                 <th
-                  className={`border-b border-slate-900 ${
+                  className={`border-b border-r border-slate-800 ${
                     isCompact ? "px-2 py-1.5" : "px-2 py-2"
                   } text-right`}
                 >
                   Qté
                 </th>
                 <th
-                  className={`border-b border-slate-900 ${
+                  className={`border-b border-r border-slate-800 ${
                     isCompact ? "px-2 py-1.5" : "px-3 py-2"
                   } text-right`}
                 >
                   {isForeign ? `P.U. HT (${curSymbol})` : "P.U. HT"}
                 </th>
                 <th
-                  className={`border-b border-slate-900 ${
+                  className={`border-b border-slate-800 ${
                     isCompact ? "px-2 py-1.5" : "px-3 py-2"
                   } text-right`}
                 >
@@ -155,7 +155,7 @@ export default function BonLivraisonTemplate({
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-400/80 bg-white">
+            <tbody className="bg-white">
               {printableLines.map((line, index) => {
                 const lineTotal = Number(line.total_ht) * (1 + Number(line.tva_rate) / 100);
                 const cellPad = isUltraCompact
@@ -163,34 +163,68 @@ export default function BonLivraisonTemplate({
                   : isCompact
                   ? "py-1.5 text-[11.5px]"
                   : "py-2.5 text-[12px]";
+                const hasBottom = index < printableLines.length - 1 || emptyRowsCount > 0;
 
                 return (
                   <tr key={`${line.id ?? "line"}-${index}`} className="align-top">
-                    <td className={`px-3 ${cellPad} font-medium text-slate-900`}>
+                    <td
+                      className={`border-r border-slate-400 px-3 ${cellPad} ${
+                        hasBottom ? "border-b border-slate-400" : ""
+                      } font-medium text-slate-900`}
+                    >
                       {line.designation}
                     </td>
-                    <td className={`px-2 ${cellPad} text-right text-slate-700 tabular-nums`}>
+                    <td
+                      className={`border-r border-slate-400 px-2 ${cellPad} ${
+                        hasBottom ? "border-b border-slate-400" : ""
+                      } text-right text-slate-700 tabular-nums`}
+                    >
                       {line.quantite}
                       {line.unite && line.unite !== "u" ? ` ${line.unite}` : ""}
                     </td>
-                    <td className={`px-3 ${cellPad} text-right text-slate-700 tabular-nums`}>
+                    <td
+                      className={`border-r border-slate-400 px-3 ${cellPad} ${
+                        hasBottom ? "border-b border-slate-400" : ""
+                      } text-right text-slate-700 tabular-nums`}
+                    >
                       {formatPrintAmount(line.prix_unitaire_ht)}
                     </td>
-                    <td className={`px-3 ${cellPad} text-right font-semibold text-slate-900 tabular-nums`}>
+                    <td
+                      className={`px-3 ${cellPad} ${
+                        hasBottom ? "border-b border-slate-400" : ""
+                      } text-right font-semibold text-slate-900 tabular-nums`}
+                    >
                       {formatPrintAmount(lineTotal)}
                     </td>
                   </tr>
                 );
               })}
 
-              {Array.from({ length: emptyRowsCount }).map((_, idx) => (
-                <tr key={`empty-row-${idx}`} className="h-[28px]">
-                  <td className="px-3 py-1" />
-                  <td className="px-2 py-1" />
-                  <td className="px-3 py-1" />
-                  <td className="px-3 py-1" />
-                </tr>
-              ))}
+              {Array.from({ length: emptyRowsCount }).map((_, idx) => {
+                const hasBottom = idx < emptyRowsCount - 1;
+                return (
+                  <tr key={`empty-row-${idx}`} className="h-[28px]">
+                    <td
+                      className={`border-r border-slate-400 px-3 py-1 ${
+                        hasBottom ? "border-b border-slate-400" : ""
+                      }`}
+                    />
+                    <td
+                      className={`border-r border-slate-400 px-2 py-1 ${
+                        hasBottom ? "border-b border-slate-400" : ""
+                      }`}
+                    />
+                    <td
+                      className={`border-r border-slate-400 px-3 py-1 ${
+                        hasBottom ? "border-b border-slate-400" : ""
+                      }`}
+                    />
+                    <td
+                      className={`px-3 py-1 ${hasBottom ? "border-b border-slate-400" : ""}`}
+                    />
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </LedgerTable>

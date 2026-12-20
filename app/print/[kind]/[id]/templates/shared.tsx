@@ -265,7 +265,7 @@ export function LedgerTable({
   className?: string;
 }) {
   return (
-    <div className={`border-t-[1.5px] border-b-[1.5px] border-slate-900 bg-white ${className}`}>
+    <div className={`border border-slate-800 bg-white ${className}`}>
       {children}
     </div>
   );
@@ -277,15 +277,17 @@ export function TotalsBox({
   rows: Array<{ label: string; value: React.ReactNode; strong?: boolean }>;
 }) {
   return (
-    <div className="totals-box bg-white">
-      <div className="border-b border-slate-900 pb-1 text-[11px] font-semibold text-slate-900">
+    <div className="totals-box border border-slate-800 bg-white">
+      <div className="border-b border-slate-800 bg-slate-50/70 px-3 py-1.5 text-[11px] font-semibold text-slate-900">
         Totaux
       </div>
-      <div className="divide-y divide-slate-400/80">
+      <div>
         {rows.map((row, index) => (
           <div
             key={`${row.label}-${index}`}
-            className={`flex items-baseline justify-between gap-4 py-1.5 tabular-nums ${
+            className={`flex items-baseline justify-between gap-4 px-3 py-1.5 tabular-nums ${
+              index < rows.length - 1 ? "border-b border-slate-400" : ""
+            } ${
               row.strong
                 ? "text-[13px] font-semibold text-slate-900"
                 : "text-[11.5px] font-medium text-slate-700"
@@ -320,17 +322,17 @@ export function SignatureStrip({
   return (
     <div className="grid grid-cols-2 gap-8 pt-2 text-[11px]">
       <div
-        className={`flex flex-col justify-between border-t border-slate-500 pt-2 ${
+        className={`flex flex-col justify-between border-t-[1.5px] border-slate-700 pt-2 ${
           compact ? "min-h-[18mm]" : "min-h-[24mm]"
         }`}
       >
         <div className="font-medium text-slate-900">{left}</div>
-        <div className="border-b border-dotted border-slate-500 pt-4 text-[9.5px] text-slate-400">
+        <div className="border-b border-dotted border-slate-600 pt-4 text-[9.5px] text-slate-500">
           Date et signature
         </div>
       </div>
       <div
-        className={`flex flex-col justify-between border-t border-slate-500 pt-2 ${
+        className={`flex flex-col justify-between border-t-[1.5px] border-slate-700 pt-2 ${
           compact ? "min-h-[18mm]" : "min-h-[24mm]"
         }`}
       >
@@ -349,7 +351,7 @@ export function SignatureStrip({
             </div>
           </div>
         ) : (
-          <div className="border-b border-dotted border-slate-500 pt-4 text-[9.5px] text-slate-400">
+          <div className="border-b border-dotted border-slate-600 pt-4 text-[9.5px] text-slate-500">
             Cachet et visa
           </div>
         )}
@@ -367,9 +369,9 @@ export function AddressBar({
 }) {
   return (
     <footer
-      className={`border-t border-slate-500 ${
+      className={`border-t-[1.5px] border-slate-700 ${
         compact ? "pt-2 text-[9px]" : "pt-2.5 text-[9.5px]"
-      } leading-relaxed text-slate-500`}
+      } leading-relaxed text-slate-600`}
     >
       <div className="flex items-start justify-between gap-6">
         <div>
