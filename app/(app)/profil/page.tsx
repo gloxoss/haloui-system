@@ -1,18 +1,20 @@
-import { changeUserPasswordAction, saveThemeSettingsAction, updateProfileInfoAction } from "@/app/actions";
+import {
+  changeUserPasswordAction,
+  saveThemeSettingsAction,
+  updateProfileInfoAction,
+} from "@/app/actions";
+import { StatusPill } from "@/components/app-ui/status-pill";
 import { PageHeading } from "@/components/page-heading";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { requireAuth } from "@/lib/auth";
 import { getActiveCompany } from "@/lib/company";
-import { getUserAuditLogs, getUserById, getThemeSettings } from "@/lib/data";
-import { getServerDictionary, getServerLocale } from "@/lib/i18n/server";
+import { getThemeSettings, getUserAuditLogs, getUserById } from "@/lib/data";
+import { getServerLocale } from "@/lib/i18n/server";
 import { formatDateLong } from "@/lib/utils";
 import {
   Building2,
-  Calendar,
   CheckCircle2,
   Clock,
   KeyRound,
@@ -21,81 +23,100 @@ import {
   Palette,
   Phone,
   ShieldCheck,
-  Sparkles,
   User,
   UserCheck,
 } from "lucide-react";
 
+function formatAuditAction(action: string, isAr: boolean) {
+  const key = action.toUpperCase();
+  if (key === "CREATE") return isAr ? "إنشاء" : "Création";
+  if (key === "UPDATE") return isAr ? "تعديل" : "Modification";
+  if (key === "DELETE") return isAr ? "حذف" : "Suppression";
+  if (key === "LOGIN") return isAr ? "تسجيل الدخول" : "Connexion";
+  return action;
+}
+
+function formatAuditEntity(entityType: string, entityId: string | number | null | undefined, isAr: boolean) {
+  const mapFr: Record<string, string> = {
+    document: "Document",
+    documents: "Document",
+    client: "Client",
+    clients: "Client",
+    produit: "Produit",
+    produits: "Produit",
+    user: "Utilisateur",
+    users: "Utilisateur",
+    company: "Société",
+    settings: "Paramètres",
+  };
+  const label = isAr ? entityType : mapFr[entityType.toLowerCase()] || entityType;
+  return entityId ? `${label} #${entityId}` : label;
+}
+
 export default async function ProfilPage() {
   const session = await requireAuth();
   const locale = await getServerLocale();
-  const dict = getServerDictionary(locale);
+  const isAr = locale === "ar";
 
   const user = getUserById(session.user.id);
   const company = await getActiveCompany();
   const themeSettings = getThemeSettings();
   const auditLogs = getUserAuditLogs(session.user.id, 8);
 
-  const roleBadge =
+  const roleMeta =
     session.user.role === "superadmin"
       ? {
-          label: locale === "ar" ? "المسؤول العام للنظام" : "Super Administrateur",
-          color: "bg-purple-100 text-purple-800 border-purple-300 dark:bg-purple-950/40 dark:text-purple-300",
+          label: isAr ? "المسؤول العام" : "Super administrateur",
+          tone: "info" as const,
           icon: ShieldCheck,
         }
       : session.user.role === "admin"
         ? {
-            label: locale === "ar" ? "مدير النظام للشركة" : "Administrateur Société",
-            color: "bg-blue-100 text-blue-800 border-blue-300 dark:bg-blue-950/40 dark:text-blue-300",
+            label: isAr ? "مدير الشركة" : "Administrateur",
+            tone: "info" as const,
             icon: Building2,
           }
         : {
-            label: locale === "ar" ? "مستخدم عادي" : "Utilisateur Standard",
-            color: "bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-950/40 dark:text-emerald-300",
+            label: isAr ? "مستخدم" : "Utilisateur",
+            tone: "neutral" as const,
             icon: User,
           };
 
-  const RoleIcon = roleBadge.icon;
-  const initialLetter = (user?.full_name || session.user.name || session.user.username || "U").charAt(0).toUpperCase();
+  const RoleIcon = roleMeta.icon;
+  const displayName = user?.full_name || session.user.name || session.user.username;
+  const initialLetter = displayName.charAt(0).toUpperCase();
 
   return (
-    <div className="grid gap-6">
+    <div className="space-y-4">
       <PageHeading
-        eyebrow={locale === "ar" ? "الحساب الشخصي" : "Mon Compte"}
-        title={dict.profile?.title || "Mon Profil"}
-        description={dict.profile?.subtitle || "Gérez vos informations personnelles, votre sécurité et vos préférences"}
+        title={isAr ? "الملف الشخصي" : "Mon profil"}
+        description={
+          isAr
+            ? "إدارة بياناتك الشخصية، الأمان وتفضيلات العرض."
+            : "Informations personnelles, sécurité et préférences d'affichage."
+        }
       />
 
-      {/* Identity Overview Hero Card */}
-      <Card className="relative overflow-hidden border-2 border-[var(--border-strong)] bg-gradient-to-br from-[var(--card)] via-[var(--background)] to-[var(--background-alt)] p-6 shadow-sm">
-        <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-5">
-            <div
-              className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-[var(--accent)] text-3xl font-black text-[var(--accent-foreground)] shadow-md ring-4 ring-[var(--accent-soft)]"
-            >
+      {/* Identity Overview Card */}
+      <section className="haloui-card motion-enter p-4 sm:p-5">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3.5">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[var(--accent)] text-[18px] font-semibold text-[var(--accent-foreground)]">
               {initialLetter}
             </div>
 
-            <div className="grid gap-1.5">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <h2 className="text-2xl font-black tracking-tight text-[var(--foreground)]">
-                  {user?.full_name || session.user.name || session.user.username}
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-[16px] font-semibold tracking-tight text-[var(--foreground)]">
+                  {displayName}
                 </h2>
-                <span
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold ${roleBadge.color}`}
-                >
-                  <RoleIcon className="h-3.5 w-3.5" />
-                  {roleBadge.label}
-                </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
-                  <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-                  {dict.profile?.activeYes || "Compte actif"}
-                </span>
+                <StatusPill label={roleMeta.label} tone={roleMeta.tone} />
+                <StatusPill label={isAr ? "حساب نشط" : "Compte actif"} tone="success" />
               </div>
 
-              <p className="flex items-center gap-2 text-sm font-semibold text-[var(--muted)]">
+              <p className="flex flex-wrap items-center gap-1.5 text-[12px] text-[var(--muted)]">
                 <span>@{user?.username || session.user.username}</span>
-                <span>•</span>
+                <span>·</span>
                 <span className="inline-flex items-center gap-1">
                   <Building2 className="h-3.5 w-3.5" />
                   {company.name}
@@ -104,123 +125,124 @@ export default async function ProfilPage() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 border-t border-[var(--border)] pt-4 sm:border-t-0 sm:pt-0">
-            <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] px-3.5 py-2 text-xs shadow-2xs">
-              <span className="text-[var(--muted)]">{dict.profile?.memberSince || "Membre depuis"}:</span>{" "}
-              <strong className="text-[var(--foreground)]">
-                {user?.created_at ? formatDateLong(user.created_at) : "Septembre 2026"}
-              </strong>
-            </div>
+          <div className="border-t border-[var(--border)] pt-3 text-[12px] text-[var(--muted)] sm:border-t-0 sm:pt-0">
+            {isAr ? "عضو منذ" : "Membre depuis le"}{" "}
+            <span className="font-medium text-[var(--foreground)] tabular-nums">
+              {user?.created_at ? formatDateLong(user.created_at) : "18 décembre 2026"}
+            </span>
           </div>
         </div>
-      </Card>
+      </section>
 
-      {/* Main Grid: Formulaires & Paramètres */}
-      <div className="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
-        {/* Left Column: Informations personnelles & Sécurité */}
-        <div className="grid gap-6">
-          {/* Card 1: Informations Personnelles */}
-          <Card className="p-6">
-            <div className="flex items-center gap-3 border-b border-[var(--border)] pb-4">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent)]">
-                <UserCheck className="h-5 w-5" />
+      {/* Main Grid */}
+      <div className="grid gap-4 xl:grid-cols-[1.15fr_0.85fr]">
+        {/* Left Column */}
+        <div className="space-y-4">
+          {/* Card 1: Personal Info */}
+          <section className="haloui-card motion-enter p-4 sm:p-5">
+            <div className="flex items-center gap-3 border-b border-[var(--border)] pb-3.5">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface-soft)] text-[var(--muted-strong)]">
+                <UserCheck className="h-4 w-4" />
               </div>
               <div>
-                <h3 className="text-lg font-black text-[var(--foreground)]">
-                  {dict.profile?.personalInfo || "Informations personnelles"}
+                <h3 className="text-[14px] font-semibold tracking-tight text-[var(--foreground)]">
+                  {isAr ? "المعلومات الشخصية" : "Informations personnelles"}
                 </h3>
-                <p className="text-xs text-[var(--muted)]">
-                  {dict.profile?.personalInfoDesc || "Mettez à jour vos coordonnées et détails de contact."}
+                <p className="text-[12px] text-[var(--muted)]">
+                  {isAr
+                    ? "تحديث الاسم الكامل، البريد الإلكتروني والهاتف."
+                    : "Nom complet, adresse e-mail et téléphone."}
                 </p>
               </div>
             </div>
 
-            <form action={updateProfileInfoAction} className="mt-5 grid gap-4">
-              <Field label={dict.profile?.fullName || "Nom complet"}>
+            <form action={updateProfileInfoAction} className="mt-4 space-y-3.5">
+              <Field label={isAr ? "الاسم الكامل" : "Nom complet"}>
                 <Input
                   name="full_name"
                   defaultValue={user?.full_name || session.user.name || ""}
-                  placeholder="Ex: Mohammed Alami"
+                  placeholder="Ex : Mohammed Alami"
                   required
                 />
               </Field>
 
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field label={dict.profile?.username || "Nom d'utilisateur"}>
+              <div className="grid gap-3.5 sm:grid-cols-2">
+                <Field label={isAr ? "اسم المستخدم" : "Nom d'utilisateur"}>
                   <div className="relative">
                     <Input
                       name="username_display"
                       defaultValue={user?.username || session.user.username || ""}
                       readOnly
-                      className="bg-[var(--background-alt)] text-[var(--muted-strong)] cursor-not-allowed pr-8"
+                      className="cursor-not-allowed bg-[var(--background-alt)] pr-8 text-[var(--muted-strong)]"
                     />
-                    <Lock className="absolute right-3 top-3 h-4 w-4 text-[var(--muted)]" />
+                    <Lock className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--muted)]" />
                   </div>
-                  <span className="text-[11px] text-[var(--muted)]">
-                    {locale === "ar" ? "اسم الدخول ثابت ومؤمن" : "Identifiant de connexion unique (lecture seule)"}
-                  </span>
                 </Field>
 
-                <Field label={dict.profile?.role || "Rôle"}>
-                  <div className="flex h-10 items-center rounded-xl border border-[var(--border)] bg-[var(--background-alt)] px-3.5 text-xs font-bold text-[var(--foreground)]">
-                    <RoleIcon className="mr-2 h-4 w-4 text-[var(--accent)]" />
-                    {roleBadge.label}
+                <Field label={isAr ? "الصلاحية" : "Rôle d'accès"}>
+                  <div className="flex h-[34px] items-center gap-2 rounded-md border border-[var(--border)] bg-[var(--background-alt)] px-3 text-[13px] font-medium text-[var(--foreground)]">
+                    <RoleIcon className="h-3.5 w-3.5 text-[var(--muted-strong)]" />
+                    <span>{roleMeta.label}</span>
                   </div>
                 </Field>
               </div>
 
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field label={dict.profile?.email || "Adresse email"}>
+              <div className="grid gap-3.5 sm:grid-cols-2">
+                <Field label={isAr ? "البريد الإلكتروني" : "Adresse e-mail"}>
                   <div className="relative">
                     <Input
                       type="email"
                       name="email"
                       defaultValue={user?.email || ""}
                       placeholder="contact@entreprise.ma"
+                      className="pr-8"
                     />
-                    <Mail className="absolute right-3 top-3 h-4 w-4 text-[var(--muted)]" />
+                    <Mail className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--muted)]" />
                   </div>
                 </Field>
 
-                <Field label={dict.profile?.phone || "Numéro de téléphone"}>
+                <Field label={isAr ? "رقم الهاتف" : "Téléphone"}>
                   <div className="relative">
                     <Input
                       type="tel"
                       name="phone"
                       defaultValue={user?.phone || ""}
                       placeholder="06 61 00 00 00"
+                      className="pr-8 tabular-nums"
                     />
-                    <Phone className="absolute right-3 top-3 h-4 w-4 text-[var(--muted)]" />
+                    <Phone className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--muted)]" />
                   </div>
                 </Field>
               </div>
 
-              <div className="pt-2">
-                <SubmitButton className="w-full sm:w-auto">
-                  {dict.profile?.saveProfile || "Enregistrer les modifications"}
+              <div className="pt-1">
+                <SubmitButton className="motion-press w-full sm:w-auto">
+                  {isAr ? "حفظ التغييرات" : "Enregistrer les modifications"}
                 </SubmitButton>
               </div>
             </form>
-          </Card>
+          </section>
 
-          {/* Card 2: Sécurité & Changement de mot de passe */}
-          <Card className="p-6">
-            <div className="flex items-center gap-3 border-b border-[var(--border)] pb-4">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300">
-                <KeyRound className="h-5 w-5" />
+          {/* Card 2: Security & Password */}
+          <section className="haloui-card motion-enter p-4 sm:p-5">
+            <div className="flex items-center gap-3 border-b border-[var(--border)] pb-3.5">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface-soft)] text-[var(--muted-strong)]">
+                <KeyRound className="h-4 w-4" />
               </div>
               <div>
-                <h3 className="text-lg font-black text-[var(--foreground)]">
-                  {dict.profile?.securityTitle || "Sécurité & Mot de passe"}
+                <h3 className="text-[14px] font-semibold tracking-tight text-[var(--foreground)]">
+                  {isAr ? "الأمان وكلمة المرور" : "Sécurité et mot de passe"}
                 </h3>
-                <p className="text-xs text-[var(--muted)]">
-                  {dict.profile?.securityDesc || "Modifiez votre mot de passe d'accès pour sécuriser votre compte."}
+                <p className="text-[12px] text-[var(--muted)]">
+                  {isAr
+                    ? "تغيير كلمة المرور الخاصة بحسابك (6 أحرف على الأقل)."
+                    : "Modifiez votre mot de passe d'accès (minimum 6 caractères)."}
                 </p>
               </div>
             </div>
 
-            <form action={changeUserPasswordAction} className="mt-5 grid gap-4">
-              <Field label={dict.profile?.currentPassword || "Mot de passe actuel"}>
+            <form action={changeUserPasswordAction} className="mt-4 space-y-3.5">
+              <Field label={isAr ? "كلمة المرور الحالية" : "Mot de passe actuel"}>
                 <Input
                   type="password"
                   name="current_password"
@@ -229,68 +251,66 @@ export default async function ProfilPage() {
                 />
               </Field>
 
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field label={dict.profile?.newPassword || "Nouveau mot de passe"}>
+              <div className="grid gap-3.5 sm:grid-cols-2">
+                <Field label={isAr ? "كلمة المرور الجديدة" : "Nouveau mot de passe"}>
                   <Input
                     type="password"
                     name="new_password"
-                    placeholder="Min. 6 caractères"
+                    placeholder="Minimum 6 caractères"
                     minLength={6}
                     required
                   />
                 </Field>
 
-                <Field label={dict.profile?.confirmPassword || "Confirmer le nouveau mot de passe"}>
+                <Field label={isAr ? "تأكيد كلمة المرور" : "Confirmer le mot de passe"}>
                   <Input
                     type="password"
                     name="confirm_password"
-                    placeholder="Min. 6 caractères"
+                    placeholder="Minimum 6 caractères"
                     minLength={6}
                     required
                   />
                 </Field>
               </div>
 
-              <div className="rounded-xl border border-[var(--border)] bg-[var(--background-alt)] p-3 text-xs text-[var(--muted)]">
-                {dict.profile?.passwordHint || "Le mot de passe doit comporter au moins 6 caractères pour garantir la sécurité de votre session."}
-              </div>
-
               <div className="pt-1">
-                <SubmitButton variant="secondary" className="w-full sm:w-auto">
-                  {dict.profile?.updatePassword || "Mettre à jour le mot de passe"}
+                <SubmitButton variant="secondary" className="motion-press w-full sm:w-auto">
+                  {isAr ? "تحديث كلمة المرور" : "Mettre à jour le mot de passe"}
                 </SubmitButton>
               </div>
             </form>
-          </Card>
+          </section>
         </div>
 
-        {/* Right Column: Préférences & Historique */}
-        <div className="grid gap-6">
-          {/* Card 3: Préférences de l'Espace de Travail */}
-          <Card className="p-6">
-            <div className="flex items-center gap-3 border-b border-[var(--border)] pb-4">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent)]">
-                <Palette className="h-5 w-5" />
+        {/* Right Column */}
+        <div className="space-y-4">
+          {/* Card 3: Display Preferences */}
+          <section className="haloui-card motion-enter p-4 sm:p-5">
+            <div className="flex items-center gap-3 border-b border-[var(--border)] pb-3.5">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface-soft)] text-[var(--muted-strong)]">
+                <Palette className="h-4 w-4" />
               </div>
               <div>
-                <h3 className="text-lg font-black text-[var(--foreground)]">
-                  {dict.profile?.preferences || "Préférences d'affichage"}
+                <h3 className="text-[14px] font-semibold tracking-tight text-[var(--foreground)]">
+                  {isAr ? "تفضيلات العرض" : "Préférences d'affichage"}
                 </h3>
-                <p className="text-xs text-[var(--muted)]">
-                  {dict.profile?.preferencesDesc || "Personnalisez la densité d'affichage et l'interface de travail."}
+                <p className="text-[12px] text-[var(--muted)]">
+                  {isAr
+                    ? "تخصيص كثافة الواجهة ومساحة العمل."
+                    : "Densité des tableaux et de l'espace de travail."}
                 </p>
               </div>
             </div>
 
-            <form action={saveThemeSettingsAction} className="mt-5 grid gap-4">
+            <form action={saveThemeSettingsAction} className="mt-4 space-y-3.5">
               <input type="hidden" name="theme_preset" value={themeSettings.preset} />
-              <Field label={locale === "ar" ? "كثافة الشاشة (Densité)" : "Densité d'affichage"}>
-                <div className="grid grid-cols-2 gap-3">
+              <Field label={isAr ? "كثافة العرض" : "Densité d'affichage"}>
+                <div className="grid grid-cols-2 gap-2.5">
                   <label
-                    className={`flex cursor-pointer flex-col gap-1 rounded-xl border p-3.5 transition ${
+                    className={`flex cursor-pointer flex-col gap-1 rounded-lg border p-3 transition-colors ${
                       themeSettings.density === "compact"
-                        ? "border-[var(--accent)] bg-[var(--accent-soft)]"
-                        : "border-[var(--border)] bg-[var(--background-alt)] hover:border-[var(--border-strong)]"
+                        ? "border-[var(--accent)] bg-[var(--accent)]/[0.04]"
+                        : "border-[var(--border)] bg-[var(--card)] hover:border-[var(--border-strong)]"
                     }`}
                   >
                     <input
@@ -301,19 +321,23 @@ export default async function ProfilPage() {
                       className="sr-only"
                     />
                     <div className="flex items-center justify-between">
-                      <span className="text-sm font-bold text-[var(--foreground)]">Compact</span>
-                      {themeSettings.density === "compact" && <CheckCircle2 className="h-4 w-4 text-[var(--accent)]" />}
+                      <span className="text-[13px] font-medium text-[var(--foreground)]">
+                        {isAr ? "مدمج" : "Compact"}
+                      </span>
+                      {themeSettings.density === "compact" && (
+                        <CheckCircle2 className="h-3.5 w-3.5 text-[var(--accent)]" />
+                      )}
                     </div>
-                    <span className="text-xs text-[var(--muted)]">
-                      {locale === "ar" ? "مدمج ومناسب للشاشات الكبيرة" : "Dense et optimal pour la saisie rapide"}
+                    <span className="text-[11.5px] leading-snug text-[var(--muted)]">
+                      {isAr ? "مناسب للإدخال السريع" : "Optimal pour la saisie rapide"}
                     </span>
                   </label>
 
                   <label
-                    className={`flex cursor-pointer flex-col gap-1 rounded-xl border p-3.5 transition ${
+                    className={`flex cursor-pointer flex-col gap-1 rounded-lg border p-3 transition-colors ${
                       themeSettings.density === "comfortable"
-                        ? "border-[var(--accent)] bg-[var(--accent-soft)]"
-                        : "border-[var(--border)] bg-[var(--background-alt)] hover:border-[var(--border-strong)]"
+                        ? "border-[var(--accent)] bg-[var(--accent)]/[0.04]"
+                        : "border-[var(--border)] bg-[var(--card)] hover:border-[var(--border-strong)]"
                     }`}
                   >
                     <input
@@ -324,81 +348,92 @@ export default async function ProfilPage() {
                       className="sr-only"
                     />
                     <div className="flex items-center justify-between">
-                      <span className="text-sm font-bold text-[var(--foreground)]">Confortable</span>
-                      {themeSettings.density === "comfortable" && <CheckCircle2 className="h-4 w-4 text-[var(--accent)]" />}
+                      <span className="text-[13px] font-medium text-[var(--foreground)]">
+                        {isAr ? "مريح" : "Confortable"}
+                      </span>
+                      {themeSettings.density === "comfortable" && (
+                        <CheckCircle2 className="h-3.5 w-3.5 text-[var(--accent)]" />
+                      )}
                     </div>
-                    <span className="text-xs text-[var(--muted)]">
-                      {locale === "ar" ? "مسافات أوسع ومريحة للقراءة" : "Espacé et aéré pour un confort visuel"}
+                    <span className="text-[11.5px] leading-snug text-[var(--muted)]">
+                      {isAr ? "مسافات أوسع للقراءة" : "Espacé pour le confort visuel"}
                     </span>
                   </label>
                 </div>
               </Field>
 
-              <div className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--background-alt)] p-3">
-                <div className="text-xs">
-                  <span className="font-bold text-[var(--foreground)]">
-                    {locale === "ar" ? "الشركة الحالية : " : "Société active : "}
+              <div className="flex items-center justify-between gap-2 rounded-md border border-[var(--border)] bg-[var(--surface-soft)] px-3 py-2 text-[12px]">
+                <div className="truncate">
+                  <span className="text-[var(--muted)]">
+                    {isAr ? "الشركة : " : "Société : "}
                   </span>
-                  <span className="text-[var(--muted)]">{company.name}</span>
+                  <span className="font-medium text-[var(--foreground)]">{company.name}</span>
                 </div>
-                <span className="rounded-full bg-[var(--surface-soft)] px-2.5 py-0.5 text-[10px] font-bold text-[var(--muted-strong)]">
-                  ICE: {company.ice || "N/A"}
+                <span className="shrink-0 text-[11px] font-medium text-[var(--muted-strong)] tabular-nums">
+                  ICE {company.ice || "N/A"}
                 </span>
               </div>
 
               <div className="pt-1">
-                <SubmitButton variant="secondary" className="w-full">
-                  {locale === "ar" ? "تطبيق تفضيلات العرض" : "Appliquer la densité"}
+                <SubmitButton variant="secondary" className="motion-press w-full">
+                  {isAr ? "تطبيق الكثافة" : "Appliquer la densité"}
                 </SubmitButton>
               </div>
             </form>
-          </Card>
+          </section>
 
-          {/* Card 4: Historique Récent de l'Utilisateur */}
-          <Card className="p-6">
-            <div className="flex items-center justify-between border-b border-[var(--border)] pb-4">
+          {/* Card 4: Recent Activity */}
+          <section className="haloui-card motion-enter p-4 sm:p-5">
+            <div className="flex items-center justify-between border-b border-[var(--border)] pb-3.5">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent)]">
-                  <Clock className="h-5 w-5" />
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface-soft)] text-[var(--muted-strong)]">
+                  <Clock className="h-4 w-4" />
                 </div>
                 <div>
-                  <h3 className="text-lg font-black text-[var(--foreground)]">
-                    {dict.profile?.recentActivity || "Activité récente"}
+                  <h3 className="text-[14px] font-semibold tracking-tight text-[var(--foreground)]">
+                    {isAr ? "النشاط الأخير" : "Activité récente"}
                   </h3>
-                  <p className="text-xs text-[var(--muted)]">
-                    {dict.profile?.recentActivityDesc || "Dernières actions enregistrées sur votre compte"}
+                  <p className="text-[12px] text-[var(--muted)]">
+                    {isAr
+                      ? "آخر العمليات المسجلة على حسابك."
+                      : "Dernières opérations sur votre compte."}
                   </p>
                 </div>
               </div>
-              <span className="rounded-full bg-[var(--surface-soft)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--muted-strong)]">
-                {auditLogs.length} {locale === "ar" ? "عمليات" : "actions"}
+              <span className="rounded-md border border-[var(--border)] bg-[var(--surface-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--muted-strong)] tabular-nums">
+                {auditLogs.length} {isAr ? "عمليات" : auditLogs.length > 1 ? "actions" : "action"}
               </span>
             </div>
 
-            <div className="mt-4">
+            <div className="mt-3.5">
               {auditLogs.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-8 text-center text-sm text-[var(--muted)]">
-                  <Clock className="mb-2 h-8 w-8 opacity-40" />
-                  <p>{dict.profile?.noActivity || "Aucune activité récente enregistrée."}</p>
+                <div className="flex flex-col items-center justify-center py-8 text-center text-[12.5px] text-[var(--muted)]">
+                  <Clock className="mb-2 h-5 w-5 opacity-40" />
+                  <p>{isAr ? "لا يوجد نشاط مسجل." : "Aucune activité récente."}</p>
                 </div>
               ) : (
-                <div className="grid gap-2.5">
+                <div className="divide-y divide-[var(--border)] rounded-md border border-[var(--border)] bg-[var(--card)]">
                   {auditLogs.map((log) => (
                     <div
                       key={log.id}
-                      className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--background-alt)] px-3.5 py-2.5 text-xs transition hover:border-[var(--accent)]"
+                      className="flex items-center justify-between gap-3 px-3 py-2.5 text-[12px]"
                     >
-                      <div className="grid gap-0.5">
-                        <div className="flex items-center gap-2">
-                          <span className="font-bold text-[var(--foreground)] uppercase tracking-wide">
-                            {log.action}
-                          </span>
-                          <span className="rounded-md bg-[var(--card)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--muted-strong)] border border-[var(--border)]">
-                            {log.entity_type} {log.entity_id ? `#${log.entity_id}` : ""}
-                          </span>
-                        </div>
+                      <div className="flex min-w-0 items-center gap-2">
+                        <StatusPill
+                          label={formatAuditAction(log.action, isAr)}
+                          tone={
+                            log.action.toUpperCase() === "CREATE"
+                              ? "success"
+                              : log.action.toUpperCase() === "DELETE"
+                                ? "danger"
+                                : "info"
+                          }
+                        />
+                        <span className="truncate font-medium text-[var(--foreground)]">
+                          {formatAuditEntity(log.entity_type, log.entity_id, isAr)}
+                        </span>
                       </div>
-                      <span className="font-medium text-[var(--muted)]">
+                      <span className="shrink-0 text-[11.5px] text-[var(--muted)] tabular-nums">
                         {formatDateLong(log.timestamp)}
                       </span>
                     </div>
@@ -406,7 +441,7 @@ export default async function ProfilPage() {
                 </div>
               )}
             </div>
-          </Card>
+          </section>
         </div>
       </div>
     </div>

@@ -115,24 +115,19 @@ export function RelancesSettingsPanel({
       )}
 
       {/* Tiers Delays Configuration */}
-      <Card withBorder radius="md" p="md">
-        <Group gap="xs" mb="xs">
-          <ThemeIcon size={28} radius="md" color="blue" variant="light">
-            <Sliders size={16} />
-          </ThemeIcon>
-          <div>
-            <Text fw={700} size="sm">
-              {locale === "ar" ? "آجال وأيام سيناريوهات التذكير" : "Délais d'escalade des paliers"}
-            </Text>
-            <Text size="xs" c="dimmed">
-              {locale === "ar"
-                ? "حدد عدد الأيام الفاصلة لتفعيل كل مستوى إنذار تلقائياً"
-                : "Configurez le nombre de jours par rapport à l'échéance pour déclencher chaque palier"}
-            </Text>
-          </div>
-        </Group>
+      <div className="haloui-card p-5">
+        <div className="mb-3.5">
+          <h3 className="text-[14px] font-semibold tracking-tight text-[var(--foreground)]">
+            {locale === "ar" ? "آجال وأيام سيناريوهات التذكير" : "Délais d'escalade des paliers"}
+          </h3>
+          <p className="mt-0.5 text-[12px] text-[var(--muted)]">
+            {locale === "ar"
+              ? "حدد عدد الأيام الفاصلة لتفعيل كل مستوى إنذار تلقائياً"
+              : "Nombre de jours par rapport à l'échéance pour chaque palier."}
+          </p>
+        </div>
 
-        <SimpleGrid cols={{ base: 1, sm: 2, md: 4 }} spacing="md" mt="sm">
+        <SimpleGrid cols={{ base: 1, sm: 2, md: 4 }} spacing="sm">
           <NumberInput
             label={locale === "ar" ? "المرحلة 1 : استباقي" : "Palier 1 : Prévenance"}
             description="Jours avant échéance (négatif)"
@@ -158,27 +153,22 @@ export function RelancesSettingsPanel({
             onChange={(val) => setDelais((d) => ({ ...d, mise_en_demeure: Number(val) || 30 }))}
           />
         </SimpleGrid>
-      </Card>
+      </div>
 
       {/* Bank Details Configuration */}
-      <Card withBorder radius="md" p="md">
-        <Group gap="xs" mb="xs">
-          <ThemeIcon size={28} radius="md" color="emerald" variant="light">
-            <CreditCard size={16} />
-          </ThemeIcon>
-          <div>
-            <Text fw={700} size="sm">
-              {locale === "ar" ? "معلومات الحساب البنكي للتحويل (RIB)" : "Coordonnées bancaires pour virement"}
-            </Text>
-            <Text size="xs" c="dimmed">
-              {locale === "ar"
-                ? "تُدرج هذه البيانات تلقائياً داخل رسائل الواتساب والإيميل لتسهيل الأداء"
-                : "Ces informations sont injectées dans les variables {{rib}}, {{banque}}, et {{societe}}"}
-            </Text>
-          </div>
-        </Group>
+      <div className="haloui-card p-5">
+        <div className="mb-3.5">
+          <h3 className="text-[14px] font-semibold tracking-tight text-[var(--foreground)]">
+            {locale === "ar" ? "معلومات الحساب البنكي للتحويل (RIB)" : "Coordonnées bancaires"}
+          </h3>
+          <p className="mt-0.5 text-[12px] text-[var(--muted)]">
+            {locale === "ar"
+              ? "تُدرج هذه البيانات تلقائياً داخل رسائل الواتساب والإيميل لتسهيل الأداء"
+              : "Injectées dans les variables {{rib}}, {{banque}} et {{societe}}."}
+          </p>
+        </div>
 
-        <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="md" mt="sm">
+        <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="sm">
           <TextInput
             label="RIB (24 chiffres)"
             placeholder="011 780 0000 123456789012 34"
@@ -198,55 +188,48 @@ export function RelancesSettingsPanel({
             onChange={(e) => setTitulaireCompte(e.currentTarget.value)}
           />
         </SimpleGrid>
-      </Card>
+      </div>
 
       {/* Templates Editor */}
-      <Card withBorder radius="md" p="md">
-        <Group justify="space-between" mb="sm">
-          <Group gap="xs">
-            <ThemeIcon size={28} radius="md" color="violet" variant="light">
-              <FileText size={16} />
-            </ThemeIcon>
-            <div>
-              <Text fw={700} size="sm">
-                {locale === "ar" ? "صياغة رسائل التذكير المخصصة" : "Modèles de messages (Templates)"}
-              </Text>
-              <Text size="xs" c="dimmed">
-                {locale === "ar"
-                  ? "قم بتعديل صيغة الرسائل باللغتين الفرنسية والعربية لكل مرحلة"
-                  : "Modifiez le contenu prédéfini pour chaque niveau d'escalade"}
-              </Text>
-            </div>
-          </Group>
+      <div className="haloui-card p-5">
+        <div className="mb-3.5 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="text-[14px] font-semibold tracking-tight text-[var(--foreground)]">
+              {locale === "ar" ? "صياغة رسائل التذكير المخصصة" : "Modèles de messages"}
+            </h3>
+            <p className="mt-0.5 text-[12px] text-[var(--muted)]">
+              {locale === "ar"
+                ? "قم بتعديل صيغة الرسائل باللغتين الفرنسية والعربية لكل مرحلة"
+                : "Contenu prédéfini pour chaque niveau d'escalade."}
+            </p>
+          </div>
 
-          <Tabs value={activeTab} onChange={setActiveTab} variant="pills">
+          <Tabs value={activeTab} onChange={setActiveTab} variant="pills" radius="sm">
             <Tabs.List>
-              <Tabs.Tab value="fr">Français</Tabs.Tab>
-              <Tabs.Tab value="ar">العربية (Morocco)</Tabs.Tab>
+              <Tabs.Tab value="fr" fz={12} fw={500}>Français</Tabs.Tab>
+              <Tabs.Tab value="ar" fz={12} fw={500}>العربية</Tabs.Tab>
             </Tabs.List>
           </Tabs>
-        </Group>
+        </div>
 
         {/* Variable tokens helper bar */}
-        <Paper p="xs" radius="sm" withBorder style={{ background: "var(--surface-soft)" }}>
-          <Text size="xs" fw={600} mb={6} c="dimmed">
-            {locale === "ar" ? "انقر لإضافة المتغيرات الديناميكية في النص:" : "Variables dynamiques disponibles (cliquer pour insérer) :"}
-          </Text>
-          <Group gap={6} wrap="wrap">
+        <div className="rounded-md border border-[var(--border)] bg-[var(--surface-soft)] p-3">
+          <div className="mb-2 text-[11.5px] font-medium text-[var(--muted)]">
+            {locale === "ar" ? "انقر لإضافة المتغيرات الديناميكية في النص:" : "Variables disponibles (cliquer pour insérer)"}
+          </div>
+          <div className="flex flex-wrap gap-1.5">
             {VARIABLE_TAGS.map((v) => (
-              <Badge
+              <button
                 key={v.tag}
-                size="sm"
-                variant="light"
-                color="blue"
-                style={{ cursor: "pointer", textTransform: "none" }}
+                type="button"
                 onClick={() => insertTag(v.tag)}
+                className="motion-press inline-flex h-6 items-center rounded-md border border-[var(--border)] bg-[var(--card)] px-2 text-[11px] font-medium text-[var(--muted-strong)] transition hover:border-[var(--border-strong)] hover:text-[var(--foreground)]"
               >
-                {v.tag} ({v.label})
-              </Badge>
+                {v.tag} · {v.label}
+              </button>
             ))}
-          </Group>
-        </Paper>
+          </div>
+        </div>
 
         <Tabs value={activeTier} onChange={setActiveTier} mt="md">
           <Tabs.List>
@@ -336,17 +319,18 @@ export function RelancesSettingsPanel({
             />
           </Tabs.Panel>
         </Tabs>
-      </Card>
+      </div>
 
       <Group justify="flex-end">
         <Button
-          color="blue"
-          size="md"
-          leftSection={<Save size={16} />}
+          color="brand"
+          size="sm"
+          radius="sm"
+          leftSection={<Save size={14} />}
           loading={isPending}
           onClick={handleSave}
         >
-          {locale === "ar" ? "حفظ كافة الإعدادات" : "Enregistrer les paramètres de relance"}
+          {locale === "ar" ? "حفظ كافة الإعدادات" : "Enregistrer les relances"}
         </Button>
       </Group>
     </Stack>

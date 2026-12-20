@@ -80,35 +80,33 @@ export function ProductUnitsEditor({ initialUnits }: { initialUnits: string[] })
       {/* Active Units Display */}
       <div>
         <div className="flex items-center justify-between pb-2">
-          <label className="text-xs font-bold uppercase tracking-wider text-[var(--foreground)]">
-            {locale === "ar" ? "الوحدات النشطة حالياً في النظام" : "Unités actives dans le catalogue"} (
-            {units.length})
+          <label className="text-[12px] font-medium text-[var(--foreground)]">
+            {locale === "ar" ? "الوحدات النشطة حالياً" : "Unités actives"} ({units.length})
           </label>
           <button
             type="button"
             onClick={handleResetDefaults}
-            className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--muted)] hover:text-[var(--accent)] transition"
+            className="inline-flex items-center gap-1 text-[11.5px] font-medium text-[var(--muted)] transition hover:text-[var(--foreground)]"
           >
             <RotateCcw className="h-3 w-3" />
             {locale === "ar" ? "استعادة الافتراضي" : "Rétablir par défaut"}
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[var(--border)] bg-[var(--background-alt)] p-3.5 min-h-[58px]">
+        <div className="flex min-h-[52px] flex-wrap items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface-soft)] p-2.5">
           {units.map((unit) => (
             <span
               key={unit}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--card)] px-3 py-1.5 text-xs font-bold text-[var(--foreground)] shadow-2xs transition hover:border-[var(--accent)] hover:shadow-xs"
+              className="inline-flex items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--card)] px-2.5 py-1 text-[12px] font-medium text-[var(--foreground)] transition hover:border-[var(--border-strong)]"
             >
-              <Tag className="h-3 w-3 text-[var(--accent)]" />
               <span>{unit}</span>
               <button
                 type="button"
                 onClick={() => handleRemoveUnit(unit)}
-                className="ml-1 text-[var(--muted)] hover:text-rose-600 focus:outline-none"
+                className="text-[var(--muted)] transition hover:text-rose-600 focus:outline-none"
                 title={locale === "ar" ? "حذف هذه الوحدة" : "Supprimer cette unité"}
               >
-                <X className="h-3.5 w-3.5" />
+                <X className="h-3 w-3" />
               </button>
             </span>
           ))}
@@ -117,8 +115,8 @@ export function ProductUnitsEditor({ initialUnits }: { initialUnits: string[] })
 
       {/* Quick Add Custom Unit Input */}
       <div>
-        <label className="mb-1.5 block text-xs font-bold text-[var(--foreground)]">
-          {locale === "ar" ? "إضافة وحدة قياس جديدة مخصصة" : "Ajouter une nouvelle unité de mesure"}
+        <label className="mb-1.5 block text-[12px] font-medium text-[var(--foreground)]">
+          {locale === "ar" ? "إضافة وحدة جديدة" : "Ajouter une unité"}
         </label>
         <div className="flex items-center gap-2">
           <input
@@ -133,28 +131,27 @@ export function ProductUnitsEditor({ initialUnits }: { initialUnits: string[] })
             }}
             placeholder={
               locale === "ar"
-                ? "اكتب الوحدة الجديدة (مثال: كيلو، متر، قنطار، طن، باكي...)"
-                : "Ex: kilo, sac, paquet, rouleau, palette, gramme, quintal..."
+                ? "مثال: كيلو، متر، قنطار، طن..."
+                : "Ex : kilo, sac, paquet, rouleau..."
             }
-            className="h-10 flex-1 rounded-xl border border-[var(--border)] bg-[var(--card)] px-3.5 text-sm text-[var(--foreground)] placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)]"
+            className="h-[34px] flex-1 rounded-md border border-[var(--border-strong)] bg-[var(--card)] px-3 text-[13px] text-[var(--foreground)] placeholder:text-[var(--muted)] focus:border-[var(--accent-cobalt)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
           />
           <button
             type="button"
             onClick={() => handleAddUnit()}
-            className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[var(--accent)] px-4 text-xs font-bold text-[var(--accent-foreground)] shadow-xs transition hover:opacity-95"
+            className="motion-press inline-flex h-[34px] items-center gap-1 rounded-md bg-[var(--accent)] px-3 text-[12.5px] font-medium text-[var(--accent-foreground)] transition hover:opacity-95"
           >
-            <Plus className="h-4 w-4" />
+            <Plus className="h-3.5 w-3.5" />
             {locale === "ar" ? "إضافة" : "Ajouter"}
           </button>
         </div>
       </div>
 
       {/* 1-Click Common Unit Suggestions */}
-      <div className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 shadow-2xs">
-        <div className="flex items-center gap-2 pb-2.5 border-b border-[var(--border)]">
-          <Sparkles className="h-4 w-4 text-[var(--accent)]" />
-          <span className="text-xs font-bold uppercase tracking-wider text-[var(--foreground)]">
-            {locale === "ar" ? "اقتراحات سريعة بنقرة واحدة" : "Suggestions sectorielles rapides (1 clic)"}
+      <div className="rounded-lg border border-[var(--border)] bg-[var(--surface-soft)] p-3.5">
+        <div className="border-b border-[var(--border)] pb-2">
+          <span className="text-[11.5px] font-medium text-[var(--muted)]">
+            {locale === "ar" ? "اقتراحات سريعة بنقرة واحدة" : "Suggestions rapides"}
           </span>
         </div>
 

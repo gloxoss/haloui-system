@@ -243,56 +243,58 @@ export function AttestationTemplateEditor({
   const activeCount = visibleEntries.filter(([_, item]) => item.active !== false).length;
 
   return (
-    <Card radius="xl" p={{ base: "md", md: "xl" }} withBorder className="bg-[var(--card)] shadow-xs">
+    <div className="haloui-card p-5">
       {/* Modal for adding a new custom model */}
       <Modal
         opened={newModalOpened}
         onClose={closeNewModal}
         centered
-        overlayProps={{ backgroundOpacity: 0.45, blur: 2 }}
+        size={420}
+        radius="md"
+        overlayProps={{ backgroundOpacity: 0.42, blur: 2 }}
         styles={{
-          content: { backgroundColor: "var(--card)" },
-          header: { backgroundColor: "var(--card)" },
-          body: { backgroundColor: "var(--card)" },
+          content: { backgroundColor: "var(--card)", border: "1px solid var(--border)" },
+          header: { backgroundColor: "var(--card)", paddingBottom: 8 },
+          body: { backgroundColor: "var(--card)", paddingTop: 4 },
         }}
         title={
-          <Group gap="xs">
-            <ThemeIcon size={26} radius="md" color="blue" variant="light">
-              <FilePlus size={15} />
-            </ThemeIcon>
-            <Text fw={800} size="sm">
-              Créer un nouveau modèle d'attestation
-            </Text>
-          </Group>
+          <div className="text-[15px] font-semibold tracking-tight text-slate-900">
+            Nouveau modèle d&apos;attestation
+          </div>
         }
-        radius="lg"
       >
         <Stack gap="sm">
           <TextInput
-            label="Nom du modèle (menu & sélection)"
-            placeholder="Ex: Attestation de fin de stage PFE"
+            label="Nom du modèle"
+            placeholder="Ex : Attestation de fin de stage PFE"
             value={newModelName}
             onChange={(e) => setNewModelName(e.target.value)}
+            size="sm"
+            radius="sm"
             required
             autoFocus
           />
           <TextInput
             label="Titre officiel imprimé"
-            placeholder="Ex: ATTESTATION DE STAGE DE FIN D'ÉTUDES"
+            placeholder="Ex : ATTESTATION DE STAGE"
             value={newModelTitle}
             onChange={(e) => setNewModelTitle(e.target.value)}
+            size="sm"
+            radius="sm"
           />
-          <Group justify="flex-end" mt="md">
-            <Button variant="subtle" color="gray" onClick={closeNewModal}>
+          <Group justify="flex-end" mt="sm" gap="xs">
+            <Button variant="default" size="sm" radius="sm" onClick={closeNewModal}>
               Annuler
             </Button>
             <Button
-              color="blue"
+              color="brand"
+              size="sm"
+              radius="sm"
               onClick={handleCreateNewModel}
               disabled={!newModelName.trim()}
-              leftSection={<Plus size={15} />}
+              leftSection={<Plus size={14} />}
             >
-              Créer ce modèle
+              Créer le modèle
             </Button>
           </Group>
         </Stack>
@@ -315,34 +317,30 @@ export function AttestationTemplateEditor({
           value={JSON.stringify(configs)}
         />
 
-        <Stack gap="lg">
+        <Stack gap="md">
           {/* Header Row */}
-          <Group justify="space-between" align="center" wrap="wrap" gap="md">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <Group gap="xs" align="center">
-                <ThemeIcon size={32} radius="md" color="blue" variant="light">
-                  <FileCheck size={18} />
-                </ThemeIcon>
-                <Text fw={900} size="lg">
-                  Modèles Maîtres d'Attestations
-                </Text>
-                <Badge variant="light" color="blue" size="sm">
-                  {visibleEntries.length} modèles ({activeCount} actifs)
-                </Badge>
-              </Group>
-              <Text size="xs" c="dimmed" mt={3}>
-                Activez, désactivez ou personnalisez les modèles d'attestations mis à disposition des collaborateurs.
-              </Text>
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-[14px] font-semibold tracking-tight text-[var(--foreground)]">
+                  Modèles d&apos;attestations
+                </h3>
+                <span className="rounded-md border border-[var(--border)] bg-[var(--surface-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--muted-strong)] tabular-nums">
+                  {visibleEntries.length} modèles · {activeCount} actifs
+                </span>
+              </div>
+              <p className="mt-0.5 text-[12px] text-[var(--muted)]">
+                Personnalisez les modèles mis à disposition des collaborateurs.
+              </p>
             </div>
 
-            <Group gap="xs">
+            <div className="flex items-center gap-2">
               <Button
                 type="button"
-                variant="light"
-                color="blue"
+                variant="default"
                 size="sm"
-                radius="md"
-                leftSection={<Plus size={15} />}
+                radius="sm"
+                leftSection={<Plus size={14} />}
                 onClick={openNewModal}
               >
                 Nouveau modèle
@@ -350,83 +348,70 @@ export function AttestationTemplateEditor({
 
               <Button
                 type="submit"
-                color={savedSuccess ? "teal" : "blue"}
+                color="brand"
                 size="sm"
-                radius="md"
+                radius="sm"
                 loading={isPending}
-                leftSection={savedSuccess ? <CheckCircle2 size={16} /> : <Save size={16} />}
+                leftSection={savedSuccess ? <CheckCircle2 size={14} /> : <Save size={14} />}
               >
-                {savedSuccess ? "Modèles enregistrés !" : "Enregistrer les modèles"}
+                {savedSuccess ? "Enregistré" : "Enregistrer"}
               </Button>
-            </Group>
-          </Group>
+            </div>
+          </div>
 
-          {/* Model Selection Tabs Bar */}
-          <Paper radius="lg" withBorder p="xs" className="bg-[var(--surface-soft)]">
-            <Tabs value={activeTab} onChange={(val) => val && setActiveTab(val)}>
-              <Tabs.List style={{ flexWrap: "wrap", gap: 6, borderBottom: "none" }}>
-                {visibleEntries.map(([key, item]) => {
-                  const isActive = item.active !== false;
-                  return (
-                    <Tabs.Tab
-                      key={key}
-                      value={key}
-                      style={{
-                        borderRadius: "10px",
-                        fontSize: "12px",
-                        fontWeight: 700,
-                        opacity: isActive ? 1 : 0.6,
-                        border: "1px solid var(--border)",
-                        background: activeTab === key ? "var(--accent)" : "var(--card)",
-                        color: activeTab === key ? "var(--accent-foreground)" : "var(--foreground)",
-                      }}
-                      rightSection={
-                        !isActive ? (
-                          <Badge size="xs" color="gray" variant="outline" p={3}>
-                            Masqué
-                          </Badge>
-                        ) : null
-                      }
-                    >
-                      {item.name || item.title || key}
-                    </Tabs.Tab>
-                  );
-                })}
-              </Tabs.List>
-            </Tabs>
-          </Paper>
+          {/* Model Selection Pills */}
+          <div className="flex flex-wrap gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface-soft)] p-2">
+            {visibleEntries.map(([key, item]) => {
+              const isActive = item.active !== false;
+              const selected = activeTab === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setActiveTab(key)}
+                  className={`motion-press inline-flex h-7 items-center gap-1.5 rounded-md border px-2.5 text-[12px] font-medium transition-colors whitespace-nowrap ${
+                    selected
+                      ? "border-slate-900 bg-slate-900 text-white"
+                      : "border-[var(--border)] bg-[var(--card)] text-[var(--muted-strong)] hover:border-[var(--border-strong)] hover:text-[var(--foreground)]"
+                  } ${isActive ? "" : "opacity-60"}`}
+                >
+                  <span>{item.name || item.title || key}</span>
+                  {!isActive ? (
+                    <span className="text-[10px] opacity-75">(masqué)</span>
+                  ) : null}
+                </button>
+              );
+            })}
+          </div>
 
           {/* Editor Workspace for Currently Selected Model */}
-          <Paper radius="xl" withBorder p={{ base: "md", md: "lg" }} className="bg-[var(--card)]">
+          <div className="rounded-lg border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5">
             {/* Model Action Toolbar */}
-            <Group justify="space-between" align="center" wrap="wrap" gap="sm" pb="md" className="border-b border-[var(--border)]">
-              <Group gap="sm" align="center">
-                <Switch
-                  checked={currentModel.active !== false}
-                  onChange={(e) => handleToggleActive(e.currentTarget.checked)}
-                  color="teal"
-                  size="md"
-                  label={
-                    <Text size="xs" fw={700}>
-                      {currentModel.active !== false ? "Modèle actif (Visible pour les salariés)" : "Modèle désactivé (Masqué)"}
-                    </Text>
-                  }
-                />
-                <Badge color={currentModel.active !== false ? "teal" : "gray"} variant="light" size="sm">
-                  {currentModel.active !== false ? "Actif" : "Désactivé pour les utilisateurs"}
-                </Badge>
-              </Group>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-3.5">
+              <Switch
+                checked={currentModel.active !== false}
+                onChange={(e) => handleToggleActive(e.currentTarget.checked)}
+                color="dark"
+                size="sm"
+                label={
+                  <span className="text-[12.5px] font-medium text-[var(--foreground)]">
+                    {currentModel.active !== false
+                      ? "Modèle actif (visible)"
+                      : "Modèle désactivé (masqué)"}
+                  </span>
+                }
+              />
 
-              <Group gap="xs">
+              <div className="flex items-center gap-1.5">
                 <Button
                   type="button"
-                  variant="subtle"
-                  color="gray"
+                  variant="default"
                   size="xs"
-                  leftSection={<RotateCcw size={13} />}
+                  radius="sm"
+                  leftSection={<RotateCcw size={12} />}
                   onClick={handleResetCurrent}
                 >
-                  Rétablir formulation par défaut
+                  Rétablir
                 </Button>
 
                 <Button
@@ -434,176 +419,167 @@ export function AttestationTemplateEditor({
                   variant="subtle"
                   color="red"
                   size="xs"
-                  leftSection={<Trash2 size={13} />}
+                  radius="sm"
+                  leftSection={<Trash2 size={12} />}
                   onClick={() => handleDeleteModel(activeTab)}
                 >
-                  Supprimer ce modèle
+                  Supprimer
                 </Button>
-              </Group>
-            </Group>
+              </div>
+            </div>
 
             {/* Form & Simulation Grid */}
-            <div className="grid gap-6 lg:grid-cols-2 mt-4 min-w-0">
+            <div className="mt-4 grid min-w-0 gap-5 lg:grid-cols-2">
               {/* Left Column: Model Configuration */}
-              <Stack gap="sm" className="min-w-0">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="min-w-0 space-y-3.5">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <TextInput
-                    label="Nom du modèle (pour les collaborateurs)"
-                    description="Nom figurant dans la liste déroulante"
+                    label="Nom du modèle"
                     value={currentModel.name || ""}
                     onChange={(e) => updateCurrentModel({ name: e.target.value })}
-                    placeholder="Ex: Attestation de travail avec salaire"
-                    size="xs"
+                    placeholder="Ex : Attestation de travail"
+                    size="sm"
+                    radius="sm"
+                    styles={{ label: { fontSize: 12, fontWeight: 500, color: "#334155", marginBottom: 4 } }}
                   />
                   <TextInput
-                    label="Titre officiel imprimé"
-                    description="Titre figurant en haut de la page imprimée"
+                    label="Titre imprimé"
                     value={currentModel.title}
                     onChange={(e) => updateCurrentModel({ title: e.target.value })}
-                    placeholder="Ex: ATTESTATION DE TRAVAIL ET DE SALAIRE"
-                    size="xs"
+                    placeholder="Ex : ATTESTATION DE TRAVAIL"
+                    size="sm"
+                    radius="sm"
+                    styles={{ label: { fontSize: 12, fontWeight: 500, color: "#334155", marginBottom: 4 } }}
                   />
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <TextInput
-                    label="Objet ou Référence par défaut (facultatif)"
-                    description="Ex: Objet : Demande de visa ou dossier bancaire"
+                    label="Objet (optionnel)"
                     value={currentModel.objet || ""}
                     onChange={(e) => updateCurrentModel({ objet: e.target.value })}
-                    placeholder="Ex: Objet : Demande d'obtention de visa"
-                    size="xs"
+                    placeholder="Ex : Demande de visa"
+                    size="sm"
+                    radius="sm"
+                    styles={{ label: { fontSize: 12, fontWeight: 500, color: "#334155", marginBottom: 4 } }}
                   />
                   <Select
-                    label="Signataire habilité par défaut"
-                    description="Mention figurant sous le cadre de signature"
+                    label="Signataire par défaut"
                     data={SIGNATAIRE_PRESETS}
                     value={currentModel.signataire || "La Direction Générale"}
                     onChange={(val) => updateCurrentModel({ signataire: val || "La Direction Générale" })}
-                    size="xs"
+                    size="sm"
+                    radius="sm"
                     searchable
+                    styles={{ label: { fontSize: 12, fontWeight: 500, color: "#334155", marginBottom: 4 } }}
                   />
                 </div>
 
                 {/* Variable insertion buttons */}
-                <div>
-                  <Text size="11px" fw={700} c="dimmed" mb={5}>
-                    Insérer une balise dynamique (un clic insère la balise au curseur) :
-                  </Text>
-                  <Group gap={4} wrap="wrap">
+                <div className="space-y-1.5">
+                  <div className="text-[11.5px] font-medium text-[var(--muted)]">
+                    Insérer une balise au curseur
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
                     {VARIABLE_CHIPS.map((chip) => {
                       const Icon = chip.icon;
                       return (
-                        <Button
+                        <button
                           key={chip.tag}
                           type="button"
-                          variant="light"
-                          color="blue"
-                          size="compact-xs"
-                          radius="sm"
-                          leftSection={<Icon size={11} />}
                           onClick={() => handleInsertTag(chip.tag)}
-                          style={{ fontSize: "11px" }}
+                          className="motion-press inline-flex h-6 items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--surface-soft)] px-2 text-[11px] font-medium text-[var(--muted-strong)] transition hover:border-[var(--border-strong)] hover:bg-[var(--card)] hover:text-[var(--foreground)]"
                         >
-                          {chip.label}
-                        </Button>
+                          <Icon size={11} />
+                          <span>{chip.label}</span>
+                        </button>
                       );
                     })}
-                  </Group>
+                  </div>
                 </div>
 
                 {/* Template Body */}
-                <div>
-                  <Text size="xs" fw={700} mb={4}>
-                    Corps du texte du modèle :
-                  </Text>
+                <div className="space-y-1.5">
+                  <div className="text-[12px] font-medium text-slate-700">
+                    Corps du texte
+                  </div>
                   <Textarea
                     ref={textareaRef}
                     value={currentModel.body}
                     onChange={(e) => updateCurrentModel({ body: e.target.value })}
-                    minRows={9}
+                    minRows={8}
                     maxRows={16}
                     autosize
-                    style={{
-                      fontFamily: "var(--font-sans)",
-                      fontSize: "13px",
-                      lineHeight: 1.6,
+                    radius="sm"
+                    styles={{
+                      input: {
+                        fontSize: 13,
+                        lineHeight: 1.6,
+                      },
                     }}
                   />
                 </div>
-              </Stack>
+              </div>
 
               {/* Right Column: Faithful Real-Time A4 Simulation Preview */}
-              <div>
-                <Group justify="space-between" mb={4}>
-                  <Text size="xs" fw={700} c="dimmed">
-                    Aperçu fidèle simulé (avec données exemples) :
-                  </Text>
-                  <Badge size="xs" color="gray" variant="outline">
-                    A4 Simulé
-                  </Badge>
-                </Group>
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[12px] font-medium text-[var(--muted)]">
+                    Aperçu simulé
+                  </span>
+                  <span className="rounded border border-[var(--border)] bg-[var(--surface-soft)] px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-[var(--muted)]">
+                    A4
+                  </span>
+                </div>
 
-                <Paper
-                  p="lg"
-                  radius="md"
-                  withBorder
-                  className="bg-white text-gray-900 shadow-sm min-h-[380px] flex flex-col justify-between"
-                  style={{ fontSize: "12px", lineHeight: 1.7 }}
-                >
+                <div className="flex min-h-[360px] flex-col justify-between rounded-lg border border-[var(--border)] bg-white p-6 text-[12px] leading-[1.65] text-slate-800 shadow-[var(--shadow-sm)]">
                   <div>
-                    {/* Header preview */}
-                    <div className="border-b pb-2 mb-3 text-center">
-                      <Text size="xs" fw={800} tt="uppercase" c="blue.9">
+                    <div className="mb-4 border-b border-slate-200 pb-2.5 text-center">
+                      <div className="text-[11.5px] font-semibold uppercase tracking-wide text-slate-900">
                         {initialValues.name || "STE OURIDA STATION SARL"}
-                      </Text>
-                      <Text size="10px" c="dimmed">
+                      </div>
+                      <div className="mt-0.5 text-[10.5px] text-slate-500">
                         {initialValues.address || "Ourida 4, Station Les Cerises, Sefrou"}
-                      </Text>
+                      </div>
                     </div>
 
-                    {/* City & Date */}
-                    <div className="text-right text-[11px] text-gray-500 mb-3">
+                    <div className="mb-4 text-right text-[11px] text-slate-500 tabular-nums">
                       Sefrou, le {SAMPLE_DATA.date_du_jour}
                     </div>
 
-                    {/* Title */}
-                    <div className="text-center my-3">
-                      <Text fw={900} size="sm" tt="uppercase" className="tracking-wide border-b-2 border-gray-800 pb-1 inline-block">
+                    <div className="my-4 text-center">
+                      <span className="inline-block border-b border-slate-900 pb-0.5 text-[13px] font-semibold uppercase tracking-[0.06em] text-slate-900">
                         {currentModel.title || "ATTESTATION DE TRAVAIL"}
-                      </Text>
+                      </span>
                     </div>
 
-                    {/* Objet */}
                     {currentModel.objet ? (
-                      <div className="italic text-[11px] text-gray-700 mb-3 font-medium">
+                      <div className="mb-3 text-[11.5px] italic text-slate-600">
                         {currentModel.objet}
                       </div>
                     ) : null}
 
-                    {/* Body */}
-                    <div className="whitespace-pre-line text-justify text-[12px] text-gray-800">
+                    <div className="whitespace-pre-line text-justify text-[12px] text-slate-700">
                       {previewText}
                     </div>
                   </div>
 
-                  {/* Signature Box */}
-                  <div className="mt-6 pt-3 flex justify-end">
-                    <div className="border-2 border-dashed border-gray-300 rounded p-2 text-center w-48 bg-gray-50">
-                      <Text size="10px" fw={800} tt="uppercase" c="dimmed">
+                  <div className="mt-8 flex justify-end">
+                    <div className="w-44 rounded-md border border-dashed border-slate-300 bg-slate-50/70 p-2.5 text-center">
+                      <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-600">
                         {currentModel.signataire || "La Direction Générale"}
-                      </Text>
-                      <div className="h-10 text-[9px] text-gray-400 flex items-center justify-center">
-                        (Signature & Cachet)
+                      </div>
+                      <div className="flex h-10 items-center justify-center text-[10px] text-slate-400">
+                        Signature et cachet
                       </div>
                     </div>
                   </div>
-                </Paper>
+                </div>
               </div>
             </div>
-          </Paper>
+          </div>
         </Stack>
       </form>
-    </Card>
+    </div>
   );
 }
