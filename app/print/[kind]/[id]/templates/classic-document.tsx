@@ -23,7 +23,6 @@ type ClassicDocumentTemplateProps = PrintDocumentContext & {
 export default function ClassicDocumentTemplate({
   company,
   document,
-  branch,
   party,
   title,
   partyTitle,
@@ -38,112 +37,99 @@ export default function ClassicDocumentTemplate({
   const isForeign = dev !== "MAD";
   const curSymbol = getCurrencySymbol(dev);
   const baseRate = Number(document.taux_change) || 1;
-  const totalBase = Number(document.total_ttc_base) || (Number(document.total_ttc) * baseRate);
+  const totalBase = Number(document.total_ttc_base) || Number(document.total_ttc) * baseRate;
 
-  // Smart adaptive density to prevent unnecessary page overflows
   const isCompact = lineCount > 7;
   const isUltraCompact = lineCount > 13;
 
-  // Only show empty placeholder rows if the document has very few lines
   const minRows = lineCount > 5 ? 0 : 3;
   const emptyRowsCount = Math.max(0, minRows - lineCount);
 
   return (
-    <PrintPage className="flex flex-col justify-between min-h-full">
-      {/* Top Document Content */}
-      <div className={`flex flex-col ${isCompact ? "gap-2.5" : "gap-3.5"}`}>
-        {/* Modern Header: Company on Left, Document Title & Meta on Right */}
-        <div
-          className={`flex items-start justify-between gap-6 border-b-2 border-[var(--print-border-strong)] ${
-            isCompact ? "pb-2" : "pb-3"
+    <PrintPage className="flex min-h-full flex-col justify-between text-[#0f172a]">
+      <div className={`flex flex-col ${isCompact ? "gap-3.5" : "gap-5"}`}>
+        {/* Archival Bilingual Masthead */}
+        <header
+          className={`flex items-start justify-between gap-6 border-b border-slate-900 ${
+            isCompact ? "pb-3" : "pb-4"
           }`}
         >
-          {/* Company Branding & Contact */}
           <div className="flex items-start gap-3.5">
             <PrintLogo company={company} size="large" className="shrink-0" />
-            <div className="text-[11px] text-[var(--print-text-muted)] space-y-0.5 pt-0.5">
-              <div className="flex items-baseline gap-2">
-                <span className="text-[13px] font-black uppercase text-[var(--print-text)] tracking-tight">
+            <div className="space-y-0.5 text-[11px] leading-snug text-slate-600">
+              <div className="flex flex-wrap items-baseline gap-2">
+                <span className="text-[13px] font-semibold tracking-tight text-slate-900">
                   {company.name}
                 </span>
                 {company.arabic_name ? (
-                  <span className="font-[var(--font-arabic)] text-[11px] font-bold text-[var(--print-accent-dark)]">
+                  <span
+                    dir="rtl"
+                    className="font-[var(--font-arabic)] text-[12px] font-medium text-slate-700"
+                  >
                     {company.arabic_name}
                   </span>
                 ) : null}
               </div>
               {company.address ? <div>{company.address}</div> : null}
-              {company.phone || company.gsm ? (
-                <div>
-                  Tél : <strong className="text-[var(--print-text)]">{company.phone || company.gsm}</strong>
-                </div>
-              ) : null}
-              {company.ice ? (
-                <div className="font-mono text-[10px]">
-                  ICE : <strong className="font-sans text-[var(--print-text)]">{company.ice}</strong>
-                </div>
-              ) : null}
+              <div className="flex flex-wrap gap-x-3 tabular-nums">
+                {company.phone || company.gsm ? (
+                  <span>Tél. {company.phone || company.gsm}</span>
+                ) : null}
+                {company.ice ? <span>ICE {company.ice}</span> : null}
+              </div>
             </div>
           </div>
 
-          {/* Document Title & Metadata */}
-          <div className="text-right space-y-0.5">
+          <div className="shrink-0 text-right tabular-nums">
+            <div className="text-[10.5px] font-medium text-slate-500">
+              Document commercial
+            </div>
             <h1
-              className={`${
-                isCompact ? "text-[26px]" : "text-[30px]"
-              } font-black uppercase tracking-tight text-[var(--print-accent-dark)] leading-none`}
+              className={`mt-0.5 ${
+                isCompact ? "text-[18px]" : "text-[20px]"
+              } font-semibold leading-tight tracking-tight text-slate-900`}
             >
               {title}
             </h1>
-            <div className="inline-flex flex-col items-end gap-0.5 pt-1 text-[11.5px]">
-              <div>
-                <span className="text-[var(--print-text-muted)] font-semibold">N° : </span>
-                <span className="font-black text-[var(--print-text)]">{document.numero}</span>
-              </div>
-              <div>
-                <span className="text-[var(--print-text-muted)] font-semibold">Date : </span>
-                <span className="font-bold text-[var(--print-text)]">{formatPrintDate(document.date)}</span>
-              </div>
+            <div className="mt-0.5 text-[11.5px] font-medium text-slate-900">
+              N° {document.numero}
+            </div>
+            <div className="mt-0.5 text-[10.5px] text-slate-500">
+              {formatPrintDate(document.date)}
             </div>
           </div>
-        </div>
+        </header>
 
-        {/* Client Box: Clean & Full Width */}
-        <div
-          className={`rounded-xl border border-[var(--print-border-medium)] ${
-            isCompact ? "p-2.5" : "p-3.5"
-          } bg-white`}
-        >
-          <div className="text-[8.5px] font-black uppercase tracking-[0.15em] text-[var(--print-text-muted)] mb-1 border-b border-[var(--print-border-light)] pb-0.5">
-            Destinataire / {partyTitle || "Client"}
+        {/* Recipient Block: Clean Hairline Rule */}
+        <section className="border-b border-slate-400/80 pb-3">
+          <div className="mb-1 text-[10px] text-slate-500">
+            Destinataire ({partyTitle || "Client"})
           </div>
-          <div className="grid grid-cols-2 gap-4 items-center">
+          <div className="grid grid-cols-2 items-start gap-6">
             <div>
-              <div className="text-[13px] font-black text-[var(--print-text)]">
-                {party?.name || "Client Comptoir"}
+              <div className="text-[13px] font-semibold text-slate-900">
+                {party?.name || "Client comptoir"}
               </div>
               {party?.address ? (
-                <div className="text-[11px] font-medium text-[var(--print-text-muted)] mt-0.5">
-                  {party.address}
-                </div>
+                <div className="mt-0.5 text-[11px] text-slate-600">{party.address}</div>
               ) : null}
             </div>
-            <div className="text-right text-[11.5px] space-y-0.5">
+            <div className="space-y-0.5 text-right text-[11px] text-slate-600 tabular-nums">
               {party?.phone ? (
                 <div>
-                  Tél : <strong className="text-[var(--print-text)]">{party.phone}</strong>
+                  Tél. <span className="font-medium text-slate-900">{party.phone}</span>
                 </div>
               ) : null}
               {party?.ice ? (
-                <div className="font-mono text-[10px]">
-                  ICE : <strong className="font-sans text-[var(--print-text)]">{party.ice}</strong>
+                <div>
+                  ICE <span className="font-medium text-slate-900">{party.ice}</span>
                 </div>
               ) : null}
             </div>
           </div>
-        </div>
+        </section>
 
-        {/* Full-width Products Table */}
+        {/* Line Items Table */}
         <LedgerTable>
           <table className="w-full border-collapse">
             <colgroup>
@@ -152,100 +138,72 @@ export default function ClassicDocumentTemplate({
               <col className="w-[17%]" />
               <col className="w-[17%]" />
             </colgroup>
-            <thead className="bg-white text-[var(--print-text)]">
-              <tr className="font-[var(--font-print-serif)] text-[11px] font-black uppercase">
+            <thead className="bg-white text-[10.5px] font-semibold text-slate-600">
+              <tr>
                 <th
-                  className={`border-b-2 border-[var(--print-border-strong)] ${
-                    isCompact ? "px-3 py-1.5" : "px-4 py-2.5"
+                  className={`border-b border-slate-900 ${
+                    isCompact ? "px-2 py-1.5" : "px-3 py-2"
                   } text-left`}
                 >
                   Désignation
                 </th>
                 <th
-                  className={`border-b-2 border-[var(--print-border-strong)] ${
-                    isCompact ? "px-2 py-1.5" : "px-2 py-2.5"
-                  } text-center`}
+                  className={`border-b border-slate-900 ${
+                    isCompact ? "px-2 py-1.5" : "px-2 py-2"
+                  } text-right`}
                 >
                   Qté
                 </th>
                 <th
-                  className={`border-b-2 border-[var(--print-border-strong)] ${
-                    isCompact ? "px-3 py-1.5" : "px-3 py-2.5"
+                  className={`border-b border-slate-900 ${
+                    isCompact ? "px-2 py-1.5" : "px-3 py-2"
                   } text-right`}
                 >
                   {isForeign ? `P.U. HT (${curSymbol})` : "P.U. HT"}
                 </th>
                 <th
-                  className={`border-b-2 border-[var(--print-border-strong)] ${
-                    isCompact ? "px-3 py-1.5" : "px-4 py-2.5"
+                  className={`border-b border-slate-900 ${
+                    isCompact ? "px-2 py-1.5" : "px-3 py-2"
                   } text-right`}
                 >
                   {isForeign ? `Montant TTC (${curSymbol})` : "Montant TTC"}
                 </th>
               </tr>
             </thead>
-            <tbody className="bg-white">
+            <tbody className="divide-y divide-slate-400/80 bg-white">
               {printableLines.map((line, index) => {
                 const totalLine = Number(line.total_ht) * (1 + Number(line.tva_rate) / 100);
+                const cellPad = isUltraCompact
+                  ? "py-1 text-[11px]"
+                  : isCompact
+                  ? "py-1.5 text-[11.5px]"
+                  : "py-2.5 text-[12px]";
 
                 return (
                   <tr key={`${line.id ?? "line"}-${index}`} className="align-top">
-                    <td
-                      className={`border-b border-[var(--print-border-light)] ${
-                        isUltraCompact
-                          ? "px-3 py-1 text-[11px]"
-                          : isCompact
-                          ? "px-3 py-1.5 text-[11.5px]"
-                          : "px-4 py-2.5 text-[12px]"
-                      } font-semibold text-[var(--print-text)]`}
-                    >
+                    <td className={`px-3 ${cellPad} font-medium text-slate-900`}>
                       {line.designation}
                     </td>
-                    <td
-                      className={`border-b border-[var(--print-border-light)] ${
-                        isUltraCompact
-                          ? "px-2 py-1 text-[11px]"
-                          : isCompact
-                          ? "px-2 py-1.5 text-[11.5px]"
-                          : "px-2 py-2.5 text-[12px]"
-                      } text-center font-bold text-[var(--print-text)]`}
-                    >
+                    <td className={`px-2 ${cellPad} text-right text-slate-700 tabular-nums`}>
                       {line.quantite}
                       {line.unite && line.unite !== "u" ? ` ${line.unite}` : ""}
                     </td>
-                    <td
-                      className={`border-b border-[var(--print-border-light)] ${
-                        isUltraCompact
-                          ? "px-3 py-1 text-[11px]"
-                          : isCompact
-                          ? "px-3 py-1.5 text-[11.5px]"
-                          : "px-3 py-2.5 text-[12px]"
-                      } text-right font-medium text-[var(--print-text)]`}
-                    >
+                    <td className={`px-3 ${cellPad} text-right text-slate-700 tabular-nums`}>
                       {formatPrintAmount(line.prix_unitaire_ht)}
                     </td>
-                    <td
-                      className={`border-b border-[var(--print-border-light)] ${
-                        isUltraCompact
-                          ? "px-3 py-1 text-[11px]"
-                          : isCompact
-                          ? "px-3 py-1.5 text-[11.5px]"
-                          : "px-4 py-2.5 text-[12px]"
-                      } text-right font-black text-[var(--print-text)]`}
-                    >
+                    <td className={`px-3 ${cellPad} text-right font-semibold text-slate-900 tabular-nums`}>
                       {formatPrintAmount(totalLine)}
                     </td>
                   </tr>
                 );
               })}
 
-              {/* Complementary empty rows only when few rows exist */}
               {Array.from({ length: emptyRowsCount }).map((_, idx) => (
                 <tr key={`empty-row-${idx}`} className="h-[28px]">
-                  <td className="border-b border-[var(--print-border-light)]/40 px-4 py-1" />
-                  <td className="border-b border-[var(--print-border-light)]/40 px-2 py-1" />
-                  <td className="border-b border-[var(--print-border-light)]/40 px-3 py-1" />
-                  <td className="border-b border-[var(--print-border-light)]/40 px-4 py-1" />
+                  <td className="px-3 py-1" />
+                  <td className="px-2 py-1" />
+                  <td className="px-3 py-1" />
+                  <td className="px-3 py-1" />
                 </tr>
               ))}
             </tbody>
@@ -253,65 +211,60 @@ export default function ClassicDocumentTemplate({
         </LedgerTable>
       </div>
 
-      {/* Bottom Closing Section: Kept together to prevent orphaned footers */}
+      {/* Bottom Closing Section */}
       <div
         className={`mt-auto flex flex-col ${
-          isCompact ? "gap-2 pt-2" : "gap-3 pt-3"
+          isCompact ? "gap-3 pt-3" : "gap-5 pt-5"
         } break-inside-avoid page-break-inside-avoid`}
       >
-        {/* Lower Details: Words Total + Clean Totals Box */}
-        <div className="grid grid-cols-[1fr_64mm] gap-4 items-start pt-1">
+        <div className="grid grid-cols-[1fr_66mm] items-start gap-8">
           <div
             className={`${
               isCompact ? "text-[11px]" : "text-[11.5px]"
-            } leading-relaxed text-[var(--print-text)] space-y-1`}
+            } space-y-2 leading-relaxed text-slate-600`}
           >
             <div>
-              {title.toLowerCase() === "facture"
-                ? "Arrêtée la présente facture à la somme de :"
-                : `Arrêté le présent ${title.toLowerCase()} à la somme de :`} <br />
-              <span className="font-extrabold text-[12px] uppercase tracking-wide text-[var(--print-accent-dark)]">
+              <div className="text-[10.5px] text-slate-500">
+                {title.toLowerCase() === "facture"
+                  ? "Arrêtée la présente facture à la somme de :"
+                  : `Arrêté le présent ${title.toLowerCase()} à la somme de :`}
+              </div>
+              <div className="mt-0.5 text-[12px] font-medium text-slate-900">
                 {document.amount_in_words}
-              </span>
+              </div>
             </div>
             {document.notes ? (
-              <div className="text-[10.5px] text-[var(--print-text-muted)] pt-0.5 border-t border-[var(--print-border-light)]">
-                <strong>Remarques :</strong> {document.notes}
+              <div className="border-t border-slate-400/80 pt-1.5 text-[10.5px] text-slate-600">
+                <span className="font-medium text-slate-800">Remarques :</span> {document.notes}
               </div>
             ) : null}
             {footerNote ? (
-              <div className="text-[10px] text-[var(--print-text-muted)] font-medium">
-                {footerNote}
-              </div>
+              <div className="text-[10px] text-slate-500">{footerNote}</div>
             ) : null}
           </div>
 
           <TotalsBox
             rows={[
               {
-                label: isForeign ? `TOTAL TTC (${curSymbol})` : "TOTAL TTC",
+                label: isForeign ? `Total TTC (${curSymbol})` : "Total TTC",
                 value: isForeign
                   ? `${formatPrintAmount(document.total_ttc)} ${curSymbol}`
-                  : formatPrintAmount(document.total_ttc),
+                  : `${formatPrintAmount(document.total_ttc)} MAD`,
                 strong: true,
               },
               ...(Number(document.avance) > 0
                 ? [
                     {
-                      label: isForeign ? `AVANCE (${curSymbol})` : "AVANCE",
+                      label: isForeign ? `Avance (${curSymbol})` : "Avance",
                       value: isForeign
                         ? `${formatPrintAmount(document.avance)} ${curSymbol}`
-                        : formatPrintAmount(document.avance),
+                        : `${formatPrintAmount(document.avance)} MAD`,
                     },
-                  ]
-                : []),
-              ...(Number(document.avance) > 0
-                ? [
                     {
-                      label: isForeign ? `RESTE À PAYER (${curSymbol})` : "RESTE À PAYER",
+                      label: isForeign ? `Reste à payer (${curSymbol})` : "Reste à payer",
                       value: isForeign
                         ? `${formatPrintAmount(document.reste)} ${curSymbol}`
-                        : formatPrintAmount(document.reste),
+                        : `${formatPrintAmount(document.reste)} MAD`,
                       strong: true,
                     },
                   ]
@@ -319,12 +272,12 @@ export default function ClassicDocumentTemplate({
               ...(isForeign
                 ? [
                     {
-                      label: "TAUX DE CHANGE",
+                      label: "Taux de change",
                       value: `1 ${dev} = ${baseRate.toFixed(4)} MAD`,
                     },
                     {
-                      label: "TOTAL CONVERTI MAD",
-                      value: `${formatPrintAmount(totalBase)} DH`,
+                      label: "Total converti MAD",
+                      value: `${formatPrintAmount(totalBase)} MAD`,
                       strong: true,
                     },
                   ]
@@ -333,10 +286,9 @@ export default function ClassicDocumentTemplate({
           />
         </div>
 
-        {/* Signatures & Legal Footer pinned together */}
         <SignatureStrip
           left={signatureLeft}
-          right={document.signed_at ? "Bon pour accord (Signé)" : signatureRight}
+          right={document.signed_at ? "Bon pour accord (signé)" : signatureRight}
           compact={isCompact}
           signatureData={document.signature_data}
           signedByName={document.signed_by_name}

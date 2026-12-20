@@ -150,17 +150,16 @@ export function AttestationPreview({
   }, [activeConfigs, locale]);
 
   return (
-    <div className="grid gap-6">
+    <div className="space-y-4">
       <PageHeading
-        eyebrow="Ressources Humaines"
-        title="Générateur d'Attestations Officielles"
-        description="Émission rapide et impression de documents conformes pour vos collaborateurs."
+        title="Générateur d'attestations"
+        description="Émission et impression d'attestations pour vos collaborateurs."
       />
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_1.1fr] items-start">
+      <div className="grid items-start gap-4 lg:grid-cols-[1fr_1.15fr]">
         {/* Left Column: Client generator controls */}
-        <Card radius="lg" p="lg" withBorder className="bg-[var(--card)] shadow-sm">
-          <form action={createAttestationAction} className="space-y-5">
+        <div className="haloui-card motion-enter p-5">
+          <form action={createAttestationAction} className="space-y-4">
             <input type="hidden" name="employee_id" value={employeeId} />
             <input type="hidden" name="type" value={type} />
             <input type="hidden" name="date" value={date} />
@@ -171,17 +170,17 @@ export function AttestationPreview({
             <input type="hidden" name="custom_body" value={activeBodyText} />
 
             {/* Step 1: Employee selection */}
-            <div>
-              <Group justify="space-between" mb={6}>
-                <Text size="xs" fw={800} tt="uppercase" c="blue.6">
-                  1. Salarié bénéficiaire
-                </Text>
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-[12px] font-medium text-[var(--foreground)]">
+                  Salarié bénéficiaire
+                </label>
                 {currentEmployee?.cnss ? (
-                  <Badge size="xs" variant="light" color="blue">
-                    CNSS : {currentEmployee.cnss}
-                  </Badge>
+                  <span className="rounded-md border border-[var(--border)] bg-[var(--surface-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--muted-strong)] tabular-nums">
+                    CNSS {currentEmployee.cnss}
+                  </span>
                 ) : null}
-              </Group>
+              </div>
               <Select
                 data={employeeOptions}
                 value={employeeId}
@@ -189,77 +188,78 @@ export function AttestationPreview({
                 placeholder="Sélectionnez un salarié..."
                 searchable
                 nothingFoundMessage="Aucun employé trouvé"
-                leftSection={<User size={16} className="text-gray-400" />}
+                leftSection={<User size={15} className="text-slate-400" />}
                 size="sm"
-                radius="md"
+                radius="sm"
               />
             </div>
 
             {/* Step 2: Model selection */}
-            <div>
-              <Group justify="space-between" mb={6}>
-                <Text size="xs" fw={800} tt="uppercase" c="blue.6">
-                  2. Type de document
-                </Text>
-                <Tooltip label="Modèle conforme configuré dans les Paramètres">
-                  <Badge size="xs" variant="dot" color="teal">
-                    Modèle officiel
-                  </Badge>
-                </Tooltip>
-              </Group>
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-[12px] font-medium text-[var(--foreground)]">
+                  Type de document
+                </label>
+                <span className="text-[11px] font-medium text-[var(--muted)]">
+                  Modèle officiel
+                </span>
+              </div>
               <Select
                 data={modelOptions}
                 value={type}
                 onChange={(val) => setType(val ?? "simple")}
-                leftSection={<FileText size={16} className="text-gray-400" />}
+                leftSection={<FileText size={15} className="text-slate-400" />}
                 size="sm"
-                radius="md"
+                radius="sm"
               />
             </div>
 
             {/* Step 3: Quick document parameters */}
-            <div className="bg-[var(--surface-soft)] p-3 rounded-lg border">
-              <Text size="xs" fw={700} c="dimmed" mb={3} tt="uppercase">
-                3. Informations d'émission
-              </Text>
+            <div className="space-y-2.5 rounded-lg border border-[var(--border)] bg-[var(--surface-soft)] p-3.5">
+              <div className="text-[11.5px] font-medium text-[var(--muted)]">
+                Informations d&apos;émission
+              </div>
               <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="xs">
                 <div>
-                  <Text size="11px" fw={600} mb={2}>
-                    Date d'émission
-                  </Text>
+                  <label className="mb-1 block text-[11.5px] font-medium text-[var(--foreground)]">
+                    Date d&apos;émission
+                  </label>
                   <AppDateInput value={date} onChange={setDate} />
                 </div>
                 <div>
-                  <Text size="11px" fw={600} mb={2}>
-                    Ville d'émission
-                  </Text>
+                  <label className="mb-1 block text-[11.5px] font-medium text-[var(--foreground)]">
+                    Ville d&apos;émission
+                  </label>
                   <TextInput
                     value={ville}
                     onChange={(e) => setVille(e.target.value)}
-                    size="xs"
+                    size="sm"
+                    radius="sm"
                     placeholder="Ville..."
                   />
                 </div>
                 <div>
-                  <Text size="11px" fw={600} mb={2}>
-                    Objet spécifique (facultatif)
-                  </Text>
+                  <label className="mb-1 block text-[11.5px] font-medium text-[var(--foreground)]">
+                    Objet (optionnel)
+                  </label>
                   <TextInput
                     value={objet}
                     onChange={(e) => setObjet(e.target.value)}
-                    placeholder="Ex: Demande de visa Espagne"
-                    size="xs"
+                    placeholder="Ex : Demande de visa"
+                    size="sm"
+                    radius="sm"
                   />
                 </div>
                 <div>
-                  <Text size="11px" fw={600} mb={2}>
+                  <label className="mb-1 block text-[11.5px] font-medium text-[var(--foreground)]">
                     Signataire habilité
-                  </Text>
+                  </label>
                   <Select
                     data={SIGNATAIRE_PRESETS}
                     value={signataire}
                     onChange={(val) => setSignataire(val || "La Direction Générale")}
-                    size="xs"
+                    size="sm"
+                    radius="sm"
                     searchable
                   />
                 </div>
@@ -303,125 +303,103 @@ export function AttestationPreview({
             {/* Primary Action Button */}
             <Button
               type="submit"
-              size="md"
-              radius="md"
+              size="sm"
+              h={38}
+              radius="sm"
               fullWidth
-              color="blue"
-              leftSection={<Printer size={18} />}
+              color="brand"
+              leftSection={<Printer size={15} />}
               disabled={!currentEmployee}
-              style={{ fontWeight: 800 }}
+              style={{ fontWeight: 500 }}
             >
-              Générer et Imprimer le document
+              Générer et imprimer
             </Button>
 
-            <Group gap="xs" justify="center">
-              <ShieldCheck size={14} className="text-teal-600" />
-              <Text size="11px" c="dimmed">
-                Modèle certifié et archivé automatiquement dans le dossier du salarié.
-              </Text>
-            </Group>
+            <p className="text-center text-[11.5px] text-[var(--muted)]">
+              Archivé automatiquement dans le dossier du salarié.
+            </p>
           </form>
-        </Card>
+        </div>
 
         {/* Right Column: Live A4 Printable Preview */}
-        <div>
-          <Group justify="space-between" mb="xs">
-            <Group gap="xs">
-              <ThemeIcon size={24} radius="sm" color="teal" variant="light">
-                <FileCheck size={14} />
-              </ThemeIcon>
-              <Text size="xs" fw={800} tt="uppercase" c="dimmed">
-                Aperçu officiel en direct (Format A4)
-              </Text>
-            </Group>
-            <Badge size="sm" variant="light" color="teal">
-              Prêt pour impression
-            </Badge>
-          </Group>
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-[12px] font-medium text-[var(--muted)]">
+              Aperçu en direct
+            </span>
+            <span className="rounded border border-[var(--border)] bg-[var(--card)] px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-[var(--muted-strong)]">
+              A4
+            </span>
+          </div>
 
-          <Paper
-            radius="md"
-            p="xl"
-            withBorder
-            className="bg-white text-gray-900 shadow-md min-h-[560px] flex flex-col justify-between"
-            style={{
-              fontFamily: "var(--font-sans)",
-              fontSize: "13px",
-              lineHeight: 1.8,
-            }}
+          <div
+            className="flex min-h-[540px] flex-col justify-between rounded-lg border border-[var(--border)] bg-white p-7 text-[13px] leading-[1.7] text-slate-800 shadow-[var(--shadow-sm)]"
           >
             <div>
               {/* Header */}
-              <div className="border-b-2 border-gray-200 pb-4 mb-6 flex justify-between items-center">
+              <div className="mb-6 flex items-start justify-between border-b border-slate-200 pb-4">
                 <div>
-                  <Text size="sm" fw={900} tt="uppercase" c="blue.9" style={{ letterSpacing: "-0.01em" }}>
+                  <div className="text-[13px] font-semibold uppercase tracking-wide text-slate-900">
                     {company?.name || "STE OURIDA STATION SARL"}
-                  </Text>
-                  <Text size="11px" c="dimmed" mt={1}>
+                  </div>
+                  <div className="mt-0.5 text-[11.5px] text-slate-500">
                     {company?.address || "Ourida 4, Station Les Cerises, Route d'El Menzel, Sefrou"}
-                  </Text>
+                  </div>
                   {company?.phone && (
-                    <Text size="11px" c="dimmed">
+                    <div className="text-[11.5px] text-slate-500 tabular-nums">
                       Tél : {company.phone}
-                    </Text>
+                    </div>
                   )}
                 </div>
-                <div className="text-right">
-                  <Badge size="xs" color="gray" variant="outline">
-                    A4 Officiel
-                  </Badge>
-                </div>
+                <span className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-slate-500">
+                  A4
+                </span>
               </div>
 
               {/* City and Date */}
-              <div className="text-right text-xs text-gray-600 font-medium mb-6">
+              <div className="mb-6 text-right text-[12px] text-slate-500 tabular-nums">
                 {ville}, le {formatDate(date)}
               </div>
 
               {/* Title */}
-              <div className="text-center my-6">
-                <Text
-                  fw={900}
-                  size="md"
-                  tt="uppercase"
-                  className="tracking-wider inline-block border-b-2 border-gray-800 pb-1"
-                >
+              <div className="my-6 text-center">
+                <span className="inline-block border-b border-slate-900 pb-0.5 text-[14px] font-semibold uppercase tracking-[0.06em] text-slate-900">
                   {title}
-                </Text>
+                </span>
               </div>
 
               {/* Objet */}
               {objet ? (
-                <div className="italic text-xs font-semibold text-gray-700 mb-6 bg-gray-50 p-2 rounded border">
+                <div className="mb-5 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-[12px] italic text-slate-700">
                   {objet}
                 </div>
               ) : null}
 
               {/* Document Body */}
-              <div className="whitespace-pre-line text-justify text-sm text-gray-800 font-normal leading-relaxed">
+              <div className="whitespace-pre-line text-justify text-[13px] leading-relaxed text-slate-800">
                 {activeBodyText || "Veuillez sélectionner un salarié pour prévisualiser le document."}
               </div>
             </div>
 
             {/* Signature & Legal Footer */}
             <div className="mt-12">
-              <div className="flex justify-end mb-8">
-                <div className="border-2 border-dashed border-gray-300 rounded-lg p-3 text-center w-56 bg-gray-50/70">
-                  <Text size="11px" fw={800} tt="uppercase" c="gray.7">
+              <div className="mb-8 flex justify-end">
+                <div className="w-52 rounded-md border border-dashed border-slate-300 bg-slate-50/70 p-3 text-center">
+                  <div className="text-[10.5px] font-semibold uppercase tracking-wide text-slate-600">
                     {signataire}
-                  </Text>
-                  <div className="h-14 flex items-center justify-center text-[10px] text-gray-400">
-                    (Signature & Cachet)
+                  </div>
+                  <div className="flex h-12 items-center justify-center text-[10px] text-slate-400">
+                    Signature et cachet
                   </div>
                 </div>
               </div>
 
               {/* Legal Footer */}
-              <div className="border-t pt-3 text-center text-[10px] text-gray-400 leading-tight">
+              <div className="border-t border-slate-200 pt-3 text-center text-[10px] leading-tight text-slate-400">
                 {company?.legal_notice || `${company?.name} — ICE : ${company?.ice} — RC : ${company?.rc} — IF : ${company?.if_number} — Patente : ${company?.tp}`}
               </div>
             </div>
-          </Paper>
+          </div>
         </div>
       </div>
     </div>

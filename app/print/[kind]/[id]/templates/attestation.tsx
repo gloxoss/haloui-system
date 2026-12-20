@@ -18,66 +18,82 @@ export default function AttestationTemplate({
   );
 
   return (
-    <PrintPage className="flex flex-col justify-between bg-white py-[4mm] px-[2mm] text-[var(--print-text)]">
+    <PrintPage className="flex min-h-[inherit] flex-col justify-between bg-white text-[#0f172a]">
       <div>
-        {/* Official Header */}
-        <div className="flex items-center justify-between border-b border-[var(--print-border)] pb-3">
-          <div className="flex items-center gap-3">
-            <PrintLogo company={company} size="large" />
-            <div>
-              <div className="font-bold text-[14px] uppercase tracking-wide">{company.name}</div>
-              {company.arabic_name ? (
-                <div className="font-[var(--font-amiri)] text-[13px] text-[var(--print-text-muted)]">
-                  {company.arabic_name}
-                </div>
-              ) : null}
-              <div className="text-[10px] text-[var(--print-text-muted)]">
-                Département des Ressources Humaines
+        {/* Archival Bilingual Masthead */}
+        <header className="flex items-start justify-between gap-6 border-b-[1.5px] border-slate-900 pb-4">
+          <div className="flex items-start gap-3.5">
+            <PrintLogo company={company} size="large" className="shrink-0" />
+            <div className="space-y-0.5 text-[11px] leading-snug text-slate-600">
+              <div className="flex flex-wrap items-baseline gap-2">
+                <span className="text-[13px] font-semibold tracking-tight text-slate-900">
+                  {company.name}
+                </span>
+                {company.arabic_name ? (
+                  <span
+                    dir="rtl"
+                    className="font-[var(--font-arabic)] text-[12px] font-medium text-slate-700"
+                  >
+                    {company.arabic_name}
+                  </span>
+                ) : null}
+              </div>
+              {company.address ? <div>{company.address}</div> : null}
+              <div className="text-[10.5px] text-slate-500">
+                Ressources humaines
               </div>
             </div>
           </div>
-          <div className="text-right text-[11.5px] font-semibold text-[var(--print-text-muted)]">
-            {payload.ville}, le {formatPrintDate(payload.date || attestation.date)}
+
+          <div className="shrink-0 text-right text-[11px] text-slate-600 tabular-nums">
+            {payload.ville ? `${payload.ville}, le ` : "Le "}
+            {formatPrintDate(payload.date || attestation.date)}
           </div>
-        </div>
+        </header>
 
         {/* Optional Reference / Objet */}
         {payload.objet ? (
-          <div className="mt-4 text-[12px] font-semibold italic text-[var(--print-text-muted)]">
+          <div className="mt-5 text-[11.5px] text-slate-600">
+            <span className="font-medium text-slate-900">Objet : </span>
             {payload.objet}
           </div>
         ) : null}
 
-        {/* Dynamic Title */}
-        <div className="my-8 text-center">
-          <h1 className="inline-block font-[var(--font-print-serif)] text-[21px] font-black uppercase tracking-wider border-b-2 border-[var(--print-text)] pb-1">
+        {/* Centered Document Title */}
+        <div className="my-10 text-center">
+          <h1 className="inline-block border-b border-slate-900 pb-1.5 text-[18px] font-semibold tracking-tight text-slate-900">
             {payload.title}
           </h1>
         </div>
 
-        {/* Custom Body with Preserved Spacing and Justified Paragraphs */}
-        <div className="my-6">
-          <p className="whitespace-pre-line font-[var(--font-print-serif)] text-[14px] leading-[1.85] text-justify text-[var(--print-text)]">
+        {/* Letter Body */}
+        <div className="mx-auto my-6 max-w-[160mm]">
+          <p className="whitespace-pre-line text-justify text-[13.5px] leading-[1.9] text-slate-800">
             {payload.body}
           </p>
         </div>
 
-        {/* Signature and Official Visa Box */}
-        <div className="mt-10 flex justify-end">
-          <div className="w-[72mm] rounded-xl border border-dashed border-[var(--print-border-strong)] p-3 text-center">
-            <div className="text-[11.5px] font-bold uppercase tracking-wider text-[var(--print-text)]">
-              {payload.signataire || "La Direction Générale"}
+        {/* Hairline Signature Block */}
+        <div className="mt-14 flex justify-end">
+          <div className="flex min-h-[30mm] w-[70mm] flex-col justify-between border-t border-slate-500 pt-2">
+            <div>
+              <div className="text-[11px] font-medium text-slate-900">
+                {payload.signataire || "La direction générale"}
+              </div>
+              <div className="mt-0.5 text-[10px] text-slate-500">
+                Signature et cachet de l&apos;établissement
+              </div>
             </div>
-            <div className="text-[9.5px] text-[var(--print-text-muted)] mt-0.5">
-              Signature & Cachet de l'établissement
+            <div className="border-b border-dotted border-slate-500 pt-8 text-[9.5px] text-slate-400">
+              Visa autorisé
             </div>
-            <div className="h-[28mm]" />
           </div>
         </div>
       </div>
 
-      {/* Official Legal Footer */}
-      <AddressBar company={company} />
+      <div className="mt-auto pt-8">
+        <AddressBar company={company} />
+      </div>
     </PrintPage>
   );
 }

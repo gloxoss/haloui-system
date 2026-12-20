@@ -30,19 +30,25 @@ export default function BonTransfertTemplate({
   const isRecu = transfert.statut === "recu";
   const isTransit = transfert.statut === "en_transit";
 
+  const statusLabel = isRecu
+    ? "Réceptionné et validé"
+    : isTransit
+    ? "En cours d'acheminement"
+    : "Brouillon / Préparation";
+
   return (
-    <PrintPage className="flex flex-col justify-between h-full min-h-[inherit]">
-      {/* Upper Content */}
-      <div className="flex flex-col gap-4">
+    <PrintPage className="flex h-full min-h-[inherit] flex-col justify-between text-[#0f172a]">
+      <div className="flex flex-col gap-5">
         <PrintDocumentHeader
           company={company}
-          title="Bon de Transfert"
-          eyebrow="Logistique & Contrôle Contradictoire Inter-Dépôts"
+          title="Bon de transfert"
+          eyebrow="Contrôle inter-dépôts"
+          reference={transfert.numero}
+          date={formatPrintDate(transfert.date_expedition || transfert.date_transfert)}
         />
 
-        {/* Depots: Source vs Destination */}
-        <div className="grid grid-cols-2 gap-4">
-          <InfoCard title="Dépôt Expéditeur (Départ)">
+        <div className="grid grid-cols-2 gap-8">
+          <InfoCard title="Dépôt expéditeur (départ)">
             <InfoGrid columns={1}>
               <InfoField
                 label="Dépôt source"
@@ -56,63 +62,51 @@ export default function BonTransfertTemplate({
                 label="Expédié par"
                 value={transfert.expedie_par_nom || "Responsable logistique"}
               />
-              <InfoField label="N° Bon de transfert" value={transfert.numero} />
             </InfoGrid>
           </InfoCard>
 
-          <InfoCard title="Dépôt Destinataire (Arrivée)">
+          <InfoCard title="Dépôt destinataire (arrivée)">
             <InfoGrid columns={1}>
               <InfoField
                 label="Dépôt destinataire"
                 value={destinationBranch?.name || transfert.destination_branch_name || "Magasin"}
               />
-              <InfoField
-                label="Statut du transfert"
-                value={
-                  isRecu
-                    ? "✓ Réceptionné et validé"
-                    : isTransit
-                    ? "🚚 En cours d'acheminement"
-                    : "Brouillon / Préparation"
-                }
-              />
-              <InfoField
-                label="Date de réception"
-                value={transfert.date_reception ? formatPrintDate(transfert.date_reception) : "En attente"}
-              />
+              <InfoField label="Statut" value={statusLabel} />
               <InfoField
                 label="Réceptionné par"
-                value={transfert.recu_par_nom || "En attente de réception"}
+                value={
+                  transfert.date_reception
+                    ? `${transfert.recu_par_nom || "Validé"} (${formatPrintDate(transfert.date_reception)})`
+                    : "En attente de réception"
+                }
               />
             </InfoGrid>
           </InfoCard>
         </div>
 
-        {/* Transport & Carrier Metadata */}
-        <InfoCard title="Informations de Transport & Véhicule">
-          <div className="grid grid-cols-3 gap-3 text-[11px]">
+        <InfoCard title="Transport et véhicule">
+          <div className="grid grid-cols-3 gap-6 py-1 text-[11px]">
             <div>
-              <span className="font-bold text-[var(--print-text-muted)]">Chauffeur : </span>
-              <span className="font-semibold text-[var(--print-text)]">
+              <div className="text-[10px] text-slate-500">Chauffeur</div>
+              <div className="mt-0.5 font-medium text-slate-900">
                 {transfert.chauffeur_nom || "Non spécifié"}
-              </span>
+              </div>
             </div>
             <div>
-              <span className="font-bold text-[var(--print-text-muted)]">Véhicule (Matricule) : </span>
-              <span className="font-semibold text-[var(--print-text)]">
+              <div className="text-[10px] text-slate-500">Matricule véhicule</div>
+              <div className="mt-0.5 font-medium text-slate-900 tabular-nums">
                 {transfert.vehicule_matricule || "Non spécifié"}
-              </span>
+              </div>
             </div>
             <div>
-              <span className="font-bold text-[var(--print-text-muted)]">Réf. Lettre de voiture : </span>
-              <span className="font-semibold text-[var(--print-text)]">
+              <div className="text-[10px] text-slate-500">Réf. lettre de voiture</div>
+              <div className="mt-0.5 font-medium text-slate-900 tabular-nums">
                 {transfert.bon_transport_ref || "—"}
-              </span>
+              </div>
             </div>
           </div>
         </InfoCard>
 
-        {/* Items Table with Contradictory Physical Check */}
         <LedgerTable>
           <table className="w-full border-collapse text-[11px]">
             <colgroup>
@@ -123,29 +117,23 @@ export default function BonTransfertTemplate({
               <col className="w-[10%]" />
               <col className="w-[16%]" />
             </colgroup>
-            <thead className="bg-white text-[var(--print-text)]">
-              <tr className="font-[var(--font-print-serif)] text-[11px] font-black uppercase">
-                <th className="border-b-2 border-[var(--print-border-strong)] px-3 py-2 text-left">
-                  Réf.
-                </th>
-                <th className="border-b-2 border-[var(--print-border-strong)] px-3 py-2 text-left">
+            <thead className="bg-white text-[10.5px] font-semibold text-slate-600">
+              <tr>
+                <th className="border-b border-slate-900 px-2 py-2 text-left">Réf.</th>
+                <th className="border-b border-slate-900 px-2 py-2 text-left">
                   Désignation article
                 </th>
-                <th className="border-b-2 border-[var(--print-border-strong)] px-2 py-2 text-center">
-                  Qté Expédiée
+                <th className="border-b border-slate-900 px-2 py-2 text-right">
+                  Expédié
                 </th>
-                <th className="border-b-2 border-[var(--print-border-strong)] px-2 py-2 text-center">
-                  Qté Reçue
-                </th>
-                <th className="border-b-2 border-[var(--print-border-strong)] px-2 py-2 text-center">
-                  Écart
-                </th>
-                <th className="border-b-2 border-[var(--print-border-strong)] px-3 py-2 text-left">
-                  Observations / Avaries
+                <th className="border-b border-slate-900 px-2 py-2 text-right">Reçu</th>
+                <th className="border-b border-slate-900 px-2 py-2 text-right">Écart</th>
+                <th className="border-b border-slate-900 px-2 py-2 text-left">
+                  Observations
                 </th>
               </tr>
             </thead>
-            <tbody className="bg-white">
+            <tbody className="divide-y divide-slate-400/80 bg-white">
               {lines.map((line, index) => {
                 const qteExp = Number(line.quantite_expediee);
                 const qteRec = isRecu ? Number(line.quantite_recue) : null;
@@ -153,32 +141,32 @@ export default function BonTransfertTemplate({
 
                 return (
                   <tr key={`${line.id}-${index}`} className="align-top">
-                    <td className="border-b border-[var(--print-border-light)] px-3 py-2.5 font-mono text-[10px] text-[var(--print-text-muted)]">
+                    <td className="px-2 py-2 text-[10px] text-slate-500 tabular-nums">
                       {line.produit_ref || "—"}
                     </td>
-                    <td className="border-b border-[var(--print-border-light)] px-3 py-2.5 font-semibold text-[var(--print-text)]">
+                    <td className="px-2 py-2 font-medium text-slate-900">
                       {line.designation}
                     </td>
-                    <td className="border-b border-[var(--print-border-light)] px-2 py-2.5 text-center font-bold text-[var(--print-text)]">
+                    <td className="px-2 py-2 text-right text-slate-800 tabular-nums">
                       {qteExp} {line.unite || "u"}
                     </td>
-                    <td className="border-b border-[var(--print-border-light)] px-2 py-2.5 text-center font-bold text-[var(--print-text)]">
+                    <td className="px-2 py-2 text-right text-slate-800 tabular-nums">
                       {qteRec !== null ? `${qteRec} ${line.unite || "u"}` : "—"}
                     </td>
-                    <td className="border-b border-[var(--print-border-light)] px-2 py-2.5 text-center font-bold">
+                    <td className="px-2 py-2 text-right font-semibold tabular-nums">
                       {ecart !== null ? (
-                        ecart === 0 ? (
-                          <span className="text-teal-700">0</span>
-                        ) : ecart < 0 ? (
-                          <span className="text-red-700 font-black">{ecart}</span>
-                        ) : (
-                          <span className="text-blue-700">+{ecart}</span>
-                        )
+                        <span
+                          className={
+                            ecart < 0 ? "text-red-700" : ecart > 0 ? "text-slate-900" : "text-slate-500"
+                          }
+                        >
+                          {ecart > 0 ? `+${ecart}` : ecart}
+                        </span>
                       ) : (
                         "—"
                       )}
                     </td>
-                    <td className="border-b border-[var(--print-border-light)] px-3 py-2.5 text-[10px] text-[var(--print-text-muted)]">
+                    <td className="px-2 py-2 text-[10px] text-slate-600">
                       {line.motif_ecart || (isRecu && ecart === 0 ? "Conforme" : "—")}
                     </td>
                   </tr>
@@ -186,43 +174,41 @@ export default function BonTransfertTemplate({
               })}
 
               {Array.from({ length: emptyRowsCount }).map((_, idx) => (
-                <tr key={`empty-bt-${idx}`} className="h-[30px]">
-                  <td className="border-b border-[var(--print-border-light)]/40 px-3 py-2" />
-                  <td className="border-b border-[var(--print-border-light)]/40 px-3 py-2" />
-                  <td className="border-b border-[var(--print-border-light)]/40 px-2 py-2" />
-                  <td className="border-b border-[var(--print-border-light)]/40 px-2 py-2" />
-                  <td className="border-b border-[var(--print-border-light)]/40 px-2 py-2" />
-                  <td className="border-b border-[var(--print-border-light)]/40 px-3 py-2" />
+                <tr key={`empty-bt-${idx}`} className="h-[28px]">
+                  <td className="px-2 py-1.5" />
+                  <td className="px-2 py-1.5" />
+                  <td className="px-2 py-1.5" />
+                  <td className="px-2 py-1.5" />
+                  <td className="px-2 py-1.5" />
+                  <td className="px-2 py-1.5" />
                 </tr>
               ))}
             </tbody>
-            <tfoot className="bg-[var(--print-border-light)]/20 font-bold text-[11px]">
+            <tfoot className="border-t border-slate-900 bg-white text-[11px] font-semibold">
               <tr>
-                <td colSpan={2} className="px-3 py-2 text-right uppercase">
-                  Totaux :
+                <td colSpan={2} className="px-2 py-2 text-right text-slate-600">
+                  Totaux
                 </td>
-                <td className="px-2 py-2 text-center text-[var(--print-text)] font-black">
+                <td className="px-2 py-2 text-right text-slate-900 tabular-nums">
                   {transfert.total_quantite_expediee}
                 </td>
-                <td className="px-2 py-2 text-center text-[var(--print-text)] font-black">
+                <td className="px-2 py-2 text-right text-slate-900 tabular-nums">
                   {isRecu ? transfert.total_quantite_recue : "—"}
                 </td>
-                <td className="px-2 py-2 text-center font-black">
+                <td className="px-2 py-2 text-right tabular-nums">
                   {isRecu ? (
-                    transfert.total_ecart === 0 ? (
-                      <span className="text-teal-700">0</span>
-                    ) : (
-                      <span className="text-red-700">{transfert.total_ecart}</span>
-                    )
+                    <span className={Number(transfert.total_ecart) < 0 ? "text-red-700" : "text-slate-900"}>
+                      {transfert.total_ecart}
+                    </span>
                   ) : (
                     "—"
                   )}
                 </td>
-                <td className="px-3 py-2">
+                <td className="px-2 py-2 text-[10px] font-medium text-slate-600">
                   {isRecu && transfert.total_ecart === 0
-                    ? "✓ Réception 100% conforme"
+                    ? "Conforme"
                     : isRecu && Number(transfert.total_ecart) < 0
-                    ? "⚠️ Avarie / Manquant transport"
+                    ? "Avarie / Manquant"
                     : ""}
                 </td>
               </tr>
@@ -231,53 +217,61 @@ export default function BonTransfertTemplate({
         </LedgerTable>
 
         {transfert.notes || transfert.motif_ecart_global ? (
-          <InfoCard title="Remarques & Observations Générales">
-            <div className="text-[11px] leading-relaxed text-[var(--print-text)]">
-              {transfert.notes && <div><strong>Motif :</strong> {transfert.notes}</div>}
-              {transfert.motif_ecart_global && (
-                <div className="mt-1 text-red-700">
-                  <strong>Constat contradictoire à l'arrivée :</strong> {transfert.motif_ecart_global}
+          <InfoCard title="Observations générales">
+            <div className="space-y-1 text-[11px] leading-relaxed text-slate-700">
+              {transfert.notes ? (
+                <div>
+                  <span className="font-medium text-slate-900">Motif : </span>
+                  {transfert.notes}
                 </div>
-              )}
+              ) : null}
+              {transfert.motif_ecart_global ? (
+                <div className="text-red-700">
+                  <span className="font-medium">Constat à l&apos;arrivée : </span>
+                  {transfert.motif_ecart_global}
+                </div>
+              ) : null}
             </div>
           </InfoCard>
         ) : null}
       </div>
 
-      {/* Tripartite Signatures: Expéditeur, Transporteur, Réceptionnaire */}
-      <div className="mt-auto flex flex-col gap-4 pt-6">
-        <div className="grid grid-cols-3 gap-3">
-          {/* Expéditeur */}
-          <div className="rounded-xl border border-[var(--print-border-medium)] p-3 text-center min-h-[90px] flex flex-col justify-between">
-            <div className="text-[9.5px] font-black uppercase text-[var(--print-text-muted)]">
-              Visa Expéditeur (Départ)
+      <div className="mt-auto flex flex-col gap-5 pt-6">
+        <div className="grid grid-cols-3 gap-6 text-[11px]">
+          <div className="flex min-h-[24mm] flex-col justify-between border-t border-slate-500 pt-2">
+            <div>
+              <div className="font-medium text-slate-900">Visa expéditeur</div>
+              <div className="mt-0.5 text-[10px] text-slate-500">
+                {transfert.expedie_par_nom || sourceBranch?.name || "Magasin source"}
+              </div>
             </div>
-            <div className="text-[10px] text-[var(--print-text-muted)]">
-              {transfert.expedie_par_nom || sourceBranch?.name || "Magasin source"}
+            <div className="border-b border-dotted border-slate-500 pt-4 text-[9.5px] text-slate-400">
+              Départ
             </div>
-            <div className="border-b border-dashed border-[var(--print-border-light)] mt-4" />
           </div>
 
-          {/* Transporteur */}
-          <div className="rounded-xl border border-[var(--print-border-medium)] p-3 text-center min-h-[90px] flex flex-col justify-between">
-            <div className="text-[9.5px] font-black uppercase text-[var(--print-text-muted)]">
-              Visa Chauffeur / Transporteur
+          <div className="flex min-h-[24mm] flex-col justify-between border-t border-slate-500 pt-2">
+            <div>
+              <div className="font-medium text-slate-900">Visa transporteur</div>
+              <div className="mt-0.5 text-[10px] text-slate-500">
+                {transfert.chauffeur_nom || "Prise en charge"}
+              </div>
             </div>
-            <div className="text-[10px] text-[var(--print-text-muted)]">
-              {transfert.chauffeur_nom ? `Prise en charge : ${transfert.chauffeur_nom}` : "Prise en charge matérielle"}
+            <div className="border-b border-dotted border-slate-500 pt-4 text-[9.5px] text-slate-400">
+              Signature chauffeur
             </div>
-            <div className="border-b border-dashed border-[var(--print-border-light)] mt-4" />
           </div>
 
-          {/* Réceptionnaire */}
-          <div className="rounded-xl border border-[var(--print-border-medium)] p-3 text-center min-h-[90px] flex flex-col justify-between">
-            <div className="text-[9.5px] font-black uppercase text-[var(--print-text-muted)]">
-              Visa Réceptionnaire (Arrivée)
+          <div className="flex min-h-[24mm] flex-col justify-between border-t border-slate-500 pt-2">
+            <div>
+              <div className="font-medium text-slate-900">Visa réceptionnaire</div>
+              <div className="mt-0.5 text-[10px] text-slate-500">
+                {transfert.recu_par_nom || destinationBranch?.name || "Magasin destinataire"}
+              </div>
             </div>
-            <div className="text-[10px] text-[var(--print-text-muted)]">
-              {transfert.recu_par_nom || destinationBranch?.name || "Magasin destinataire"}
+            <div className="border-b border-dotted border-slate-500 pt-4 text-[9.5px] text-slate-400">
+              Arrivée
             </div>
-            <div className="border-b border-dashed border-[var(--print-border-light)] mt-4" />
           </div>
         </div>
 

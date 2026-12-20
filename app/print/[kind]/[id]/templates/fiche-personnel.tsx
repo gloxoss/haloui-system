@@ -1,7 +1,6 @@
 import Image from "next/image";
 
 import {
-  ARABIC_ADDRESS,
   PrintLogo,
   PrintPage,
   type PrintEmployeeContext,
@@ -9,6 +8,15 @@ import {
   formatPrintAmount,
   formatPrintDate,
 } from "@/app/print/[kind]/[id]/templates/shared";
+
+function extractCity(address?: string | null): string {
+  if (!address) return "";
+  const parts = address
+    .split(",")
+    .map((p) => p.trim())
+    .filter(Boolean);
+  return parts.length > 0 ? parts[parts.length - 1] : "";
+}
 
 export default function FichePersonnelTemplate({
   company,
@@ -20,134 +28,157 @@ export default function FichePersonnelTemplate({
     year: "numeric",
   }).format(new Date());
 
+  const city = extractCity(company.address);
+  const matricule = String(employee.numero).startsWith("EMP-")
+    ? String(employee.numero)
+    : `EMP-${String(employee.numero).padStart(3, "0")}`;
+
   return (
-    <PrintPage className="flex flex-col justify-between h-full min-h-[inherit]">
-      {/* Upper Content Area */}
-      <div className="flex flex-col gap-3.5">
-        {/* Header: Company on Left, Matricule & Date on Right */}
-        <header className="flex items-start justify-between gap-6 border-b-2 border-[var(--print-border-strong)] pb-3">
-          {/* Company Branding & Contact */}
-          <div className="flex items-start gap-4">
-            <PrintLogo company={company} size="large" className="shrink-0 pt-0.5" />
-            <div className="text-[11px] text-[var(--print-text-muted)] space-y-0.5 pt-0.5">
-              <div className="flex items-baseline gap-2">
-                <span className="text-[14px] font-black uppercase tracking-tight text-[var(--print-text)]">
+    <PrintPage className="flex h-full min-h-[inherit] flex-col justify-between text-[#0f172a]">
+      <div className="space-y-6">
+        {/* Archival Bilingual Masthead */}
+        <header className="flex items-start justify-between gap-6 border-b-[1.5px] border-slate-900 pb-4">
+          <div className="flex items-start gap-3.5">
+            <PrintLogo company={company} size="large" className="shrink-0" />
+            <div className="space-y-0.5 text-[11px] leading-snug text-slate-600">
+              <div className="flex flex-wrap items-baseline gap-2">
+                <span className="text-[13px] font-semibold tracking-tight text-slate-900">
                   {company.name}
                 </span>
                 {company.arabic_name ? (
-                  <span className="font-[var(--font-arabic)] text-[12px] font-bold text-[var(--print-accent-dark)]">
+                  <span
+                    dir="rtl"
+                    className="font-[var(--font-arabic)] text-[12px] font-medium text-slate-700"
+                  >
                     {company.arabic_name}
                   </span>
                 ) : null}
               </div>
               {company.address ? <div>{company.address}</div> : null}
-              {company.phone || company.gsm ? (
-                <div>
-                  Tél : <strong className="text-[var(--print-text)]">{company.phone || company.gsm}</strong>
-                </div>
-              ) : null}
-              {company.ice ? (
-                <div className="font-mono text-[10px]">
-                  ICE : <strong className="font-sans text-[var(--print-text)]">{company.ice}</strong>
-                </div>
-              ) : null}
+              <div className="flex flex-wrap gap-x-3 tabular-nums">
+                {company.phone || company.gsm ? (
+                  <span>Tél. {company.phone || company.gsm}</span>
+                ) : null}
+                {company.ice ? <span>ICE {company.ice}</span> : null}
+              </div>
             </div>
           </div>
 
-          {/* Document Type & Number Badge */}
-          <div className="text-right space-y-1">
-            <div className="text-[9.5px] font-black uppercase tracking-[0.16em] text-[var(--print-text-muted)]">
+          <div className="shrink-0 text-right tabular-nums">
+            <div className="text-[10.5px] font-medium text-slate-500">
               Dossier du personnel
             </div>
-            <div className="rounded-xl border-2 border-[var(--print-border-strong)] bg-white px-3.5 py-1.5 inline-block text-right">
-              <div className="text-[8px] font-black uppercase tracking-[0.15em] text-[var(--print-text-muted)]">
-                Matricule Salarié
-              </div>
-              <div className="flex items-baseline justify-end gap-1.5 text-[var(--print-text)]">
-                <span className="text-[13px] font-bold text-[var(--print-text-muted)]">N°</span>
-                <span className="text-[22px] font-black tracking-tight leading-none text-[var(--print-accent-dark)]">
-                  {String(employee.numero).padStart(3, "0")}
-                </span>
-              </div>
+            <div className="mt-0.5 text-[18px] font-semibold tracking-tight text-slate-900 leading-tight">
+              {matricule}
             </div>
-            <div className="text-[10.5px] text-[var(--print-text-muted)] font-medium">
-              Édité le : <strong className="text-[var(--print-text)]">{currentDate}</strong>
+            <div className="mt-0.5 text-[10.5px] text-slate-500">
+              Édité le {currentDate}
             </div>
           </div>
         </header>
 
-        {/* Title Banner */}
-        <div className="rounded-lg bg-[var(--print-accent-dark)] text-white px-4 py-2 flex items-center justify-between">
-          <h1 className="text-[14px] font-black uppercase tracking-[0.08em]">
-            Fiche Individuelle du Personnel
+        {/* Quiet Document Title Row */}
+        <div className="flex items-baseline justify-between gap-4 border-b border-slate-400/80 pb-2.5">
+          <h1 className="text-[17px] font-semibold tracking-tight text-slate-900">
+            Fiche individuelle du personnel
           </h1>
-          <span className="font-[var(--font-arabic)] text-[13px] font-bold opacity-90">
+          <span
+            dir="rtl"
+            className="font-[var(--font-arabic)] text-[14px] font-medium text-slate-600"
+          >
             بطاقة معلومات المستخدم
           </span>
         </div>
 
-        {/* Main Grid: Info Cards (Left) & Photo/Ref (Right) */}
-        <div className="grid grid-cols-[1fr_64mm] gap-4 items-start">
-          {/* Left Column: Civil, Job, Coordinates */}
-          <div className="grid gap-3">
-            {/* Section 1: Identité */}
-            <SectionCard title="1. État Civil & Identité">
-              <div className="grid gap-2.5">
-                <FieldPair
-                  left={{ label: "Nom de famille", value: employee.nom }}
+        {/* Main Content: Paper Ledger Left, Portrait Right */}
+        <div className="grid grid-cols-[1fr_54mm] items-start gap-7">
+          <div className="space-y-6">
+            {/* Section 1: État civil */}
+            <section>
+              <SectionTitle>État civil et identité</SectionTitle>
+              <div className="divide-y divide-slate-400/80">
+                <LedgerPair
+                  left={{ label: "Nom", value: employee.nom }}
                   right={{ label: "Prénom", value: employee.prenom }}
                 />
-                <FieldPair
+                <LedgerPair
                   left={{
-                    label: "Date & Lieu de naissance",
-                    value: [formatPrintDate(employee.date_naissance), employee.lieu_naissance].filter(Boolean).join(" à "),
+                    label: "Date et lieu de naissance",
+                    value: [formatPrintDate(employee.date_naissance), employee.lieu_naissance]
+                      .filter(Boolean)
+                      .join(", "),
                   }}
-                  right={{ label: "Situation familiale", value: employee.etat_civil || "Non renseignée" }}
+                  right={{
+                    label: "Situation familiale",
+                    value: employee.etat_civil || "—",
+                  }}
                 />
-                <FieldPair
-                  left={{ label: "N° d'immatriculation CNSS", value: employee.cnss || "En cours d'immatriculation" }}
+                <LedgerPair
+                  left={{
+                    label: "N° CNSS",
+                    value: employee.cnss || "—",
+                    numeric: true,
+                  }}
                   right={{ label: "Nationalité", value: "Marocaine" }}
                 />
               </div>
-            </SectionCard>
+            </section>
 
-            {/* Section 2: Parcours & Situation Professionnelle */}
-            <SectionCard title="2. Situation Professionnelle">
-              <div className="grid gap-2.5">
-                <FieldPair
-                  left={{ label: "Date d'embauche (Entrée)", value: formatPrintDate(employee.date_entree) }}
+            {/* Section 2: Situation professionnelle */}
+            <section>
+              <SectionTitle>Situation professionnelle</SectionTitle>
+              <div className="divide-y divide-slate-400/80">
+                <LedgerPair
+                  left={{
+                    label: "Date d'embauche",
+                    value: formatPrintDate(employee.date_entree),
+                    numeric: true,
+                  }}
                   right={{
                     label: "Date de sortie",
-                    value: employee.date_sortie ? formatPrintDate(employee.date_sortie) : "En activité (Actif)",
+                    value: employee.date_sortie
+                      ? formatPrintDate(employee.date_sortie)
+                      : "En activité",
+                    numeric: Boolean(employee.date_sortie),
                   }}
                 />
-                <FieldPair
+                <LedgerPair
                   left={{
                     label: "Salaire de base déclaré",
-                    value: employee.salaire > 0 ? `${formatPrintAmount(employee.salaire)} MAD` : "Selon contrat",
+                    value:
+                      employee.salaire > 0
+                        ? `${formatPrintAmount(employee.salaire)} MAD`
+                        : "—",
+                    numeric: true,
                   }}
-                  right={{ label: "Statut administratif", value: "Salarié sous contrat" }}
+                  right={{ label: "Statut", value: "Salarié sous contrat" }}
                 />
               </div>
-            </SectionCard>
+            </section>
 
-            {/* Section 3: Coordonnées & Résidence */}
-            <SectionCard title="3. Coordonnées & Résidence">
-              <div className="grid gap-2.5">
-                <FieldLine label="Téléphone mobile" value={employee.telephone} />
-                <FieldBlock label="Adresse de résidence" value={employee.adresse} tall />
+            {/* Section 3: Coordonnées */}
+            <section>
+              <SectionTitle>Coordonnées</SectionTitle>
+              <div className="divide-y divide-slate-400/80">
+                <LedgerRow
+                  label="Téléphone"
+                  value={employee.telephone}
+                  numeric
+                />
+                <LedgerRow
+                  label="Adresse de résidence"
+                  value={employee.adresse || "—"}
+                  tall
+                />
               </div>
-            </SectionCard>
+            </section>
           </div>
 
-          {/* Right Column: Photo & Administrative Meta */}
-          <aside className="grid gap-3">
-            {/* Photo Card */}
-            <div className="rounded-xl border border-[var(--print-border-medium)] bg-white p-3.5">
-              <div className="mb-2 text-[9px] font-black uppercase tracking-[0.16em] text-[var(--print-text-muted)] border-b border-[var(--print-border-light)] pb-1">
-                Photographie d'identité
-              </div>
-              <div className="flex h-[68mm] w-full items-center justify-center overflow-hidden rounded-lg border-2 border-dashed border-[var(--print-border-light)] bg-[var(--surface-soft,rgba(0,0,0,0.02))]">
+          {/* Right Column: Portrait & Meta */}
+          <aside className="space-y-5">
+            <div>
+              <SectionTitle>Photo d&apos;identité</SectionTitle>
+              <div className="mt-2 flex h-[56mm] w-full items-center justify-center overflow-hidden border border-slate-500 bg-slate-50/60">
                 {employee.photo_path ? (
                   <Image
                     src={employee.photo_path}
@@ -157,102 +188,115 @@ export default function FichePersonnelTemplate({
                     className="h-full w-full object-cover"
                   />
                 ) : (
-                  <div className="grid place-items-center px-3 text-center">
-                    <div className="w-12 h-12 rounded-full border-2 border-[var(--print-border-light)] flex items-center justify-center text-[var(--print-text-muted)] mb-1.5">
-                      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                  <div className="px-4 text-center text-[10.5px] leading-snug text-slate-400">
+                    <div className="mx-auto mb-2 flex h-9 w-9 items-center justify-center rounded-full border border-slate-500 text-slate-400">
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.5"
+                      >
                         <circle cx="12" cy="8" r="4" />
                         <path d="M6 20v-2a6 6 0 0 1 12 0v2" />
                       </svg>
                     </div>
-                    <span className="text-[9px] font-bold uppercase tracking-[0.14em] text-[var(--print-text-muted)]">
-                      Cadre réservé
-                    </span>
-                    <span className="mt-0.5 text-[10px] text-[var(--print-text-muted)]">
-                      Photo d'identité à coller
-                    </span>
+                    Format 35 × 45 mm
                   </div>
                 )}
               </div>
             </div>
 
-            {/* Verification / Archiving Card */}
-            <div className="rounded-xl border border-[var(--print-border-medium)] bg-white p-3.5 space-y-2 text-[11px] leading-snug text-[var(--print-text)]">
-              <div className="text-[9px] font-black uppercase tracking-[0.16em] text-[var(--print-text-muted)] border-b border-[var(--print-border-light)] pb-1">
-                Archivage &amp; Contrôle
-              </div>
-              <div className="text-[11px] text-[var(--print-text-muted)]">
-                Document interne établi pour le suivi administratif et la gestion du personnel.
-              </div>
-              <div className="pt-1 border-t border-[var(--print-border-light)] flex justify-between text-[11px]">
-                <span className="text-[var(--print-text-muted)]">Ville :</span>
-                <span className="font-bold text-[var(--print-text)]">Tanger</span>
-              </div>
-              <div className="flex justify-between text-[11px]">
-                <span className="text-[var(--print-text-muted)]">Service :</span>
-                <span className="font-bold text-[var(--print-text)]">Ressources Humaines</span>
-              </div>
+            <div>
+              <SectionTitle>Classement</SectionTitle>
+              <dl className="mt-1 divide-y divide-slate-400/80 text-[11px]">
+                {city ? (
+                  <div className="flex justify-between py-1.5">
+                    <dt className="text-slate-500">Ville</dt>
+                    <dd className="font-medium text-slate-900">{city}</dd>
+                  </div>
+                ) : null}
+                <div className="flex justify-between py-1.5">
+                  <dt className="text-slate-500">Service</dt>
+                  <dd className="font-medium text-slate-900">Ressources humaines</dd>
+                </div>
+                <div className="flex justify-between py-1.5">
+                  <dt className="text-slate-500">Date</dt>
+                  <dd className="font-medium text-slate-900 tabular-nums">
+                    {currentDate}
+                  </dd>
+                </div>
+              </dl>
             </div>
           </aside>
         </div>
 
-        {/* Official Signatures & Validations (Fills the document naturally) */}
-        <div className="grid grid-cols-2 gap-4 mt-2">
-          {/* Employee Signature */}
-          <div className="rounded-xl border border-[var(--print-border-medium)] bg-white p-3 flex flex-col justify-between min-h-[32mm]">
+        {/* Signatures: Clean Hairline Paper Blocks */}
+        <div className="grid grid-cols-2 gap-8 pt-6">
+          <div className="flex min-h-[28mm] flex-col justify-between border-t border-slate-500 pt-2">
             <div>
-              <div className="text-[9px] font-black uppercase tracking-[0.14em] text-[var(--print-text-muted)] border-b border-[var(--print-border-light)] pb-1">
-                Émargement du Salarié
+              <div className="text-[11px] font-medium text-slate-900">
+                Signature du salarié
               </div>
-              <div className="text-[10px] text-[var(--print-text-muted)] italic mt-1">
-                « Je soussigné(e), certifie l'exactitude des renseignements ci-dessus. »
+              <div className="mt-0.5 text-[10px] text-slate-500">
+                Je certifie exacts les renseignements ci-dessus.
               </div>
             </div>
-            <div className="text-[10.5px] text-[var(--print-text-muted)] pt-6">
-              Date &amp; Signature :
+            <div className="border-b border-dotted border-slate-500 pt-6 text-[10px] text-slate-400">
+              {city ? `${city}, le ` : "Le "}
             </div>
           </div>
 
-          {/* Management Stamp & Signature */}
-          <div className="rounded-xl border border-[var(--print-border-medium)] bg-white p-3 flex flex-col justify-between min-h-[32mm]">
+          <div className="flex min-h-[28mm] flex-col justify-between border-t border-slate-500 pt-2">
             <div>
-              <div className="text-[9px] font-black uppercase tracking-[0.14em] text-[var(--print-text-muted)] border-b border-[var(--print-border-light)] pb-1">
-                Visa &amp; Cachet de la Direction
+              <div className="text-[11px] font-medium text-slate-900">
+                Direction et cachet
               </div>
-              <div className="text-[10px] text-[var(--print-text-muted)] italic mt-1">
-                Pour la Direction / Service Ressources Humaines
+              <div className="mt-0.5 text-[10px] text-slate-500">
+                Pour {company.name}
               </div>
             </div>
-            <div className="text-[10.5px] text-[var(--print-text-muted)] pt-6 flex justify-between items-end">
-              <span>Cachet &amp; Signature autorisée :</span>
-              <span className="font-mono text-[9px] opacity-40">[ HALOUI RH ]</span>
+            <div className="border-b border-dotted border-slate-500 pt-6 text-[10px] text-slate-400">
+              Visa autorisé
             </div>
           </div>
         </div>
       </div>
 
-      {/* Official Legal Footer */}
-      <footer className="mt-4 border-t-2 border-[var(--print-border-strong)] pt-2.5">
-        <div className="grid grid-cols-[1.25fr_0.75fr] gap-4 items-center">
-          <div className="text-[9.5px] leading-relaxed text-[var(--print-text)]">
-            <div className="font-black text-[var(--print-text)] uppercase tracking-wide">
-              {company.name}
-            </div>
-            <div className="text-[var(--print-text-muted)]">{company.address}</div>
-            <div className="text-[var(--print-text-muted)] mt-0.5">
-              Tél : <strong className="text-[var(--print-text)]">{company.phone || "-"}</strong> | GSM :{" "}
-              <strong className="text-[var(--print-text)]">{company.gsm || "-"}</strong>
-              {company.ice ? (
-                <> | ICE : <strong className="font-mono text-[var(--print-text)]">{company.ice}</strong></>
-              ) : null}
+      {/* Archival Legal Footer */}
+      <footer className="mt-6 border-t border-slate-500 pt-2.5">
+        <div className="flex items-start justify-between gap-6 text-[9.5px] leading-relaxed text-slate-500">
+          <div>
+            <span className="font-medium text-slate-800">{company.name}</span>
+            {company.address ? <span> · {company.address}</span> : null}
+            <div className="tabular-nums">
+              {[
+                company.phone ? `Tél. ${company.phone}` : "",
+                company.gsm ? `GSM ${company.gsm}` : "",
+                company.ice ? `ICE ${company.ice}` : "",
+              ]
+                .filter(Boolean)
+                .join(" · ")}
             </div>
           </div>
-          <div className="text-right font-[var(--font-arabic)] text-[10px] leading-relaxed text-[var(--print-text)]">
-            <div className="font-bold text-[var(--print-accent-dark)]">
-              {company.arabic_name || ARABIC_ADDRESS}
-            </div>
-            <div className="text-[var(--print-text-muted)]">{ARABIC_ADDRESS}</div>
-            <div className="text-[8.5px] text-[var(--print-text-muted)] mt-0.5 font-sans">
-              RC: {company.rc || "-"} | IF: {company.if_number || "-"} | TP: {company.tp || "-"}
+          <div className="shrink-0 text-right tabular-nums">
+            {company.arabic_name ? (
+              <div
+                dir="rtl"
+                className="font-[var(--font-arabic)] font-medium text-slate-700"
+              >
+                {company.arabic_name}
+              </div>
+            ) : null}
+            <div>
+              {[
+                company.rc ? `RC ${company.rc}` : "",
+                company.if_number ? `IF ${company.if_number}` : "",
+                company.tp ? `TP ${company.tp}` : "",
+              ]
+                .filter(Boolean)
+                .join(" · ")}
             </div>
           </div>
         </div>
@@ -261,65 +305,64 @@ export default function FichePersonnelTemplate({
   );
 }
 
-function SectionCard({
-  title,
-  children,
-}: {
-  title: string;
-  children: React.ReactNode;
-}) {
+function SectionTitle({ children }: { children: React.ReactNode }) {
   return (
-    <section className="rounded-xl border border-[var(--print-border-medium)] bg-white px-3.5 py-2.5 shadow-none">
-      <div className="mb-2 text-[9px] font-black uppercase tracking-[0.15em] text-[var(--print-text-muted)] border-b border-[var(--print-border-light)] pb-1">
-        {title}
-      </div>
+    <h2 className="border-b border-slate-900 pb-1 text-[11px] font-semibold text-slate-900">
       {children}
-    </section>
+    </h2>
   );
 }
 
-function FieldPair({
+function LedgerPair({
   left,
   right,
 }: {
-  left: { label: string; value: string | null | undefined };
-  right: { label: string; value: string | null | undefined };
+  left: { label: string; value: string | null | undefined; numeric?: boolean };
+  right: { label: string; value: string | null | undefined; numeric?: boolean };
 }) {
   return (
-    <div className="grid grid-cols-2 gap-3">
-      <FieldBlock label={left.label} value={left.value} />
-      <FieldBlock label={right.label} value={right.value} />
+    <div className="grid grid-cols-2 gap-6 py-2">
+      <div className="space-y-0.5">
+        <div className="text-[10px] text-slate-500">{left.label}</div>
+        <div
+          className={`text-[12px] font-medium text-slate-900 ${
+            left.numeric ? "tabular-nums" : ""
+          }`}
+        >
+          {dottedValue(left.value)}
+        </div>
+      </div>
+      <div className="space-y-0.5">
+        <div className="text-[10px] text-slate-500">{right.label}</div>
+        <div
+          className={`text-[12px] font-medium text-slate-900 ${
+            right.numeric ? "tabular-nums" : ""
+          }`}
+        >
+          {dottedValue(right.value)}
+        </div>
+      </div>
     </div>
   );
 }
 
-function FieldLine({
+function LedgerRow({
   label,
   value,
-}: {
-  label: string;
-  value: string | null | undefined;
-}) {
-  return <FieldBlock label={label} value={value} />;
-}
-
-function FieldBlock({
-  label,
-  value,
+  numeric = false,
   tall = false,
 }: {
   label: string;
   value: string | null | undefined;
+  numeric?: boolean;
   tall?: boolean;
 }) {
   return (
-    <div className="grid gap-0.5">
-      <div className="text-[9px] font-bold uppercase tracking-[0.1em] text-[var(--print-text-muted)]">
-        {label}
-      </div>
+    <div className={`space-y-0.5 py-2 ${tall ? "min-h-[16mm]" : ""}`}>
+      <div className="text-[10px] text-slate-500">{label}</div>
       <div
-        className={`border-b border-dotted border-[var(--print-border-medium)] text-[12.5px] font-bold leading-snug text-[var(--print-text)] ${
-          tall ? "min-h-[14mm] pb-1" : "min-h-[6.5mm]"
+        className={`text-[12px] font-medium text-slate-900 ${
+          numeric ? "tabular-nums" : ""
         }`}
       >
         {dottedValue(value)}

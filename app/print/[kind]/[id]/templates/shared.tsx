@@ -121,28 +121,54 @@ export function PrintDocumentHeader({
   company,
   title,
   eyebrow = "Document commercial",
+  reference,
+  date,
 }: {
   company: CompanyRecord;
   title: string;
   eyebrow?: string;
+  reference?: string;
+  date?: string;
 }) {
   return (
-    <div className="border-b-2 border-[var(--print-border-strong)] pb-3">
-      <div className="flex items-end justify-between gap-6">
-        <div className="space-y-1">
-          <div className="text-[9.5px] font-bold uppercase tracking-[0.2em] text-[var(--print-text-muted)]">
-            {eyebrow}
+    <header className="flex items-start justify-between gap-6 border-b-[1.5px] border-slate-900 pb-4 text-[#0f172a]">
+      <div className="flex items-start gap-3.5">
+        <PrintLogo company={company} size="large" className="shrink-0" />
+        <div className="space-y-0.5 text-[11px] leading-snug text-slate-600">
+          <div className="flex flex-wrap items-baseline gap-2">
+            <span className="text-[13px] font-semibold tracking-tight text-slate-900">
+              {company.name}
+            </span>
+            {company.arabic_name ? (
+              <span
+                dir="rtl"
+                className="font-[var(--font-arabic)] text-[12px] font-medium text-slate-700"
+              >
+                {company.arabic_name}
+              </span>
+            ) : null}
           </div>
-          <h1 className="font-[var(--font-print-serif)] text-[26px] font-black uppercase tracking-[0.04em] text-[var(--print-text)]">
-            {title}
-          </h1>
-          <div className="text-[12px] font-bold text-[var(--print-text-muted)]">
-            {company.name} · Tanger
+          {company.address ? <div>{company.address}</div> : null}
+          <div className="flex flex-wrap gap-x-3 tabular-nums">
+            {company.phone || company.gsm ? (
+              <span>Tél. {company.phone || company.gsm}</span>
+            ) : null}
+            {company.ice ? <span>ICE {company.ice}</span> : null}
           </div>
         </div>
-        <PrintLogo company={company} size="large" className="shrink-0" />
       </div>
-    </div>
+
+      <div className="shrink-0 text-right tabular-nums">
+        <div className="text-[10.5px] font-medium text-slate-500">{eyebrow}</div>
+        <h1 className="mt-0.5 text-[18px] font-semibold leading-tight tracking-tight text-slate-900">
+          {title}
+        </h1>
+        {reference ? (
+          <div className="mt-0.5 text-[11px] font-medium text-slate-900">{reference}</div>
+        ) : null}
+        {date ? <div className="mt-0.5 text-[10.5px] text-slate-500">{date}</div> : null}
+      </div>
+    </header>
   );
 }
 
@@ -156,13 +182,11 @@ export function InfoCard({
   className?: string;
 }) {
   return (
-    <section
-      className={`rounded-xl border border-[var(--print-border-medium)] bg-white px-3.5 py-3 shadow-none ${className}`}
-    >
+    <section className={`bg-white ${className}`}>
       {title ? (
-        <div className="mb-2 text-[9.5px] font-black uppercase tracking-[0.15em] text-[var(--print-text-muted)] border-b border-[var(--print-border-light)] pb-1">
+        <h2 className="mb-2 border-b border-slate-900 pb-1 text-[11px] font-semibold text-slate-900">
           {title}
-        </div>
+        </h2>
       ) : null}
       {children}
     </section>
@@ -177,7 +201,13 @@ export function InfoGrid({
   columns?: 1 | 2;
 }) {
   return (
-    <div className={columns === 2 ? "grid grid-cols-2 gap-x-4 gap-y-2" : "grid gap-y-2"}>
+    <div
+      className={
+        columns === 2
+          ? "grid grid-cols-2 gap-x-6 gap-y-2"
+          : "divide-y divide-slate-400/80"
+      }
+    >
       {children}
     </div>
   );
@@ -192,14 +222,12 @@ export function InfoField({
   value: React.ReactNode;
   align?: "left" | "right";
 }) {
-  const displayValue = value === null || value === undefined || value === "" ? "-" : value;
+  const displayValue = value === null || value === undefined || value === "" ? "—" : value;
 
   return (
-    <div className={align === "right" ? "text-right" : ""}>
-      <div className="text-[8.5px] font-bold uppercase tracking-[0.1em] text-[var(--print-text-muted)]">
-        {label}
-      </div>
-      <div className="mt-0.5 text-[12px] font-bold leading-snug text-[var(--print-text)]">
+    <div className={`py-1.5 ${align === "right" ? "text-right" : ""}`}>
+      <div className="text-[10px] text-slate-500">{label}</div>
+      <div className="mt-0.5 text-[12px] font-medium leading-snug text-slate-900 tabular-nums">
         {displayValue}
       </div>
     </div>
@@ -215,11 +243,15 @@ export function PartyCard({
 }) {
   return (
     <InfoCard title={title}>
-      <div className="space-y-1 text-[11.5px] leading-snug text-[var(--print-text)]">
-        <div className="text-[13.5px] font-black text-[var(--print-text)]">{party?.name || "Client Comptoir"}</div>
-        <div className="text-[var(--print-text-muted)] font-medium">{party?.address || "Adresse non spécifiée"}</div>
-        <div className="text-[var(--print-text-muted)] font-medium">Tél : <strong className="text-[var(--print-text)]">{party?.phone || "-"}</strong></div>
-        <div className="text-[var(--print-text-muted)] font-mono text-[10.5px]">ICE : <strong className="text-[var(--print-text)] font-sans">{party?.ice || "-"}</strong></div>
+      <div className="space-y-0.5 text-[11.5px] leading-snug text-slate-700">
+        <div className="text-[13px] font-semibold text-slate-900">
+          {party?.name || "Client comptoir"}
+        </div>
+        {party?.address ? <div>{party.address}</div> : null}
+        <div className="flex flex-wrap gap-x-3 pt-0.5 text-[11px] text-slate-600 tabular-nums">
+          <span>Tél. {party?.phone || "—"}</span>
+          {party?.ice ? <span>ICE {party.ice}</span> : null}
+        </div>
       </div>
     </InfoCard>
   );
@@ -233,7 +265,7 @@ export function LedgerTable({
   className?: string;
 }) {
   return (
-    <div className={`overflow-hidden rounded-xl border border-[var(--print-border-strong)] bg-white ${className}`}>
+    <div className={`border-t-[1.5px] border-b-[1.5px] border-slate-900 bg-white ${className}`}>
       {children}
     </div>
   );
@@ -245,21 +277,27 @@ export function TotalsBox({
   rows: Array<{ label: string; value: React.ReactNode; strong?: boolean }>;
 }) {
   return (
-    <div className="totals-box overflow-hidden rounded-xl border border-[var(--print-border-strong)] bg-white">
-      <div className="border-b border-[var(--print-border-strong)] bg-white px-3 py-2 text-[9.5px] font-black uppercase tracking-[0.15em] text-[var(--print-text-muted)]">
-        Totaux du document
+    <div className="totals-box bg-white">
+      <div className="border-b border-slate-900 pb-1 text-[11px] font-semibold text-slate-900">
+        Totaux
       </div>
-      {rows.map((row, index) => (
-        <div
-          key={`${row.label}-${index}`}
-          className={`flex items-center justify-between gap-4 px-3.5 py-2 text-[11.5px] bg-white ${
-            index < rows.length - 1 ? "border-b border-[var(--print-border-light)]" : ""
-          } ${row.strong ? "text-[13.5px] font-black text-[var(--print-text)]" : "text-[var(--print-text)] font-semibold"}`}
-        >
-          <span className="font-semibold">{row.label}</span>
-          <span className="font-bold">{row.value}</span>
-        </div>
-      ))}
+      <div className="divide-y divide-slate-400/80">
+        {rows.map((row, index) => (
+          <div
+            key={`${row.label}-${index}`}
+            className={`flex items-baseline justify-between gap-4 py-1.5 tabular-nums ${
+              row.strong
+                ? "text-[13px] font-semibold text-slate-900"
+                : "text-[11.5px] font-medium text-slate-700"
+            }`}
+          >
+            <span>{row.label}</span>
+            <span className={row.strong ? "text-slate-900" : "text-slate-800"}>
+              {row.value}
+            </span>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
@@ -280,35 +318,40 @@ export function SignatureStrip({
   signedAt?: string;
 }) {
   return (
-    <div className="grid grid-cols-2 gap-6 text-[11px]">
+    <div className="grid grid-cols-2 gap-8 pt-2 text-[11px]">
       <div
-        className={`rounded-xl border border-[var(--print-border-medium)] p-2.5 ${
-          compact ? "min-h-[16mm]" : "min-h-[20mm]"
-        } flex flex-col justify-between`}
+        className={`flex flex-col justify-between border-t border-slate-500 pt-2 ${
+          compact ? "min-h-[18mm]" : "min-h-[24mm]"
+        }`}
       >
-        <div className="font-bold text-[var(--print-text)]">{left}</div>
-        <div className="border-b border-dashed border-[var(--print-border-light)]" />
+        <div className="font-medium text-slate-900">{left}</div>
+        <div className="border-b border-dotted border-slate-500 pt-4 text-[9.5px] text-slate-400">
+          Date et signature
+        </div>
       </div>
       <div
-        className={`rounded-xl border border-[var(--print-border-medium)] p-2.5 ${
-          compact ? "min-h-[16mm]" : "min-h-[20mm]"
-        } flex flex-col justify-between text-right relative overflow-hidden`}
+        className={`flex flex-col justify-between border-t border-slate-500 pt-2 ${
+          compact ? "min-h-[18mm]" : "min-h-[24mm]"
+        }`}
       >
-        <div className="font-bold text-[var(--print-text)]">{right}</div>
+        <div className="font-medium text-slate-900">{right}</div>
         {signatureData ? (
-          <div className="flex flex-col items-end my-1">
+          <div className="my-1 flex flex-col items-start">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={signatureData}
               alt="Signature"
-              className="max-h-[14mm] object-contain border border-dashed border-emerald-500/40 rounded p-1 bg-emerald-50/20"
+              className="max-h-[14mm] object-contain"
             />
-            <div className="text-[9px] text-emerald-700 font-semibold mt-0.5">
-              ✓ Signé numériquement par {signedByName || "le client"} {signedAt ? `le ${signedAt}` : ""}
+            <div className="mt-0.5 text-[9.5px] text-slate-600 tabular-nums">
+              Signé numériquement par {signedByName || "le client"}
+              {signedAt ? ` le ${signedAt}` : ""}
             </div>
           </div>
         ) : (
-          <div className="border-b border-dashed border-[var(--print-border-light)]" />
+          <div className="border-b border-dotted border-slate-500 pt-4 text-[9.5px] text-slate-400">
+            Cachet et visa
+          </div>
         )}
       </div>
     </div>
@@ -323,21 +366,46 @@ export function AddressBar({
   compact?: boolean;
 }) {
   return (
-    <div
-      className={`rounded-xl border border-[var(--print-border-medium)] bg-white px-3.5 ${
-        compact ? "py-1.5 text-[9.5px]" : "py-2 text-[10px]"
-      } text-center leading-relaxed text-[var(--print-text)]`}
+    <footer
+      className={`border-t border-slate-500 ${
+        compact ? "pt-2 text-[9px]" : "pt-2.5 text-[9.5px]"
+      } leading-relaxed text-slate-500`}
     >
-      <div className="font-extrabold text-[11px] uppercase tracking-wider text-[var(--print-accent-dark)]">
-        {company.name}
+      <div className="flex items-start justify-between gap-6">
+        <div>
+          <span className="font-medium text-slate-800">{company.name}</span>
+          {company.address ? <span> · {company.address}</span> : null}
+          <div className="tabular-nums">
+            {[
+              company.phone ? `Tél. ${company.phone}` : "",
+              company.gsm ? `GSM ${company.gsm}` : "",
+              company.ice ? `ICE ${company.ice}` : "",
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </div>
+        </div>
+        <div className="shrink-0 text-right tabular-nums">
+          {company.arabic_name ? (
+            <div
+              dir="rtl"
+              className="font-[var(--font-arabic)] font-medium text-slate-700"
+            >
+              {company.arabic_name}
+            </div>
+          ) : null}
+          <div>
+            {[
+              company.rc ? `RC ${company.rc}` : "",
+              company.if_number ? `IF ${company.if_number}` : "",
+              company.tp ? `TP ${company.tp}` : "",
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </div>
+        </div>
       </div>
-      <div className="text-[var(--print-text-muted)]">
-        Siège social : {company.address} · Tél : {company.phone || "-"} · GSM : {company.gsm || "-"}
-      </div>
-      <div className="text-[var(--print-text-muted)] font-mono text-[8.5px]">
-        RC : {company.rc || "-"} · IF : {company.if_number || "-"} · TP : {company.tp || "-"} · ICE : {company.ice || "-"}
-      </div>
-    </div>
+    </footer>
   );
 }
 

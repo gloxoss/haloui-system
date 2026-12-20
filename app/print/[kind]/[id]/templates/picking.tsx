@@ -1,10 +1,12 @@
 import {
+  AddressBar,
   InfoCard,
   InfoField,
   InfoGrid,
   LedgerTable,
   PrintDocumentHeader,
   PrintPage,
+  SignatureStrip,
   formatPrintDate,
 } from "@/app/print/[kind]/[id]/templates/shared";
 import { type CompanyRecord, type PickingListRecord } from "@/lib/types";
@@ -21,127 +23,111 @@ export default function PickingTemplate({
   const items = pickingList.items || [];
 
   return (
-    <PrintPage className="flex flex-col justify-between h-full min-h-[inherit]">
-      {/* Upper Content */}
-      <div className="flex flex-col gap-4">
+    <PrintPage className="flex h-full min-h-[inherit] flex-col justify-between text-[#0f172a]">
+      <div className="flex flex-col gap-5">
         <PrintDocumentHeader
           company={company}
-          title="Feuille de Préparation de Commande (Picking List)"
-          eyebrow={`Logistique & Entrepôt WMS • Itinéraire S-Shape • ${pickingList.document_numero}`}
+          title="Feuille de préparation"
+          eyebrow="Entrepôt WMS · Itinéraire S-Shape"
+          reference={pickingList.document_numero}
+          date={formatPrintDate(pickingList.date_document)}
         />
 
-        {/* Metadata Cards */}
-        <div className="grid grid-cols-3 gap-4">
-          <InfoCard title="Document & Destination">
+        <div className="grid grid-cols-3 gap-6">
+          <InfoCard title="Document et destination">
             <InfoGrid columns={1}>
-              <InfoField label="N° Document" value={pickingList.document_numero} />
+              <InfoField label="N° document" value={pickingList.document_numero} />
               <InfoField
                 label="Client / Destinataire"
-                value={pickingList.client_ou_destinataire || "Magasin Central"}
-              />
-              <InfoField
-                label="Date de la commande"
-                value={formatPrintDate(pickingList.date_document)}
+                value={pickingList.client_ou_destinataire || "Magasin central"}
               />
             </InfoGrid>
           </InfoCard>
 
-          <InfoCard title="Origine & Volume">
+          <InfoCard title="Origine et volume">
             <InfoGrid columns={1}>
               <InfoField
                 label="Dépôt d'enlèvement"
-                value={pickingList.depot_source_nom || "Entrepôt Principal"}
+                value={pickingList.depot_source_nom || "Entrepôt principal"}
               />
               <InfoField
-                label="Total articles"
-                value={`${pickingList.total_articles} unité(s)`}
-              />
-              <InfoField
-                label="Lignes de prélèvement"
-                value={`${pickingList.total_lignes} ligne(s)`}
+                label="Volume"
+                value={`${pickingList.total_articles} unité(s) · ${pickingList.total_lignes} ligne(s)`}
               />
             </InfoGrid>
           </InfoCard>
 
-          <InfoCard title="Directives de Prélèvement">
-            <div className="text-xs text-stone-600 leading-relaxed space-y-1">
-              <p>
-                <strong>Circuit S-Shape :</strong> Suivez l&apos;ordre séquentiel des emplacements pour minimiser les déplacements.
-              </p>
-              <p>
-                Vérifiez la conformité des références et cochez les articles au fur et à mesure du prélèvement.
-              </p>
-            </div>
+          <InfoCard title="Directives">
+            <p className="py-1.5 text-[11px] leading-relaxed text-slate-600">
+              Suivez l&apos;ordre séquentiel S-Shape des emplacements et cochez chaque article après contrôle.
+            </p>
           </InfoCard>
         </div>
 
-        {/* Picking Table */}
-        <div className="mt-2">
-          <LedgerTable>
-            <table className="w-full border-collapse">
-              <thead>
-                <tr className="border-b border-[var(--print-border-strong)] bg-[var(--print-surface-muted)] text-[10px] font-black uppercase text-[var(--print-text-muted)]">
-                  <th className="p-1.5 text-center w-[45px]">Ordre</th>
-                  <th className="p-1.5 text-left w-[130px]">Emplacement WMS</th>
-                  <th className="p-1.5 text-center w-[110px]">Zone / Allée</th>
-                  <th className="p-1.5 text-left">Désignation & Référence Article</th>
-                  <th className="p-1.5 text-right w-[100px]">Qté Demandée</th>
-                  <th className="p-1.5 text-center w-[70px]">Prélevé</th>
+        <LedgerTable>
+          <table className="w-full border-collapse text-[11px]">
+            <thead className="bg-white text-[10px] font-semibold text-slate-600">
+              <tr>
+                <th className="w-[46px] border-b border-slate-900 px-2 py-2 text-center">
+                  N°
+                </th>
+                <th className="w-[120px] border-b border-slate-900 px-2 py-2 text-left">
+                  Emplacement
+                </th>
+                <th className="w-[115px] border-b border-slate-900 px-2 py-2 text-left">
+                  Zone / Allée
+                </th>
+                <th className="border-b border-slate-900 px-2 py-2 text-left">
+                  Désignation et référence
+                </th>
+                <th className="w-[95px] border-b border-slate-900 px-2 py-2 text-right">
+                  Qté demandée
+                </th>
+                <th className="w-[62px] border-b border-slate-900 px-2 py-2 text-center">
+                  Prélevé
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-400/80 bg-white">
+              {items.map((item) => (
+                <tr key={item.ordre_picking}>
+                  <td className="px-2 py-2 text-center font-medium text-slate-600 tabular-nums">
+                    {item.ordre_picking}
+                  </td>
+                  <td className="px-2 py-2 font-semibold text-slate-900 tabular-nums">
+                    {item.emplacement_code}
+                  </td>
+                  <td className="px-2 py-2 text-slate-600">
+                    Zone {item.zone} · Allée {item.allee}
+                  </td>
+                  <td className="px-2 py-2">
+                    <div className="font-medium text-slate-900 leading-snug">
+                      {item.produit_designation}
+                    </div>
+                    <div className="text-[9.5px] text-slate-500 tabular-nums">
+                      Réf. {item.produit_ref}
+                      {item.code_barre ? ` · EAN ${item.code_barre}` : ""}
+                    </div>
+                  </td>
+                  <td className="px-2 py-2 text-right font-semibold text-slate-900 tabular-nums">
+                    {item.quantite_demandee} {item.unite}
+                  </td>
+                  <td className="px-2 py-2 text-center">
+                    <div className="mx-auto h-3.5 w-3.5 border border-slate-600" />
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {items.map((item) => (
-                  <tr
-                    key={item.ordre_picking}
-                    className="border-b border-[var(--print-border)] hover:bg-[var(--print-surface)] transition-colors"
-                  >
-                    <td className="p-1.5 text-center font-bold text-stone-900 text-xs">
-                      #{item.ordre_picking}
-                    </td>
-                    <td className="p-1.5">
-                      <span className="font-mono font-bold text-xs bg-stone-100 px-1.5 py-0.5 rounded border border-stone-300 inline-block">
-                        📍 {item.emplacement_code}
-                      </span>
-                    </td>
-                    <td className="p-1.5 text-center text-xs text-stone-600">
-                      Zone {item.zone} • Allée {item.allee}
-                    </td>
-                    <td className="p-1.5">
-                      <div className="flex flex-col">
-                        <span className="font-medium text-xs text-stone-900 leading-snug">
-                          {item.produit_designation}
-                        </span>
-                        <span className="text-[10px] text-stone-500 font-mono">
-                          Réf: {item.produit_ref} {item.code_barre ? `• EAN: ${item.code_barre}` : ""}
-                        </span>
-                      </div>
-                    </td>
-                    <td className="p-1.5 text-right font-bold text-xs text-stone-900">
-                      {item.quantite_demandee} {item.unite}
-                    </td>
-                    <td className="p-1.5 text-center">
-                      <div className="w-4 h-4 border border-stone-400 rounded mx-auto" />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </LedgerTable>
-        </div>
+              ))}
+            </tbody>
+          </table>
+        </LedgerTable>
       </div>
 
-      {/* Footer Signatures */}
-      <div className="mt-6 pt-4 border-t border-stone-200">
-        <div className="grid grid-cols-2 gap-8 text-xs text-stone-600">
-          <div className="border border-dashed border-stone-300 rounded p-3 h-24 flex flex-col justify-between">
-            <span className="font-semibold text-stone-800">Visa du Préparateur / Magasinier :</span>
-            <span className="text-[10px] text-stone-400">Date et Signature</span>
-          </div>
-          <div className="border border-dashed border-stone-300 rounded p-3 h-24 flex flex-col justify-between">
-            <span className="font-semibold text-stone-800">Contrôle & Expédition (Chauffeur / Réceptionnaire) :</span>
-            <span className="text-[10px] text-stone-400">Date et Signature</span>
-          </div>
-        </div>
+      <div className="mt-auto flex flex-col gap-5 pt-6">
+        <SignatureStrip
+          left="Préparateur / Magasinier"
+          right="Contrôle et expédition"
+        />
+        <AddressBar company={company} />
       </div>
     </PrintPage>
   );
