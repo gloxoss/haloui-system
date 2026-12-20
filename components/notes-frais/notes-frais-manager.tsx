@@ -299,24 +299,24 @@ export function NotesFraisManager({
       </div>
 
       {/* Notes Table */}
-      <div className="rounded-2xl border bg-card/60 backdrop-blur-sm overflow-hidden shadow-sm">
+      <div className="haloui-card motion-enter overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-muted/50 text-xs font-semibold text-muted-foreground uppercase border-b">
+          <table className="w-full text-left text-[12.5px]">
+            <thead className="bg-[var(--surface-soft)] text-[11px] font-semibold text-[var(--muted)] uppercase tracking-[0.04em] border-b border-[var(--border)]">
               <tr>
-                <th className="py-3.5 px-4">Réf & Date</th>
-                <th className="py-3.5 px-4">Collaborateur</th>
-                <th className="py-3.5 px-4">Catégorie</th>
-                <th className="py-3.5 px-4">Description</th>
-                <th className="py-3.5 px-4 text-right">Montant TTC</th>
-                <th className="py-3.5 px-4 text-center">Statut</th>
-                <th className="py-3.5 px-4 text-right">Actions</th>
+                <th className="py-2.5 px-3 whitespace-nowrap">Réf &amp; Date</th>
+                <th className="py-2.5 px-3 whitespace-nowrap">Collaborateur</th>
+                <th className="py-2.5 px-3 whitespace-nowrap">Catégorie</th>
+                <th className="py-2.5 px-3">Description</th>
+                <th className="py-2.5 px-3 text-right whitespace-nowrap">Montant TTC</th>
+                <th className="py-2.5 px-3 text-center whitespace-nowrap">Statut</th>
+                <th className="py-2.5 px-3 text-right whitespace-nowrap">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border/60">
+            <tbody className="divide-y divide-[var(--border)]">
               {filteredNotes.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-8 text-center text-muted-foreground">
+                  <td colSpan={7} className="py-8 text-center text-[var(--muted)]">
                     Aucune note de frais trouvée.
                   </td>
                 </tr>
@@ -324,72 +324,72 @@ export function NotesFraisManager({
                 filteredNotes.map((note) => {
                   const cat = CATEGORIES_LABELS[note.categorie] || CATEGORIES_LABELS.autre;
                   return (
-                    <tr key={note.id} className="hover:bg-muted/30 transition-colors">
-                      <td className="py-3.5 px-4 whitespace-nowrap">
-                        <div className="font-semibold text-xs text-primary">{note.numero}</div>
-                        <div className="text-xs text-muted-foreground tabular-nums">{note.date_depense}</div>
+                    <tr key={note.id} className="hover:bg-[var(--surface-soft)]/70 transition-colors">
+                      <td className="py-3 px-3 whitespace-nowrap">
+                        <div className="font-medium text-xs text-[var(--foreground)] tabular-nums">{note.numero}</div>
+                        <div className="text-[11px] text-[var(--muted)] tabular-nums">{note.date_depense}</div>
                       </td>
-                      <td className="py-3.5 px-4 whitespace-nowrap">
-                        <div className="font-medium">
+                      <td className="py-3 px-3 whitespace-nowrap">
+                        <div className="font-medium text-[var(--foreground)]">
                           {note.employe_nom} {note.employe_prenom}
                         </div>
-                        <div className="text-xs text-muted-foreground font-mono">
-                          Mat: {note.employe_numero || "-"}
+                        <div className="text-[11px] text-[var(--muted)] tabular-nums">
+                          {note.employe_numero || "-"}
                         </div>
                       </td>
-                      <td className="py-3.5 px-4 whitespace-nowrap">
-                        <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap ${cat.color}`}>
+                      <td className="py-3 px-3 whitespace-nowrap">
+                        <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium whitespace-nowrap ${cat.color}`}>
                           {cat.label}
                         </span>
                         {note.categorie === "frais_km" && (
-                          <div className="text-[11px] text-muted-foreground mt-0.5">
+                          <div className="text-[11px] text-[var(--muted)] mt-0.5 tabular-nums">
                             {note.distance_km} km @ {note.bareme_km_unitaire} DH
                           </div>
                         )}
                       </td>
-                      <td className="py-3.5 px-4 max-w-xs">
-                        <div className="truncate font-normal" title={note.description}>
+                      <td className="py-3 px-3 max-w-[200px]">
+                        <div className="truncate font-normal text-[var(--muted-strong)]" title={note.description}>
                           {note.description}
                         </div>
                         {note.motif_refus && (
-                          <div className="text-xs text-rose-500 italic mt-0.5">
+                          <div className="text-[11px] text-rose-600 italic mt-0.5">
                             Motif refus : {note.motif_refus}
                           </div>
                         )}
                       </td>
-                      <td className="py-3.5 px-4 text-right">
-                        <div className="font-bold text-sm">
+                      <td className="py-3 px-3 text-right whitespace-nowrap tabular-nums">
+                        <div className="font-semibold text-[13px] text-[var(--foreground)]">
                           {note.montant_ttc.toLocaleString("fr-FR", { minimumFractionDigits: 2 })} DH
                         </div>
                         {note.montant_tva > 0 && (
-                          <div className="text-[11px] text-muted-foreground">
-                            dont TVA {note.tva_rate}%: {note.montant_tva.toFixed(2)} DH
+                          <div className="text-[11px] text-[var(--muted)]">
+                            TVA {note.tva_rate}% : {note.montant_tva.toFixed(2)} DH
                           </div>
                         )}
                       </td>
-                      <td className="py-3.5 px-4 text-center">
+                      <td className="py-3 px-3 text-center whitespace-nowrap">
                         {note.statut === "en_attente" && (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-600 border border-amber-500/20">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-500/10 text-amber-700 border border-amber-500/20 whitespace-nowrap">
                             <Clock className="w-3 h-3" /> En attente
                           </span>
                         )}
                         {note.statut === "approuve" && (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-teal-500/10 text-teal-600 border border-teal-500/20">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-teal-500/10 text-teal-700 border border-teal-500/20 whitespace-nowrap">
                             <CheckCircle2 className="w-3 h-3" /> Approuvé
                           </span>
                         )}
                         {note.statut === "rembourse" && (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/10 text-emerald-700 border border-emerald-500/20 whitespace-nowrap">
                             <Check className="w-3 h-3" /> Remboursé ({note.mode_remboursement})
                           </span>
                         )}
                         {note.statut === "refuse" && (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-500/10 text-rose-600 border border-rose-500/20">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-rose-500/10 text-rose-700 border border-rose-500/20 whitespace-nowrap">
                             <XCircle className="w-3 h-3" /> Refusé
                           </span>
                         )}
                       </td>
-                      <td className="py-3.5 px-4 text-right">
+                      <td className="py-3 px-3 text-right whitespace-nowrap">
                         <div className="flex items-center justify-end gap-1.5">
                           {note.statut === "en_attente" && (
                             <>
