@@ -589,7 +589,7 @@ export function CRMPipelineKanban({
       >
         <Stack gap="md">
           <TextInput
-            label="Titre de l'opportunité *"
+            label="Titre de l'opportunité"
             placeholder="ex: Fourniture Carburant & Entretien Flotte 2026"
             value={newTitre}
             onChange={(e) => setNewTitre(e.currentTarget.value)}
@@ -642,7 +642,7 @@ export function CRMPipelineKanban({
           <Grid>
             <Grid.Col span={6}>
               <NumberInput
-                label="Montant Estimé (DH HT) *"
+                label="Montant Estimé (DH HT)"
                 min={0}
                 thousandSeparator=" "
                 value={newMontant}

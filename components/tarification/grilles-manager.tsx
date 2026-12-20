@@ -375,7 +375,7 @@ export function GrillesManager({
                   <Card padding="md" radius="md" withBorder className="bg-card hover:border-primary/40 transition-colors">
                     <Stack gap="xs">
                       <Group justify="space-between">
-                        <Badge variant="light" color="blue">
+                        <Badge variant="light" color="blue" styles={{ root: { maxWidth: "none", overflow: "visible" } }}>
                           {g.code}
                         </Badge>
                         <Group gap={4}>
@@ -519,7 +519,7 @@ export function GrillesManager({
           <Grid>
             <Grid.Col span={4}>
               <TextInput
-                label="Code grille *"
+                label="Code grille"
                 placeholder="ex: GRI-GROSSISTE"
                 value={newCode}
                 onChange={(e) => setNewCode(e.currentTarget.value.toUpperCase())}
@@ -528,7 +528,7 @@ export function GrillesManager({
             </Grid.Col>
             <Grid.Col span={8}>
               <TextInput
-                label="Intitulé de la grille *"
+                label="Intitulé de la grille"
                 placeholder="ex: Tarification Grossistes & Grands Comptes"
                 value={newNom}
                 onChange={(e) => setNewNom(e.currentTarget.value)}

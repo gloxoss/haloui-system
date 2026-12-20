@@ -710,8 +710,8 @@ export function ForexDashboard({
               {/* Human Guidance Note */}
               <Text size="11px" c="dimmed" style={{ lineHeight: 1.4 }}>
                 {isAr
-                  ? "💡 تلميح : عند إصدار الفاتورة بالعملة الأجنبية، يتكفل النظام بحساب المعادل بالدرهم تلقائياً للامتثال المحاسبي المغربي."
-                  : "💡 Astuce : Lors de la création d'un devis ou d'une facture, choisissez simplement la devise et le système appliquera automatiquement le cours en MAD."}
+                  ? "تلميح : عند إصدار الفاتورة بالعملة الأجنبية، يتكفل النظام بحساب المعادل بالدرهم تلقائياً للامتثال المحاسبي المغربي."
+                  : "Astuce : Lors de la création d'un devis ou d'une facture, choisissez simplement la devise et le système appliquera automatiquement le cours en MAD."}
               </Text>
             </Stack>
           </Paper>

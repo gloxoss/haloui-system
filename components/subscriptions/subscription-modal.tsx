@@ -369,7 +369,7 @@ export function SubscriptionModal({
                 required
                 searchable
                 radius="md"
-                label={locale === "ar" ? "العميل *" : "Client *"}
+                label={locale === "ar" ? "العميل" : "Client"}
                 placeholder={locale === "ar" ? "اختر العميل..." : "Sélectionner un client..."}
                 data={clientOptions}
                 value={clientId}
@@ -379,7 +379,7 @@ export function SubscriptionModal({
               <TextInput
                 required
                 radius="md"
-                label={locale === "ar" ? "عنوان العقد *" : "Intitulé du contrat / Objet *"}
+                label={locale === "ar" ? "عنوان العقد" : "Intitulé du contrat / Objet"}
                 placeholder="Ex: Maintenance IT Annuelle, Loyer bureau #4..."
                 value={titre}
                 onChange={(e) => setTitre(e.currentTarget.value)}
@@ -395,7 +395,7 @@ export function SubscriptionModal({
               <Select
                 required
                 radius="md"
-                label={locale === "ar" ? "الدورية (Périodicité) *" : "Périodicité de facturation *"}
+                label={locale === "ar" ? "الدورية (Périodicité)" : "Périodicité de facturation"}
                 data={periodiciteOptions}
                 value={periodicite}
                 onChange={(val) => setPeriodicite((val as Periodicite) || "mensuel")}
@@ -405,7 +405,7 @@ export function SubscriptionModal({
                 required
                 type="date"
                 radius="md"
-                label={locale === "ar" ? "تاريخ البداية *" : "Date de début *"}
+                label={locale === "ar" ? "تاريخ البداية" : "Date de début"}
                 value={dateDebut}
                 onChange={(e) => {
                   setDateDebut(e.currentTarget.value);
@@ -425,7 +425,7 @@ export function SubscriptionModal({
                 required
                 type="date"
                 radius="md"
-                label={locale === "ar" ? "تاريخ الفاتورة القادمة *" : "Prochaine facture à émettre *"}
+                label={locale === "ar" ? "تاريخ الفاتورة القادمة" : "Prochaine facture à émettre"}
                 value={prochaineEcheance}
                 onChange={(e) => setProchaineEcheance(e.currentTarget.value)}
               />
